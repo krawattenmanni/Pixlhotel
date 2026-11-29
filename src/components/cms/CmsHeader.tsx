@@ -1,17 +1,21 @@
 import {
   Award,
   Globe,
+  Home,
   LogOut,
+  Moon,
   Shield,
   ShieldCheck,
   Shirt,
   ShoppingBag,
+  Sparkles,
+  Sun,
   User,
   Users,
 } from 'lucide-react';
 import { getRankBadgeCode } from '../../game/accountsDb';
 import { formatOnlineCountLabel } from '../../game/clientFeatures';
-import { t } from '../../game/i18n';
+import { t, type AppTheme } from '../../game/i18n';
 import type { AccountRank, CmsTab, LanguageCode } from '../../game/types';
 import { PixelBadge } from '../PixelSpriteCanvas';
 
@@ -30,6 +34,8 @@ interface CmsHeaderProps {
   onToggleMute?: () => void;
   lang?: LanguageCode;
   onChangeLang?: (lang: LanguageCode) => void;
+  theme?: AppTheme;
+  onToggleTheme?: () => void;
   onSignOut: () => void;
 }
 
@@ -37,15 +43,17 @@ const BASE_TABS: {
   id: CmsTab;
   labelKey:
     | 'nav_me'
+    | 'nav_mypage'
     | 'nav_friends'
     | 'nav_wardrobe'
     | 'nav_community'
     | 'nav_badges'
     | 'nav_staff'
     | 'nav_shop';
-  icon: 'me' | 'friends' | 'wardrobe' | 'community' | 'badges' | 'staff' | 'shop';
+  icon: 'me' | 'mypage' | 'friends' | 'wardrobe' | 'community' | 'badges' | 'staff' | 'shop';
 }[] = [
   { id: 'me', labelKey: 'nav_me', icon: 'me' },
+  { id: 'mypage', labelKey: 'nav_mypage', icon: 'mypage' },
   { id: 'friends', labelKey: 'nav_friends', icon: 'friends' },
   { id: 'wardrobe', labelKey: 'nav_wardrobe', icon: 'wardrobe' },
   { id: 'community', labelKey: 'nav_community', icon: 'community' },
@@ -57,6 +65,7 @@ const BASE_TABS: {
 function TabIcon({ icon }: { icon: (typeof BASE_TABS)[number]['icon'] }) {
   const cls = 'h-3.5 w-3.5 shrink-0';
   if (icon === 'me') return <User className={cls} />;
+  if (icon === 'mypage') return <Home className={cls} />;
   if (icon === 'community') return <Globe className={cls} />;
   if (icon === 'badges') return <Award className={cls} />;
   if (icon === 'staff') return <ShieldCheck className={cls} />;
@@ -78,9 +87,12 @@ export function CmsHeader({
   friendsCount = 0,
   lang = 'en',
   onChangeLang,
+  theme = 'light',
+  onToggleTheme,
   onSignOut,
 }: CmsHeaderProps) {
   const showHousekeeping = rank >= 4;
+  const showBeta = Number(rank) >= 3;
   const rankBadge = rank >= 2 ? getRankBadgeCode(rank) : null;
   const onlineLabel = formatOnlineCountLabel(onlineCount);
 
@@ -120,6 +132,21 @@ export function CmsHeader({
                 {hcDays}d PIXL Club
               </span>
             </div>
+
+            {onToggleTheme && (
+              <button
+                type="button"
+                data-testid="cms-theme-toggle-btn"
+                onClick={onToggleTheme}
+                title={theme === 'dark' ? t(lang, 'theme_light') : t(lang, 'theme_dark')}
+                className="inline-flex items-center gap-1 rounded-[2px] border border-[#000000] bg-[#0f2942] px-2 py-0.5 text-[10px] font-bold text-[#ffd400] hover:bg-[#1e4368] cursor-pointer"
+              >
+                {theme === 'dark' ? <Sun className="h-3 w-3" /> : <Moon className="h-3 w-3" />}
+                <span className="hidden sm:inline">
+                  {theme === 'dark' ? t(lang, 'theme_light') : t(lang, 'theme_dark')}
+                </span>
+              </button>
+            )}
 
             {onChangeLang && (
               <div
@@ -347,6 +374,25 @@ export function CmsHeader({
             >
               <Shield className={`h-3.5 w-3.5 ${activeTab === 'housekeeping' ? 'text-[#b91c1c]' : 'text-[#fde047]'}`} />
               {t(lang, 'nav_housekeeping')}
+            </button>
+          )}
+
+          {showBeta && (
+            <button
+              key="beta"
+              type="button"
+              data-testid="nav-beta-tab"
+              onClick={() => onSelectTab('beta')}
+              className={`${
+                !showHousekeeping ? 'ml-auto ' : ''
+              }inline-flex items-center gap-1.5 rounded-t-[4px] border-t border-x border-[#000000] px-3 py-1.5 text-[11px] sm:px-4 sm:text-[12px] font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'beta'
+                  ? 'relative -mb-[1px] border-b border-b-[#0b1622] bg-[#0b1622] pb-[7px] text-[#00a8e8] shadow-[inset_0_2px_0_#00a8e8]'
+                  : 'bg-gradient-to-b from-[#00a8e8] to-[#0369a1] text-white shadow-[inset_0_1px_0_#7dd3fc] hover:from-[#38bdf8] hover:to-[#0284c7]'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[#fde047]" />
+              <span>{t(lang, 'nav_beta')}</span>
             </button>
           )}
         </div>

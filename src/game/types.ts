@@ -1,12 +1,14 @@
 export type CmsTab =
   | 'me'
+  | 'mypage'
   | 'friends'
   | 'wardrobe'
   | 'community'
   | 'badges'
   | 'staff'
   | 'shop'
-  | 'housekeeping';
+  | 'housekeeping'
+  | 'beta';
 
 export type LanguageCode = 'en' | 'de';
 
@@ -183,6 +185,16 @@ export interface HotelAlertPayload {
   message: string;
   sender: string;
   timestamp: string;
+  roomId?: string;
+  roomName?: string;
+}
+
+export interface RoomChatlogEntry {
+  id: string;
+  timestamp: string;
+  username: string;
+  text: string;
+  mode?: 'say' | 'shout' | 'whisper';
 }
 
 export interface PlacedFurni {
@@ -356,6 +368,7 @@ export interface StaffMember {
   roomId: string;
   look: LookConfig;
   badges?: string[];
+  equippedBadges?: string[];
 }
 
 export interface RareValueItem {
@@ -504,6 +517,7 @@ export interface PlayerProfileRecord {
   motto: string;
   look: LookConfig;
   badges: string[];
+  equippedBadges?: string[];
   roleBadge?: string;
   roleLabel: string;
   rank?: AccountRank;
@@ -520,3 +534,104 @@ export interface VoucherResult {
   message: string;
   player: PlayerState;
 }
+
+export type HelpTicketCategory = 'Bullying/Harassment' | 'Scamming' | 'Technical Bug' | 'Other';
+export type HelpTicketStatus = 'open' | 'claimed' | 'resolved';
+
+export interface HelpTicket {
+  id: string;
+  senderUsername: string;
+  roomId?: string;
+  roomName?: string;
+  category: HelpTicketCategory;
+  message: string;
+  status: HelpTicketStatus;
+  claimedBy?: string;
+  staffNotes?: string;
+  createdAt: string;
+}
+
+export type MyPageBackgroundId =
+  | 'teal_grid'
+  | 'gold_damask'
+  | 'blueprint_grid'
+  | 'lido_ripple'
+  | 'starlight_night'
+  | 'retro_brick';
+
+export type MyPageThemeId = MyPageBackgroundId;
+
+export type MyPageNoteSkin = 'spiral_notepad' | 'blue_memo' | 'yellow_bubble';
+
+export type MyPageStickerType =
+  | 'pixl_home'
+  | 'pixl_wood'
+  | 'gold_crown'
+  | 'fire_dragon'
+  | 'yellow_duck'
+  | 'hibiscus'
+  | 'cocktail'
+  | 'palm_tree'
+  | 'heart'
+  | 'star'
+  | 'guitar'
+  | 'gold_trophy'
+  | 'sunglasses'
+  | 'dj_turntable'
+  | 'golden_key'
+  | 'neon_lightning';
+
+export type MyPageWidgetId =
+  | 'my_pixl'
+  | 'my_badges'
+  | 'my_friends'
+  | 'my_rooms'
+  | 'my_guestbook'
+  | 'traxplayer'
+  | 'high_scores';
+
+export type MyPageWidgetType = MyPageWidgetId;
+export type MyPageWidgetSkin = 'metallic' | 'gold_frame' | 'golden' | 'metal' | 'notepad' | 'default';
+
+export interface MyPageWidgetDef {
+  id: MyPageWidgetId;
+  enabled: boolean;
+  column: 'left' | 'right';
+  order: number;
+  skin: MyPageWidgetSkin;
+}
+
+export interface MyPageStickyNote {
+  id: string;
+  skin: MyPageNoteSkin;
+  text: string;
+  x: number;
+  y: number;
+}
+
+export interface MyPageSticker {
+  id: string;
+  stickerId: MyPageStickerType;
+  x: number;
+  y: number;
+  scale?: number;
+}
+
+export interface MyPageGuestbookEntry {
+  id: string;
+  authorUsername: string;
+  authorLook: LookConfig;
+  message: string;
+  createdAt: string;
+}
+
+export interface MyPageLayout {
+  background: MyPageBackgroundId;
+  widgets: MyPageWidgetDef[];
+  notes: MyPageStickyNote[];
+  stickers: MyPageSticker[];
+  guestbook: MyPageGuestbookEntry[];
+  tags: string[];
+  traxTrackId?: number;
+}
+

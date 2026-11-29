@@ -5,12 +5,15 @@ import { CmsHeader } from './components/cms/CmsHeader';
 import { CommunityTab } from './components/cms/CommunityTab';
 import { HousekeepingTab } from './components/cms/HousekeepingTab';
 import { MeDashboard } from './components/cms/MeDashboard';
+import { MyPageTab } from './components/cms/MyPageTab';
 import { PlayersFriendsTab } from './components/cms/PlayersFriendsTab';
 import { ShopVouchersTab } from './components/cms/ShopVouchersTab';
 import { StaffTab } from './components/cms/StaffTab';
 import { WardrobeTab } from './components/cms/WardrobeTab';
 import { HotelClient } from './components/hotel/HotelClient';
 import { LoadingScreen } from './components/hotel/LoadingScreen';
+import { LegalModal, PixlFooterBar, type LegalModalTab } from './components/LegalModal';
+import { PixlBetaApp } from './components/beta/PixlBetaApp';
 import { PixelBadgeSprite } from './components/PixelSpriteCanvas';
 import {
   demoteFromStaff,
@@ -65,20 +68,30 @@ import {
 import {
   getLocalizedBadgeMeta,
   loadSavedLanguage,
+  loadSavedTheme,
   saveLanguagePreference,
+  saveThemePreference,
   t,
+  type AppTheme,
 } from './game/i18n';
 import { buyPet, getPetDef } from './game/pets';
 import { habboAudio } from './game/habboAudio';
 import {
   awardBadgeInSupabase,
   broadcastHotelAlertViaChannel,
+  createHelpTicketInSupabase,
   createRoomInSupabase,
+  createVoucherInSupabase,
   decrementVoucherUsesInSupabase,
   deleteBanInSupabase,
   deleteCatalogItemInSupabase,
+  deleteCmsNewsInSupabase,
+  deleteHelpTicketInSupabase,
   deleteRoomInSupabase,
+  deleteUserAccountInSupabase,
+  deleteVoucherInSupabase,
   fetchAllRetroStateFromSupabase,
+  fetchHelpTicketsFromSupabase,
   insertBanInSupabase,
   insertCatalogueItemsInSupabase,
   insertCmsNewsInSupabase,
@@ -95,6 +108,8 @@ import {
   toggleFriendshipInSupabase,
   transferItemsOwnershipInSupabase,
   updateAccountInSupabase,
+  updateCmsNewsInSupabase,
+  updateHelpTicketInSupabase,
   updateItemInSupabase,
   updateRoomSettingsInSupabase,
   updateUserPetInSupabase,
@@ -114,6 +129,7 @@ import type {
   CustomBadgeDef,
   Direction,
   HabboNPC,
+  HelpTicket,
   HotelAlertPayload,
   LanguageCode,
   LookConfig,
@@ -193,6 +209,10 @@ export default function App() {
 
   const [cmsTab, setCmsTab] = useState<CmsTab>('me');
   const [lang, setLang] = useState<LanguageCode>(() => loadSavedLanguage());
+  const [theme, setTheme] = useState<AppTheme>(() => loadSavedTheme());
+  const [legalModalTab, setLegalModalTab] = useState<LegalModalTab | null>(null);
+  const [viewingPageUsername, setViewingPageUsername] = useState<string>('');
+  const [helpTickets, setHelpTickets] = useState<HelpTicket[]>([]);
   const [badgeNotification, setBadgeNotification] = useState<{ badgeId: string } | null>(null);
   const [selectedDirectoryPlayerId, setSelectedDirectoryPlayerId] = useState<string | null>(null);
   const [player, setPlayer] = useState<PlayerState>(INITIAL_PLAYER_STATE);
@@ -216,6 +236,18 @@ export default function App() {
     setLang(nextLang);
     saveLanguagePreference(nextLang);
   }, []);
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next: AppTheme = prev === 'dark' ? 'light' : 'dark';
+      saveThemePreference(next);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    saveThemePreference(theme);
+  }, [theme]);
 
   useEffect(() => {
     if (!badgeNotification) return;
@@ -390,8 +422,12 @@ export default function App() {
   }, []);
 
   const refreshRetroSnapshot = useCallback(async () => {
-    const snap = await fetchAllRetroStateFromSupabase();
+    const [snap, loadedTickets] = await Promise.all([
+      fetchAllRetroStateFromSupabase(),
+      fetchHelpTicketsFromSupabase(),
+    ]);
     if (snap) applySnapshot(snap);
+    if (loadedTickets) setHelpTickets(loadedTickets);
     return snap;
   }, [applySnapshot]);
 
@@ -501,6 +537,17 @@ export default function App() {
       .on('broadcast', { event: 'hotel:alert' }, ({ payload }) => {
         if (active && payload) {
           setHotelAlert(payload as HotelAlertPayload);
+          if (screenRef.current === 'hotel') {
+            habboAudio.playConsoleMessage();
+          }
+        }
+      })
+      .on('broadcast', { event: 'admin:broadcast' }, ({ payload }) => {
+        if (active && payload) {
+          setHotelAlert(payload as HotelAlertPayload);
+          if (screenRef.current === 'hotel') {
+            habboAudio.playConsoleMessage();
+          }
         }
       })
       .on('broadcast', { event: 'pm:send' }, ({ payload }) => {
@@ -2236,21 +2283,248 @@ export default function App() {
   );
 
   const handleSendHotelAlert = useCallback(
-    async (message: string): Promise<{ ok: boolean; message: string }> => {
+    async (
+      message: string,
+      roomId?: string,
+      roomName?: string
+    ): Promise<{ ok: boolean; message: string }> => {
       const clean = message.trim();
       if (!clean) return { ok: false, message: 'Enter an announcement message first.' };
       const alert: HotelAlertPayload = {
         id: `alert-${Date.now()}`,
-        title: 'Message from Hotel Management',
+        title: t(langRef.current, 'mt_durchsage_modal_title'),
         message: clean,
         sender: playerRef.current.username,
         timestamp: new Date().toISOString(),
+        roomId,
+        roomName,
       };
       setHotelAlert(alert);
       await broadcastHotelAlertViaChannel(syncChannelRef.current, alert);
+      const ch = syncChannelRef.current;
+      if (ch && syncChannelSubscribedRef.current) {
+        ch.send({
+          type: 'broadcast',
+          event: 'admin:broadcast',
+          payload: alert,
+        }).catch(() => {});
+      }
       return { ok: true, message: 'Hotel-Wide Alert broadcast sent to all online players!' };
     },
     []
+  );
+
+  const handleSubmitHelpTicket = useCallback(
+    async (
+      category: HelpTicket['category'],
+      message: string,
+      roomId?: string,
+      roomName?: string
+    ): Promise<{ ok: boolean; message: string }> => {
+      const created = await createHelpTicketInSupabase({
+        senderUsername: playerRef.current.username,
+        category,
+        message,
+        roomId: roomId ?? playerRef.current.currentRoomId,
+        roomName:
+          roomName ??
+          (roomsRef.current.find((r) => r.id === playerRef.current.currentRoomId)?.name || 'Room'),
+      });
+      setHelpTickets((prev) => [created, ...prev.filter((tk) => tk.id !== created.id)]);
+      broadcastSyncEvent({ type: 'ticket:create', id: created.id });
+      return { ok: true, message: t(langRef.current, 'cfh_submitted') };
+    },
+    [broadcastSyncEvent]
+  );
+
+  const handleClaimHelpTicket = useCallback(
+    (ticketId: string) => {
+      setHelpTickets((prev) =>
+        prev.map((tk) =>
+          tk.id === ticketId
+            ? { ...tk, status: 'claimed', claimedBy: playerRef.current.username }
+            : tk
+        )
+      );
+      void updateHelpTicketInSupabase(ticketId, {
+        status: 'claimed',
+        claimedBy: playerRef.current.username,
+      }).then(() => {
+        broadcastSyncEvent({ type: 'ticket:claim', id: ticketId });
+      });
+    },
+    [broadcastSyncEvent]
+  );
+
+  const handleResolveHelpTicket = useCallback(
+    (ticketId: string, staffNotes?: string) => {
+      setHelpTickets((prev) =>
+        prev.map((tk) =>
+          tk.id === ticketId
+            ? {
+                ...tk,
+                status: 'resolved',
+                claimedBy: tk.claimedBy || playerRef.current.username,
+                staffNotes: staffNotes ?? tk.staffNotes,
+              }
+            : tk
+        )
+      );
+      void updateHelpTicketInSupabase(ticketId, {
+        status: 'resolved',
+        claimedBy: playerRef.current.username,
+        staffNotes,
+      }).then(() => {
+        broadcastSyncEvent({ type: 'ticket:resolve', id: ticketId });
+      });
+    },
+    [broadcastSyncEvent]
+  );
+
+  const handleDeleteHelpTicket = useCallback(
+    (ticketId: string) => {
+      setHelpTickets((prev) => prev.filter((tk) => tk.id !== ticketId));
+      void deleteHelpTicketInSupabase(ticketId).then(() => {
+        broadcastSyncEvent({ type: 'ticket:delete', id: ticketId });
+      });
+    },
+    [broadcastSyncEvent]
+  );
+
+  const handleDeleteUserAccount = useCallback(
+    async (accountId: string): Promise<{ ok: boolean; message: string }> => {
+      const target = accountsRef.current.find((a) => a.id === accountId);
+      if (!target) return { ok: false, message: 'User account not found.' };
+      if (target.username.toLowerCase() === playerRef.current.username.toLowerCase()) {
+        return { ok: false, message: 'You cannot delete your own active account.' };
+      }
+      await deleteUserAccountInSupabase(target.username, target.numericId);
+      const next = accountsRef.current.filter((a) => a.id !== accountId);
+      accountsRef.current = next;
+      setAccounts(next);
+      broadcastSyncEvent({ type: 'account:delete', username: target.username });
+      return { ok: true, message: `Deleted user account "${target.username}".` };
+    },
+    [broadcastSyncEvent]
+  );
+
+  const handleUpdateNewsArticle = useCallback(
+    async (
+      articleId: string,
+      patch: {
+        title: string;
+        summary: string;
+        body: string;
+        bannerPalette: 'gold' | 'teal' | 'crimson';
+      }
+    ): Promise<{ ok: boolean; message: string }> => {
+      const bodyLines = patch.body
+        .split(/\n+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      setNews((prev) =>
+        prev.map((n) =>
+          n.id === articleId
+            ? {
+                ...n,
+                title: patch.title,
+                summary: patch.summary,
+                body: bodyLines.length > 0 ? bodyLines : [patch.summary],
+                bannerPalette: patch.bannerPalette,
+              }
+            : n
+        )
+      );
+      await updateCmsNewsInSupabase(articleId, {
+        title: patch.title,
+        summary: patch.summary,
+        body: patch.body,
+        bannerPalette: patch.bannerPalette,
+      });
+      broadcastSyncEvent({ type: 'news:update', id: articleId });
+      return { ok: true, message: `Updated news article "${patch.title}".` };
+    },
+    [broadcastSyncEvent]
+  );
+
+  const handleDeleteNewsArticle = useCallback(
+    async (articleId: string): Promise<{ ok: boolean; message: string }> => {
+      setNews((prev) => prev.filter((n) => n.id !== articleId));
+      await deleteCmsNewsInSupabase(articleId);
+      broadcastSyncEvent({ type: 'news:delete', id: articleId });
+      return { ok: true, message: 'Deleted news article.' };
+    },
+    [broadcastSyncEvent]
+  );
+
+  const handleCreateVoucher = useCallback(
+    async (input: {
+      code: string;
+      credits: number;
+      duckets: number;
+      hcDays: number;
+      uses: number;
+    }): Promise<{ ok: boolean; message: string }> => {
+      const created = await createVoucherInSupabase(input);
+      if (!created) return { ok: false, message: 'Could not create voucher.' };
+      setVouchers((prev) => [created, ...prev.filter((v) => v.code !== created.code)]);
+      vouchersRef.current = [created, ...vouchersRef.current.filter((v) => v.code !== created.code)];
+      broadcastSyncEvent({ type: 'voucher:create', code: created.code });
+      return { ok: true, message: `Created voucher code "${created.code}"!` };
+    },
+    [broadcastSyncEvent]
+  );
+
+  const handleDeleteVoucher = useCallback(
+    async (voucherId: number | string, code: string): Promise<{ ok: boolean; message: string }> => {
+      setVouchers((prev) => prev.filter((v) => v.id !== voucherId && v.code !== code));
+      vouchersRef.current = vouchersRef.current.filter((v) => v.id !== voucherId && v.code !== code);
+      await deleteVoucherInSupabase(voucherId, code);
+      broadcastSyncEvent({ type: 'voucher:delete', code });
+      return { ok: true, message: `Deleted voucher "${code}".` };
+    },
+    [broadcastSyncEvent]
+  );
+
+  const handleBanUserFromModTool = useCallback(
+    (targetUsername: string, permanent: boolean) => {
+      const targetAcc = accountsRef.current.find(
+        (a) => a.username.toLowerCase() === targetUsername.toLowerCase()
+      );
+      if (targetAcc) {
+        if (Number(playerRef.current.rank) < 5 && Number(targetAcc.playerState.rank) >= 4) {
+          return;
+        }
+        handleEditAccount(targetAcc.id, {
+          banned: true,
+          banReason: permanent
+            ? `Permanently banned by ${playerRef.current.username}`
+            : `24h Temporary Ban by ${playerRef.current.username}`,
+        });
+      }
+    },
+    [handleEditAccount]
+  );
+
+  const handleGrantUserRewardsFromModTool = useCallback(
+    (
+      targetUsername: string,
+      creditsDelta: number,
+      ducketsDelta: number,
+      hcDaysDelta: number
+    ) => {
+      if (Number(playerRef.current.rank) < 5) return;
+      const targetAcc = accountsRef.current.find(
+        (a) => a.username.toLowerCase() === targetUsername.toLowerCase()
+      );
+      if (!targetAcc) return;
+      handleEditAccount(targetAcc.id, {
+        credits: targetAcc.playerState.credits + creditsDelta,
+        duckets: targetAcc.playerState.duckets + ducketsDelta,
+        hcDays: targetAcc.playerState.hcDays + hcDaysDelta,
+      });
+    },
+    [handleEditAccount]
   );
 
   const activeRoom = rooms.find((r) => r.id === player.currentRoomId) ?? rooms[0];
@@ -2293,6 +2567,10 @@ export default function App() {
         onLogin={handleLogin}
         onRegister={handleRegister}
         onContinueAsGuest={handleContinueAsGuest}
+        lang={lang}
+        onChangeLang={handleChangeLang}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
       />
     );
   }
@@ -2314,6 +2592,27 @@ export default function App() {
         catalogItems={catalogItems}
         muted={muted}
         lang={lang}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        onViewMyPage={(uname) => {
+          setViewingPageUsername(uname);
+          setCmsTab('mypage');
+          setScreen('cms');
+        }}
+        helpTickets={helpTickets}
+        onSubmitHelpTicket={handleSubmitHelpTicket}
+        onClaimHelpTicket={handleClaimHelpTicket}
+        onResolveHelpTicket={handleResolveHelpTicket}
+        onDeleteHelpTicket={handleDeleteHelpTicket}
+        onSendHotelAlert={(msg, rid, rname) => {
+          void handleSendHotelAlert(msg, rid, rname);
+        }}
+        onOpenHousekeeping={() => {
+          setCmsTab('housekeeping');
+          setScreen('cms');
+        }}
+        onBanUserFromModTool={handleBanUserFromModTool}
+        onGrantUserRewards={handleGrantUserRewardsFromModTool}
         badgeNotification={badgeNotification}
         onDismissBadgeNotification={() => setBadgeNotification(null)}
         onToggleMute={handleToggleMute}
@@ -2371,6 +2670,9 @@ export default function App() {
       <CmsHeader
         activeTab={cmsTab}
         onSelectTab={(tab) => {
+          if (tab === 'mypage' && !viewingPageUsername) {
+            setViewingPageUsername(player.username);
+          }
           setCmsTab(tab);
         }}
         onEnterHotel={() => handleEnterHotel()}
@@ -2384,6 +2686,8 @@ export default function App() {
         onSignOut={handleSignOut}
         lang={lang}
         onChangeLang={handleChangeLang}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
       />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-0 sm:px-6 pb-6">
@@ -2396,6 +2700,8 @@ export default function App() {
             friends={friendProfiles}
             news={news}
             customBadges={customBadges}
+            lang={lang}
+            theme={theme}
             onSaveMotto={handleSaveMotto}
             onEnterHotel={handleEnterHotel}
             onRedeemVoucher={handleRedeemVoucher}
@@ -2403,12 +2709,33 @@ export default function App() {
             onOpenWardrobe={() => {
               setCmsTab('wardrobe');
             }}
+            onViewMyPage={(uname) => {
+              setViewingPageUsername(uname || player.username);
+              setCmsTab('mypage');
+            }}
             onEquipBadge={handleEquipBadge}
             onCarePet={handleCarePet}
             onInspectPlayer={(profileId) => {
               setSelectedDirectoryPlayerId(profileId);
               setCmsTab('friends');
             }}
+          />
+        )}
+
+        {cmsTab === 'mypage' && (
+          <MyPageTab
+            currentPlayer={player}
+            viewingUsername={viewingPageUsername || player.username}
+            accounts={accounts}
+            directory={directory}
+            rooms={rooms}
+            lang={lang}
+            onSelectUsername={(uname) => setViewingPageUsername(uname)}
+            onEnterRoom={(roomId) => handleEnterHotel(roomId)}
+            onToggleFriend={(targetId) => {
+              handleToggleFriend(targetId);
+            }}
+            notify={(msg) => setClientToastMessage(msg)}
           />
         )}
 
@@ -2474,24 +2801,49 @@ export default function App() {
             ranks={ranks}
             bans={bans}
             vouchers={vouchers}
+            news={news}
+            rooms={rooms}
+            roomOccupancyMap={roomOccupancyMap}
+            helpTickets={helpTickets}
             catalogPages={catalogPages}
             catalogItems={catalogItems}
             customBadges={customBadges}
             currentUsername={player.username}
+            currentRank={player.rank}
+            lang={lang}
+            onBackToHotel={() => setCmsTab('me')}
+            onSignOut={handleSignOut}
             onChangeRank={handleChangeAccountRank}
             onRemoveFromStaff={handleRemoveFromStaff}
             onEditUser={handleEditAccount}
+            onDeleteUser={handleDeleteUserAccount}
             onUnbanUsername={handleUnbanUsername}
             onRefreshDatabase={() => {
               void refreshRetroSnapshot();
             }}
             onPostNews={handlePostNews}
+            onUpdateNews={handleUpdateNewsArticle}
+            onDeleteNews={handleDeleteNewsArticle}
+            onCreateVoucher={handleCreateVoucher}
+            onDeleteVoucher={handleDeleteVoucher}
+            onClaimHelpTicket={handleClaimHelpTicket}
+            onResolveHelpTicket={handleResolveHelpTicket}
+            onDeleteHelpTicket={handleDeleteHelpTicket}
+            onDeleteRoom={handleDeleteRoom}
             onMintAndAwardBadge={handleMintAndAwardBadge}
             onAwardExistingBadge={handleAwardExistingBadge}
             onUpsertCatalogPage={handleUpsertCatalogPage}
             onUpsertCatalogItem={handleUpsertCatalogItem}
             onDeleteCatalogItem={handleDeleteCatalogItem}
             onSendHotelAlert={handleSendHotelAlert}
+          />
+        )}
+
+        {cmsTab === 'beta' && Number(player.rank) >= 3 && (
+          <PixlBetaApp
+            player={player}
+            onExitBeta={() => setCmsTab('me')}
+            lang={lang}
           />
         )}
         </div>
@@ -2599,7 +2951,7 @@ export default function App() {
               style={{ background: 'linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%)' }}
             >
               <span className="font-pixel text-[11px] text-[#fef08a]">
-                {hotelAlert.title || 'Message from Hotel Management'}
+                {hotelAlert.title || t(lang, 'mt_durchsage_modal_title')}
               </span>
               <button
                 type="button"
@@ -2613,15 +2965,39 @@ export default function App() {
               <p className="border border-[#8f8f8f] bg-white p-3 text-[12px] font-bold text-[#111827] rounded-[2px]">
                 {hotelAlert.message}
               </p>
-              <div className="flex items-center justify-between text-[10px] font-bold text-[#4b5563]">
-                <span>Sent by: {hotelAlert.sender}</span>
-                <button
-                  type="button"
-                  onClick={() => setHotelAlert(null)}
-                  className="habbo-btn-blue px-4 py-1 text-[11px] font-bold cursor-pointer"
-                >
-                  OK
-                </button>
+              {hotelAlert.roomName && (
+                <div className="text-[10px] font-bold text-[#1d4ed8]">
+                  Event Room: {hotelAlert.roomName}
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-[#4b5563]">
+                <span>
+                  {t(lang, 'mt_durchsage_from')}: <strong className="text-black">{hotelAlert.sender}</strong>
+                </span>
+                <div className="flex items-center gap-2">
+                  {hotelAlert.roomId && (
+                    <button
+                      type="button"
+                      data-testid="hotel-alert-goto-room-btn"
+                      onClick={() => {
+                        const targetRoomId = hotelAlert.roomId!;
+                        setHotelAlert(null);
+                        handleEnterHotel(targetRoomId);
+                      }}
+                      className="habbo-btn-green px-3 py-1 text-[11px] font-bold cursor-pointer"
+                    >
+                      {t(lang, 'mt_durchsage_goto_room')}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    data-testid="hotel-alert-ok-btn"
+                    onClick={() => setHotelAlert(null)}
+                    className="habbo-btn-blue px-4 py-1 text-[11px] font-bold cursor-pointer"
+                  >
+                    {t(lang, 'okBtn')}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -2675,10 +3051,21 @@ export default function App() {
           <rect x="958" y="18" width="6" height="5" fill="#fef08a" />
           <rect x="1110" y="20" width="6" height="5" fill="#fef08a" />
         </svg>
-        <div className="border-t-2 border-[#6a9fcc] bg-[#84bce9] py-3 text-center text-[11px] font-bold text-[#173d5e]">
-          PIXL Hotel · Retro Pixel Resort &amp; Community · &copy; 2008–2026 PIXLHotel
-        </div>
+        <PixlFooterBar
+          lang={lang}
+          theme={theme}
+          onOpenLegal={(tab) => setLegalModalTab(tab)}
+        />
       </footer>
+
+      {legalModalTab && (
+        <LegalModal
+          lang={lang}
+          theme={theme}
+          initialTab={legalModalTab}
+          onClose={() => setLegalModalTab(null)}
+        />
+      )}
     </div>
   );
 }

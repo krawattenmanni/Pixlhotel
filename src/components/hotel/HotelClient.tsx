@@ -29,7 +29,7 @@ import {
 } from '../../game/clientFeatures';
 import { findBadgeDefById } from '../../game/customBadges';
 import { findFurniDef, getEquippedBadges } from '../../game/data';
-import { getLocalizedBadgeMeta, t } from '../../game/i18n';
+import { getLocalizedBadgeMeta, t, type AppTheme } from '../../game/i18n';
 import { computeFurniPlacement } from '../../game/economy';
 import {
   canStepBetweenTiles,
@@ -80,6 +80,7 @@ import type {
   CustomBadgeDef,
   Direction,
   HabboNPC,
+  HelpTicket,
   HotelAlertPayload,
   LanguageCode,
   LookConfig,
@@ -91,6 +92,7 @@ import type {
   PlayerState,
   RemotePlayerState,
   RoomAccessMode,
+  RoomChatlogEntry,
   RoomDef,
   RoomFloorTheme,
   RoomWallTheme,
@@ -120,6 +122,7 @@ import {
 import { FriendsConsoleModal, type ConsoleMessage } from './FriendsConsoleModal';
 import { FurniInfoStand } from './FurniInfoStand';
 import { InventoryDock } from './InventoryDock';
+import { CallForHelpModal, ModToolModal } from './ModToolModal';
 import { RoomNavigatorModal } from './RoomNavigatorModal';
 import {
   DoorbellPromptModal,
@@ -231,6 +234,28 @@ interface HotelClientProps {
   onClearDoorbellOutcome?: () => void;
   onSendDoorbellRing?: (roomId: string) => void;
   onAnswerDoorbell?: (guestName: string, roomId: string, accepted: boolean) => void;
+  theme?: AppTheme;
+  onToggleTheme?: () => void;
+  onViewMyPage?: (username: string) => void;
+  helpTickets?: HelpTicket[];
+  onSubmitHelpTicket?: (
+    category: HelpTicket['category'],
+    message: string,
+    roomId?: string,
+    roomName?: string
+  ) => Promise<{ ok: boolean; message: string }> | { ok: boolean; message: string };
+  onClaimHelpTicket?: (ticketId: string) => void;
+  onResolveHelpTicket?: (ticketId: string, staffNotes?: string) => void;
+  onDeleteHelpTicket?: (ticketId: string) => void;
+  onSendHotelAlert?: (message: string, roomId?: string, roomName?: string) => void;
+  onOpenHousekeeping?: () => void;
+  onBanUserFromModTool?: (targetUsername: string, permanent: boolean) => void;
+  onGrantUserRewards?: (
+    targetUsername: string,
+    creditsDelta: number,
+    ducketsDelta: number,
+    hcDaysDelta: number
+  ) => void;
 }
 
 interface SimParticle {
@@ -403,6 +428,18 @@ export function HotelClient({
   onClearDoorbellOutcome,
   onSendDoorbellRing,
   onAnswerDoorbell,
+  theme = 'light',
+  onToggleTheme,
+  onViewMyPage,
+  helpTickets = [],
+  onSubmitHelpTicket,
+  onClaimHelpTicket,
+  onResolveHelpTicket,
+  onDeleteHelpTicket,
+  onSendHotelAlert,
+  onOpenHousekeeping,
+  onBanUserFromModTool,
+  onGrantUserRewards,
 }: HotelClientProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chatInputRef = useRef<HTMLInputElement>(null);
@@ -415,6 +452,8 @@ export function HotelClient({
   const roomChannelSubscribedRef = useRef(false);
   const lastPresenceSigRef = useRef('');
   const [remotePlayersCount, setRemotePlayersCount] = useState(0);
+  const [roomChatlog, setRoomChatlog] = useState<RoomChatlogEntry[]>([]);
+  const mutedUntilRef = useRef<number>(0);
 
   const [chatText, setChatText] = useState('');
   const [chatMode, setChatMode] = useState<ChatDeliveryMode>('say');
@@ -436,6 +475,8 @@ export function HotelClient({
   const [showWardrobeModal, setShowWardrobeModal] = useState(false);
   const [showUserChooser, setShowUserChooser] = useState(false);
   const [showRoomSettingsModal, setShowRoomSettingsModal] = useState(false);
+  const [showCallForHelpModal, setShowCallForHelpModal] = useState(false);
+  const [showModToolModal, setShowModToolModal] = useState(false);
   const [pendingRoomGate, setPendingRoomGate] = useState<{
     room: RoomDef;
     mode: 'password' | 'doorbell_waiting' | 'doorbell_denied';
@@ -809,6 +850,18 @@ export function HotelClient({
         bubbleStyle: opts?.bubbleStyle ?? 'classic',
       };
       simRef.current.bubbles = [...simRef.current.bubbles.slice(-7), bubble];
+      const nowDate = new Date();
+      const timeStr = `${String(nowDate.getHours()).padStart(2, '0')}:${String(nowDate.getMinutes()).padStart(2, '0')}:${String(nowDate.getSeconds()).padStart(2, '0')}`;
+      setRoomChatlog((prev) => [
+        ...prev.slice(-79),
+        {
+          id: bubble.id,
+          timestamp: timeStr,
+          username: senderName,
+          text: clean.slice(0, 120),
+          mode: opts?.mode ?? 'say',
+        },
+      ]);
       habboAudio.playChatPop(opts?.mode ?? 'say');
     },
     []
@@ -1156,6 +1209,36 @@ export function HotelClient({
           latestRef.current.onSwitchRoom('welcome_lounge');
         }
       })
+      .on('broadcast', { event: 'room:kick_all' }, ({ payload }) => {
+        const msg = payload as { kickedBy?: string } | null;
+        if (Number(latestRef.current.player.rank) < 4) {
+          habboAudio.playError();
+          showToast(`Room cleared by Moderator ${msg?.kickedBy || 'Staff'}.`);
+          latestRef.current.onSwitchRoom('welcome_lounge');
+        }
+      })
+      .on('broadcast', { event: 'room:caution' }, ({ payload }) => {
+        const msg = payload as { targetUsername?: string; message?: string; sender?: string } | null;
+        if (!msg?.message) return;
+        const isTargeted =
+          !msg.targetUsername ||
+          msg.targetUsername.toLowerCase() === latestRef.current.player.username.toLowerCase();
+        if (isTargeted) {
+          habboAudio.playError();
+          showToast(`[Caution from ${msg.sender || 'Staff'}]: ${msg.message}`);
+        }
+      })
+      .on('broadcast', { event: 'room:mute' }, ({ payload }) => {
+        const msg = payload as { targetUsername?: string; durationMs?: number; mutedBy?: string } | null;
+        if (
+          msg?.targetUsername &&
+          msg.targetUsername.toLowerCase() === latestRef.current.player.username.toLowerCase()
+        ) {
+          mutedUntilRef.current = Date.now() + (msg.durationMs ?? 10 * 60 * 1000);
+          habboAudio.playError();
+          showToast(`You have been muted for 10 minutes by ${msg.mutedBy || 'Moderator'}.`);
+        }
+      })
       .on('broadcast', { event: 'room:deleted' }, ({ payload }) => {
         const msg = payload as { roomId?: string } | null;
         if (!msg?.roomId || msg.roomId === roomId) {
@@ -1351,6 +1434,7 @@ export function HotelClient({
       setPlacingFurniId(null);
       setMovingFurniUid(null);
       setSelectedFurniUid(null);
+      setRoomChatlog([]);
       setInfoTarget(null);
       setSelectedPetId(null);
       setShowRoomInfoPopover(false);
@@ -2909,6 +2993,50 @@ export function HotelClient({
       const trimmed = rawInput.trim();
       if (!trimmed) return;
 
+      // Admin-only Hotel Broadcast (:ha <message> or :durchsage <message>)
+      const lowerTrimmed = trimmed.toLowerCase();
+      if (
+        lowerTrimmed.startsWith(':ha ') ||
+        lowerTrimmed === ':ha' ||
+        lowerTrimmed.startsWith(':durchsage ') ||
+        lowerTrimmed === ':durchsage'
+      ) {
+        if (Number(player.rank) < 5) {
+          habboAudio.playError();
+          showToast(
+            lang === 'de'
+              ? 'Nur Hotel-Management (Rank 5 Admin) kann :ha / :durchsage nutzen.'
+              : 'Only Hotel Management (Rank 5 Admin) can use :ha / :durchsage.'
+          );
+          return;
+        }
+        const rawBroadcastMsg = trimmed.replace(/^:(?:ha|durchsage)\s*/i, '').trim();
+        if (!rawBroadcastMsg) {
+          habboAudio.playError();
+          showToast(
+            lang === 'de'
+              ? 'Nutzung: :ha <Nachricht> oder :durchsage <Nachricht>'
+              : 'Usage: :ha <message> or :durchsage <message>'
+          );
+          return;
+        }
+        onSendHotelAlert?.(rawBroadcastMsg, currentRoom.id, currentRoom.name);
+        habboAudio.playCoinsPurchase();
+        showToast(t(lang, 'mt_durchsage_sent'));
+        return;
+      }
+
+      if (mutedUntilRef.current > Date.now()) {
+        const minsLeft = Math.max(1, Math.ceil((mutedUntilRef.current - Date.now()) / 60000));
+        habboAudio.playError();
+        showToast(
+          lang === 'de'
+            ? `Du bist noch für ${minsLeft} Min. stummgeschaltet.`
+            : `You are muted for another ${minsLeft} min.`
+        );
+        return;
+      }
+
       const parsedCmd = parseClientCommand(trimmed);
       if (parsedCmd) {
         if (parsedCmd.type === 'pose') {
@@ -3058,10 +3186,14 @@ export function HotelClient({
       chatMode,
       currentFurni,
       currentRoom.id,
+      currentRoom.name,
+      lang,
       onPickupAllFurni,
       onPickupFurni,
+      onSendHotelAlert,
       onUnlockBadge,
       player.look,
+      player.rank,
       player.username,
       pushBubble,
       roomNpcs,
@@ -3218,38 +3350,88 @@ export function HotelClient({
 
       {/* POINTER-THROUGH RETRO 2008 HABBO SHOCKWAVE HUD LAYER */}
       <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between">
-        {/* TOP STRIP: ONLY CRISP WHITE "CLOSE HOTEL" TEXT LINK IN TOP-RIGHT (ZERO FLOATING CURRENCY PILLS!) */}
+        {/* TOP STRIP: TOP-LEFT STAFF MOD TOOL + TOP-RIGHT THEME TOGGLE & CLOSE HOTEL */}
         <div className="flex flex-col gap-1.5 px-3 pt-2">
-          <div className="flex items-start justify-end gap-3">
-            {carryItem !== 'none' && (
-              <div
-                data-testid="hud-carry-pill"
-                className="pointer-events-auto flex items-center gap-1.5 border border-black bg-[#ececec] px-2 py-0.5 text-[11px] font-bold text-black"
-              >
-                <span>{getCarryItemDef(carryItem).name}</span>
+          <div className="flex items-start justify-between gap-3">
+            {/* TOP-LEFT: MOD TOOL (Rank 4) vs ADMIN TOOL (Rank >= 5) BUTTON */}
+            <div className="flex items-center gap-2">
+              {Number(player.rank) >= 4 && (
                 <button
                   type="button"
+                  data-testid="hud-mod-tool-btn"
+                  onClick={() => {
+                    habboAudio.playWindowToggle(!showModToolModal);
+                    setShowModToolModal((v) => !v);
+                  }}
+                  className={`pointer-events-auto inline-flex items-center gap-1.5 rounded-[2px] border border-black px-2.5 py-1 font-pixel text-[10px] font-bold text-white cursor-pointer hover:brightness-105 ${
+                    Number(player.rank) >= 5
+                      ? 'bg-gradient-to-b from-[#b91c1c] to-[#7f1d1d] shadow-[inset_0_1px_0_#f87171,0_2px_0_rgba(0,0,0,0.45)]'
+                      : 'bg-gradient-to-b from-[#3a75a8] to-[#1d4e78] shadow-[inset_0_1px_0_#93c5fd,0_2px_0_rgba(0,0,0,0.45)]'
+                  }`}
+                >
+                  <span>
+                    {Number(player.rank) >= 5 ? t(lang, 'admin_tool_btn') : t(lang, 'mod_tool_btn')}
+                  </span>
+                  <span
+                    data-testid="hud-mod-tool-open-count"
+                    className={`rounded-[2px] border border-black px-1.5 py-0.2 font-mono-num text-[9px] font-bold ${
+                      helpTickets.filter((tk) => tk.status !== 'resolved').length > 0
+                        ? 'bg-[#f59e0b] text-black'
+                        : 'bg-[#1f2937] text-[#fef08a]'
+                    }`}
+                  >
+                    Tickets ({helpTickets.filter((tk) => tk.status !== 'resolved').length})
+                  </span>
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              {carryItem !== 'none' && (
+                <div
+                  data-testid="hud-carry-pill"
+                  className="pointer-events-auto flex items-center gap-1.5 border border-black bg-[#ececec] px-2 py-0.5 text-[11px] font-bold text-black"
+                >
+                  <span>{getCarryItemDef(carryItem).name}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      habboAudio.playUiClick();
+                      setCarryItem('none');
+                    }}
+                    className="habbo-btn-red px-1.5 py-0.5 text-[10px] font-bold cursor-pointer"
+                  >
+                    Drop
+                  </button>
+                </div>
+              )}
+
+              {onToggleTheme && (
+                <button
+                  type="button"
+                  data-testid="hud-theme-toggle-btn"
                   onClick={() => {
                     habboAudio.playUiClick();
-                    setCarryItem('none');
+                    onToggleTheme();
                   }}
-                  className="habbo-btn-red px-1.5 py-0.5 text-[10px] font-bold cursor-pointer"
+                  title={theme === 'dark' ? t(lang, 'theme_light') : t(lang, 'theme_dark')}
+                  className="pointer-events-auto rounded-[2px] border border-black bg-[#1e293b]/90 px-2 py-0.5 text-[10px] font-bold text-[#fef08a] hover:bg-[#334155] cursor-pointer"
                 >
-                  Drop
+                  {theme === 'dark' ? '☀️' : '🌙'}
                 </button>
-              </div>
-            )}
+              )}
 
-            <button
-              type="button"
-              data-testid="back-to-cms"
-              onClick={onBackToCms}
-              title="Leave Room / Return to Hotel View (CMS)"
-              aria-label="Close Hotel"
-              className="pointer-events-auto text-[11px] font-bold uppercase tracking-wide text-white hover:text-[#fde047] hover:underline cursor-pointer drop-shadow-[0_1px_0_#000000]"
-            >
-              {lang === 'de' ? 'HOTEL VERLASSEN ×' : 'CLOSE HOTEL ×'}
-            </button>
+              <button
+                type="button"
+                data-testid="back-to-cms"
+                onClick={onBackToCms}
+                title="Leave Room / Return to Hotel View (CMS)"
+                aria-label="Close Hotel"
+                className="pointer-events-auto text-[11px] font-bold uppercase tracking-wide text-white hover:text-[#fde047] hover:underline cursor-pointer drop-shadow-[0_1px_0_#000000]"
+              >
+                {lang === 'de' ? 'HOTEL VERLASSEN ×' : 'CLOSE HOTEL ×'}
+              </button>
+            </div>
           </div>
 
           {/* BATTLE BANZAI ARENA SCOREBOARD HUD */}
@@ -3316,7 +3498,16 @@ export function HotelClient({
             customBadges={customBadges}
             respectRemaining={respectLeft}
             canModerateRoom={canModerateRoom}
+            lang={lang}
             onClose={() => setInfoTarget(null)}
+            onViewMyPage={
+              onViewMyPage
+                ? (uname) => {
+                    habboAudio.playUiClick();
+                    onViewMyPage(uname);
+                  }
+                : undefined
+            }
             onSaveMotto={(nextMotto) => {
               onSaveMotto?.(nextMotto);
               habboAudio.playCoinsPurchase();
@@ -3731,12 +3922,17 @@ export function HotelClient({
           )}
         </div>
 
-        {/* SINGLE CLASSIC BEVELED METALLIC GREY BOTTOM TOOLBAR (height: 44px, #5e5e5e) */}
+        {/* SINGLE CLASSIC BEVELED METALLIC GREY BOTTOM TOOLBAR (height: 44px, #5e5e5e / dark #161b22) */}
         <div
           data-testid="habbo-bottom-toolbar"
-          className="pointer-events-auto relative flex h-[44px] w-full items-center justify-between gap-2 border-t border-[#000000] bg-[#5e5e5e] px-2 sm:px-3"
+          className={`habbo-dock pointer-events-auto relative flex h-[44px] w-full items-center justify-between gap-2 border-t border-[#000000] px-2 sm:px-3 ${
+            theme === 'dark' ? 'bg-[#161b22]' : 'bg-[#5e5e5e]'
+          }`}
           style={{
-            boxShadow: 'inset 0 1px 0 #8f8f8f, inset 0 -1px 0 #3f3f3f',
+            boxShadow:
+              theme === 'dark'
+                ? 'inset 0 1px 0 #2c3645, inset 0 -1px 0 #0b0e14'
+                : 'inset 0 1px 0 #8f8f8f, inset 0 -1px 0 #3f3f3f',
           }}
         >
           {/* Coin Purse Classic Beveled Window (Triggered by Brown Coin Purse Dock Icon) */}
@@ -3817,6 +4013,19 @@ export function HotelClient({
                 </button>
               </div>
               <div className="p-2.5 space-y-2 text-[11px]">
+                <button
+                  type="button"
+                  data-testid="hud-call-for-help-btn"
+                  onClick={() => {
+                    habboAudio.playWindowToggle(true);
+                    setShowActionsPopover(false);
+                    setShowCallForHelpModal(true);
+                  }}
+                  className="habbo-btn-red w-full py-1.5 text-[11px] font-bold cursor-pointer"
+                >
+                  {t(lang, 'call_for_help_btn')}
+                </button>
+
                 <button
                   type="button"
                   data-testid="hud-wardrobe-btn"
@@ -3975,7 +4184,11 @@ export function HotelClient({
                 );
               }}
               title="Cycle Say / Shout / Whisper"
-              className="shrink-0 rounded-[2px] border border-black bg-white px-2.5 py-1 text-[11px] font-bold text-black hover:bg-[#f3f4f6] cursor-pointer shadow-[inset_0_1px_0_#ffffff]"
+              className={`shrink-0 rounded-[2px] border border-black px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
+                theme === 'dark'
+                  ? 'bg-[#222933] text-[#f3f4f6] hover:bg-[#2c3645]'
+                  : 'bg-white text-black hover:bg-[#f3f4f6] shadow-[inset_0_1px_0_#ffffff]'
+              }`}
             >
               {chatMode === 'shout' ? 'Shout ▾' : chatMode === 'whisper' ? 'Whisper ▾' : 'Say ▾'}
             </button>
@@ -3991,7 +4204,11 @@ export function HotelClient({
               onChange={(e) => setChatText(e.target.value)}
               maxLength={96}
               placeholder="Click here to chat or type :commands, :chooser, sit..."
-              className="min-w-0 flex-1 rounded-full border border-black bg-white px-3.5 py-1 text-[12px] font-semibold text-black placeholder-[#6b7280] focus:outline-none shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]"
+              className={`min-w-0 flex-1 rounded-full border border-black px-3.5 py-1 text-[12px] font-semibold focus:outline-none shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)] ${
+                theme === 'dark'
+                  ? 'bg-[#222933] text-[#f3f4f6] placeholder-[#94a3b8]'
+                  : 'bg-white text-black placeholder-[#6b7280]'
+              }`}
             />
           </form>
 
@@ -4210,7 +4427,7 @@ export function HotelClient({
         );
       })()}
 
-      {/* HOTEL-WIDE STAFF BROADCAST ALERT MODAL */}
+      {/* HOTEL-WIDE STAFF BROADCAST ALERT MODAL ("Durchsage vom PIXL Management") */}
       {hotelAlert && (
         <div
           className="pointer-events-auto fixed inset-0 z-[75] flex items-center justify-center bg-black/60 p-4"
@@ -4225,7 +4442,7 @@ export function HotelClient({
             >
               <span className="inline-flex items-center gap-1.5 font-pixel text-[11px] text-[#fef08a]">
                 <Bell className="h-3.5 w-3.5" />
-                {hotelAlert.title || 'Message from Hotel Management'}
+                {hotelAlert.title || t(lang, 'mt_durchsage_modal_title')}
               </span>
               <button
                 type="button"
@@ -4240,15 +4457,39 @@ export function HotelClient({
               <div className="border border-[#8f8f8f] bg-white p-3 text-[12px] font-bold text-[#111827] rounded-[2px]">
                 {hotelAlert.message}
               </div>
-              <div className="flex items-center justify-between text-[10px] font-bold text-[#4b5563]">
-                <span>Sent by: {hotelAlert.sender}</span>
-                <button
-                  type="button"
-                  onClick={() => onDismissHotelAlert?.()}
-                  className="habbo-btn-blue px-4 py-1 text-[11px] font-bold cursor-pointer"
-                >
-                  OK
-                </button>
+              {hotelAlert.roomName && (
+                <div className="text-[10px] font-bold text-[#1d4ed8]">
+                  Event Room: {hotelAlert.roomName}
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-[#4b5563]">
+                <span>
+                  {t(lang, 'mt_durchsage_from')}: <strong className="text-black">{hotelAlert.sender}</strong>
+                </span>
+                <div className="flex items-center gap-2">
+                  {hotelAlert.roomId && (
+                    <button
+                      type="button"
+                      data-testid="hotel-alert-goto-room-btn"
+                      onClick={() => {
+                        const targetRoomId = hotelAlert.roomId!;
+                        onDismissHotelAlert?.();
+                        requestSwitchRoom(targetRoomId);
+                      }}
+                      className="habbo-btn-green px-3 py-1 text-[11px] font-bold cursor-pointer"
+                    >
+                      {t(lang, 'mt_durchsage_goto_room')}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    data-testid="hotel-alert-ok-btn"
+                    onClick={() => onDismissHotelAlert?.()}
+                    className="habbo-btn-blue px-4 py-1 text-[11px] font-bold cursor-pointer"
+                  >
+                    {t(lang, 'okBtn')}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -4692,6 +4933,209 @@ export function HotelClient({
           customBadges={customBadges}
           onEquip={onEquipBadge}
           onClose={() => setInspectedBadgeId(null)}
+        />
+      )}
+
+      {showCallForHelpModal && (
+        <CallForHelpModal
+          currentRoom={currentRoom}
+          lang={lang}
+          onSubmit={async (category, message, roomId, roomName) => {
+            if (onSubmitHelpTicket) {
+              const res = await onSubmitHelpTicket(category, message, roomId, roomName);
+              if (res.ok) showToast(res.message);
+              return res;
+            }
+            showToast(t(lang, 'cfh_submitted'));
+            return { ok: true, message: t(lang, 'cfh_submitted') };
+          }}
+          onClose={() => {
+            habboAudio.playWindowToggle(false);
+            setShowCallForHelpModal(false);
+          }}
+        />
+      )}
+
+      {showModToolModal && Number(player.rank) >= 4 && (
+        <ModToolModal
+          tickets={helpTickets}
+          currentStaffUsername={player.username}
+          currentStaffRank={player.rank}
+          currentRoom={currentRoom}
+          usersInRoomCount={1 + remotePlayersCount + roomNpcs.length}
+          ownerInRoom={
+            currentRoom.owner.toLowerCase() === player.username.toLowerCase() ||
+            Object.values(simRef.current.remotePlayers).some(
+              (rp) => rp.username.toLowerCase() === currentRoom.owner.toLowerCase()
+            )
+          }
+          selectedUsername={liveInfoTarget?.username ?? null}
+          directory={directory}
+          roomChatlog={roomChatlog}
+          lang={lang}
+          onClaimTicket={(ticketId) => {
+            onClaimHelpTicket?.(ticketId);
+            showToast('Ticket claimed!');
+          }}
+          onResolveTicket={(ticketId, staffNotes) => {
+            onResolveHelpTicket?.(ticketId, staffNotes);
+            showToast('Ticket resolved!');
+          }}
+          onDeleteTicket={(ticketId) => {
+            onDeleteHelpTicket?.(ticketId);
+            showToast('Ticket deleted.');
+          }}
+          onJumpToRoom={(roomId) => {
+            requestSwitchRoom(roomId);
+          }}
+          onSendRoomAlert={(message) => {
+            roomChannelRef.current
+              ?.send({
+                type: 'broadcast',
+                event: 'room:caution',
+                payload: { message, sender: player.username },
+              })
+              .catch(() => {});
+            showToast('Room Caution sent!');
+          }}
+          onSendHotelDurchsage={(message, includeRoomLink) => {
+            if (Number(player.rank) < 5) return;
+            onSendHotelAlert?.(
+              message,
+              includeRoomLink ? currentRoom.id : undefined,
+              includeRoomLink ? currentRoom.name : undefined
+            );
+            showToast(t(lang, 'mt_durchsage_sent'));
+          }}
+          onKickAllFromRoom={() => {
+            roomChannelRef.current
+              ?.send({
+                type: 'broadcast',
+                event: 'room:kick_all',
+                payload: { kickedBy: player.username },
+              })
+              .catch(() => {});
+            showToast('Kicked non-staff users from the room.');
+          }}
+          onLockRoomToDoorbell={() => {
+            onUpdateRoomSettings?.(currentRoom.id, {
+              name: currentRoom.name,
+              description: currentRoom.description,
+              usersMax: currentRoom.usersMax ?? 25,
+              accessMode: 'doorbell',
+              accessPassword: currentRoom.accessPassword ?? '',
+              roomRights: currentRoom.roomRights ?? [],
+            });
+            showToast('Room lock changed to Doorbell.');
+          }}
+          onRenameRoomInappropriate={() => {
+            onUpdateRoomSettings?.(currentRoom.id, {
+              name: 'Inappropriate to hotel management',
+              description: currentRoom.description,
+              usersMax: currentRoom.usersMax ?? 25,
+              accessMode: currentRoom.accessMode ?? 'open',
+              accessPassword: currentRoom.accessPassword ?? '',
+              roomRights: currentRoom.roomRights ?? [],
+            });
+            showToast('Room renamed to "Inappropriate to hotel management".');
+          }}
+          onReloadRoom={() => {
+            onRefreshRoomFurni?.(currentRoom.id);
+            showToast('Room state & furniture reloaded.');
+          }}
+          onDeleteCurrentRoom={() => {
+            if (Number(player.rank) >= 5 && onDeleteRoom) {
+              void onDeleteRoom(currentRoom.id);
+              setShowModToolModal(false);
+            }
+          }}
+          onOpenHousekeeping={() => {
+            setShowModToolModal(false);
+            onOpenHousekeeping?.();
+          }}
+          onSendUserCaution={(targetUsername, message) => {
+            roomChannelRef.current
+              ?.send({
+                type: 'broadcast',
+                event: 'room:caution',
+                payload: { targetUsername, message, sender: player.username },
+              })
+              .catch(() => {});
+            showToast(`Caution sent to ${targetUsername}.`);
+          }}
+          onKickSpecificUser={(targetUsername) => {
+            const matchedNpc = roomNpcs.find(
+              (n) => n.name.toLowerCase() === targetUsername.toLowerCase()
+            );
+            if (matchedNpc) {
+              onKickUser(currentRoom.id, matchedNpc);
+            }
+            roomChannelRef.current
+              ?.send({
+                type: 'broadcast',
+                event: 'room:kick',
+                payload: { targetUsername, kickedBy: player.username },
+              })
+              .catch(() => {});
+            showToast(`Kicked ${targetUsername} from ${currentRoom.name}.`);
+          }}
+          onMuteUser10Min={(targetUsername) => {
+            roomChannelRef.current
+              ?.send({
+                type: 'broadcast',
+                event: 'room:mute',
+                payload: {
+                  targetUsername,
+                  durationMs: 10 * 60 * 1000,
+                  mutedBy: player.username,
+                },
+              })
+              .catch(() => {});
+            showToast(`Muted ${targetUsername} for 10 minutes.`);
+          }}
+          onBanUserFromModTool={(targetUsername, duration) => {
+            const permanent = duration === 'perm';
+            const matchedNpc = roomNpcs.find(
+              (n) => n.name.toLowerCase() === targetUsername.toLowerCase()
+            );
+            if (matchedNpc) {
+              onBanUser(currentRoom.id, matchedNpc);
+            }
+            onBanUserFromModTool?.(targetUsername, permanent);
+            roomChannelRef.current
+              ?.send({
+                type: 'broadcast',
+                event: 'room:kick',
+                payload: { targetUsername, kickedBy: player.username },
+              })
+              .catch(() => {});
+            showToast(
+              permanent
+                ? `Permanently banned ${targetUsername}.`
+                : `Temporarily banned ${targetUsername} (24h).`
+            );
+          }}
+          onSummonUserToRoom={(targetUsername) => {
+            if (Number(player.rank) < 5) return;
+            onSendHotelAlert?.(
+              `${targetUsername}, Hotel Management (${player.username}) has summoned you to ${currentRoom.name}!`,
+              currentRoom.id,
+              currentRoom.name
+            );
+            showToast(`Summon alert sent for ${targetUsername}!`);
+          }}
+          onGrantUserRewards={(targetUsername, kind) => {
+            if (Number(player.rank) < 5) return;
+            const cDelta = kind === 'credits' ? 500 : 0;
+            const dDelta = kind === 'duckets' ? 500 : 0;
+            const pcDelta = kind === 'pc' ? 30 : 0;
+            onGrantUserRewards?.(targetUsername, cDelta, dDelta, pcDelta);
+            showToast(`Granted rewards to ${targetUsername}!`);
+          }}
+          onClose={() => {
+            habboAudio.playWindowToggle(false);
+            setShowModToolModal(false);
+          }}
         />
       )}
     </div>

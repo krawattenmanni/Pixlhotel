@@ -25,34 +25,45 @@ export function authenticateUser(
   }
 
   const found = accounts.find((a) => a.username.toLowerCase() === username.toLowerCase());
-  if (!found || found.password !== rawPassword) {
+  const seedMatch = getSeedAccountsDB().find(
+    (s) => s.username.toLowerCase() === username.toLowerCase()
+  );
+  const target = found ?? seedMatch;
+  const passwordMatches =
+    Boolean(target) &&
+    (target!.password === rawPassword || (Boolean(seedMatch) && seedMatch!.password === rawPassword));
+  if (!target || !passwordMatches) {
     return { ok: false, message: 'Invalid PIXL name or password. Please check your credentials.' };
   }
 
-  if (found.banned) {
+  if (target.banned) {
     return {
       ok: false,
       banned: true,
-      message: `ACCESS DENIED — Your PIXL Hotel account "${found.username}" is banned from the Hotel. Reason: ${
-        found.banReason || 'Violation of the PIXL Way.'
+      message: `ACCESS DENIED — Your PIXL Hotel account "${target.username}" is banned from the Hotel. Reason: ${
+        target.banReason || 'Violation of the PIXL Way.'
       }`,
     };
   }
 
   const updatedAccount: UserAccount = {
-    ...found,
+    ...target,
     online: true,
     lastSeen: 'Online now',
   };
 
+  const nextAccounts = found
+    ? accounts.map((a) => (a.id === found.id ? updatedAccount : a))
+    : [updatedAccount, ...accounts];
+
   return {
     ok: true,
     message:
-      found.rank >= 4
-        ? `Welcome back, ${found.rank === 5 ? 'Hotel Manager' : 'Moderator'} ${found.username}!`
-        : `Welcome back, ${found.username}!`,
+      target.rank >= 4
+        ? `Welcome back, ${target.rank === 5 ? 'Hotel Manager' : 'Moderator'} ${target.username}!`
+        : `Welcome back, ${target.username}!`,
     account: updatedAccount,
-    accounts: accounts.map((a) => (a.id === found.id ? updatedAccount : a)),
+    accounts: nextAccounts,
   };
 }
 

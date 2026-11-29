@@ -1081,3 +1081,47 @@ test('2008 Habbo Rare Dragon Lamp engine matches all dragon variants and exact c
   assert.equal(goldPal.flameCore, '#fef08a');
   assert.equal(goldPal.flameMid, '#f59e0b');
 });
+
+import {
+  BETA_FURNI_CATALOG,
+  countPlacedBcBlocks,
+  createInitialSavedOutfits,
+  evaluateRoomWiredEvent,
+  INITIAL_BETA_ROOMS,
+} from '../components/beta/betaData';
+
+test('PIXL Beta WIRED automation engine, Builders Club block counter, and 6-slot wardrobe outfits work accurately', () => {
+  const outfits = createInitialSavedOutfits(DEFAULT_LOOK);
+  assert.equal(outfits.length, 6);
+  assert.equal(outfits[0].slot, 1);
+  assert.equal(outfits[5].slot, 6);
+
+  const bcTotal = countPlacedBcBlocks(INITIAL_BETA_ROOMS);
+  assert.ok(bcTotal > 10);
+  assert.ok(BETA_FURNI_CATALOG.some((f) => f.wiredKind === 'trigger_keyword'));
+  assert.ok(BETA_FURNI_CATALOG.some((f) => f.wiredKind === 'effect_teleport'));
+
+  const nexusPlaza = INITIAL_BETA_ROOMS[0];
+  // 1. Keyword trigger "vip" in Nexus Plaza teleports to Diamond Throne (4,1) and whispers
+  const kwRes = evaluateRoomWiredEvent(nexusPlaza.placedFurni, {
+    type: 'keyword',
+    text: 'Hello vip world!',
+  });
+  assert.equal(kwRes.triggeredCount, 1);
+  assert.deepEqual(kwRes.teleportTo, { x: 4, y: 1 });
+  assert.equal(kwRes.whisperMessages.length, 1);
+
+  // 2. Walk-on trigger on bf-10 toggles Holo-Dragon state and awards +25 Duckets
+  const walkRes = evaluateRoomWiredEvent(nexusPlaza.placedFurni, {
+    type: 'walk_on',
+    furniUid: 'bf-10',
+    x: 4,
+    y: 6,
+  });
+  assert.equal(walkRes.triggeredCount, 1);
+  assert.equal(walkRes.awardedDuckets, 25);
+  const dragonBefore = nexusPlaza.placedFurni.find((f) => f.uid === 'bf-4')!;
+  const dragonAfter = walkRes.updatedFurni.find((f) => f.uid === 'bf-4')!;
+  assert.notEqual(dragonBefore.state, dragonAfter.state);
+});
+

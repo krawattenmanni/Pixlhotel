@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Ban, Check, KeyRound, UserPlus } from 'lucide-react';
+import { Ban, Check, KeyRound, Moon, Sun, UserPlus } from 'lucide-react';
 import { formatOnlineCountLabel } from '../../game/clientFeatures';
 import {
   ADMIN_PLAYER_STATE,
@@ -7,15 +7,21 @@ import {
   CLOTHING_PALETTE,
   HAIR_PALETTE,
 } from '../../game/data';
-import type { HairStyle, LookConfig } from '../../game/types';
+import { t, type AppTheme } from '../../game/i18n';
+import type { HairStyle, LanguageCode, LookConfig } from '../../game/types';
 import {
   FEMALE_STARTER_PRESETS,
   MALE_STARTER_PRESETS,
 } from '../../game/wardrobeOptions';
+import { LegalModal, PixlFooterBar, type LegalModalTab } from '../LegalModal';
 import { PixelAvatarCanvas, PixelBadgeSprite } from '../PixelSpriteCanvas';
 
 interface AuthPortalProps {
   onlineCount?: number;
+  lang?: LanguageCode;
+  onChangeLang?: (lang: LanguageCode) => void;
+  theme?: AppTheme;
+  onToggleTheme?: () => void;
   onLogin: (
     username: string,
     password: string,
@@ -51,10 +57,15 @@ const QUICK_HAIRS_F: { id: HairStyle; label: string }[] = [
 
 export function AuthPortal({
   onlineCount = 0,
+  lang = 'en',
+  onChangeLang,
+  theme = 'light',
+  onToggleTheme,
   onLogin,
   onRegister,
   onContinueAsGuest,
 }: AuthPortalProps) {
+  const [legalModalTab, setLegalModalTab] = useState<LegalModalTab | null>(null);
   const [loginName, setLoginName] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
@@ -212,13 +223,51 @@ export function AuthPortal({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onContinueAsGuest}
-            className="habbo-btn-green px-4 py-2 text-[11px] font-bold cursor-pointer whitespace-nowrap"
-          >
-            Continue as Guest (PixelGuest) &rsaquo;
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {onToggleTheme && (
+              <button
+                type="button"
+                data-testid="auth-theme-toggle-btn"
+                onClick={onToggleTheme}
+                title={theme === 'dark' ? t(lang, 'theme_light') : t(lang, 'theme_dark')}
+                className="inline-flex items-center gap-1 rounded-[2px] border border-[#000000] bg-[#0f2942] px-2.5 py-1.5 text-[10px] font-bold text-[#ffd400] hover:bg-[#1e4368] cursor-pointer"
+              >
+                {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+                <span>{theme === 'dark' ? t(lang, 'theme_light') : t(lang, 'theme_dark')}</span>
+              </button>
+            )}
+
+            {onChangeLang && (
+              <div className="inline-flex items-center rounded-[2px] border border-[#000000] bg-[#0f2942] p-0.5 text-[10px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => onChangeLang('en')}
+                  className={`px-1.5 py-0.5 rounded-[1px] cursor-pointer ${
+                    lang === 'en' ? 'bg-[#ffd400] text-black' : 'text-sky-200 hover:text-white'
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChangeLang('de')}
+                  className={`px-1.5 py-0.5 rounded-[1px] cursor-pointer ${
+                    lang === 'de' ? 'bg-[#ffd400] text-black' : 'text-sky-200 hover:text-white'
+                  }`}
+                >
+                  DE
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={onContinueAsGuest}
+              className="habbo-btn-green px-4 py-2 text-[11px] font-bold cursor-pointer whitespace-nowrap"
+            >
+              Continue as Guest (PixelGuest) &rsaquo;
+            </button>
+          </div>
         </div>
       </header>
 
@@ -707,27 +756,20 @@ export function AuthPortal({
       </main>
 
       {/* CLASSIC HABBO FOOTER ANCHORED TO BOTTOM */}
-      <footer className="border-t border-[#000000] bg-[#0f3454] py-3 px-4 text-white">
-        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-2 sm:flex-row text-[11px]">
-          <div className="flex items-center gap-2">
-            <span className="rounded-[2px] border border-[#000000] bg-[#f5b400] px-1.5 py-0.5 font-pixel text-[9px] font-bold text-[#111827]">
-              PIXL HOTEL
-            </span>
-            <span className="text-[#bae6fd] font-semibold">
-              &copy; 2008–2026 PIXL Hotel Retro Community · Isometric Shockwave Client &amp; HoloCMS
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold text-[#93c5fd]">
-            <span>The PIXL Way</span>
-            <span>&middot;</span>
-            <span>64 Shaped Badges</span>
-            <span>&middot;</span>
-            <span>108+ Pixel Furni</span>
-            <span>&middot;</span>
-            <span>Live Realtime Sync</span>
-          </div>
-        </div>
-      </footer>
+      <PixlFooterBar
+        lang={lang}
+        theme={theme}
+        onOpenLegal={(tab) => setLegalModalTab(tab)}
+      />
+
+      {legalModalTab && (
+        <LegalModal
+          lang={lang}
+          theme={theme}
+          initialTab={legalModalTab}
+          onClose={() => setLegalModalTab(null)}
+        />
+      )}
     </div>
   );
 }

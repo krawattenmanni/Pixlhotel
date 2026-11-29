@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { findBadgeDefById } from '../../game/customBadges';
-import type { CustomBadgeDef, LookConfig } from '../../game/types';
+import { t } from '../../game/i18n';
+import type { CustomBadgeDef, LanguageCode, LookConfig } from '../../game/types';
 import { PixelAvatarCanvas, PixelBadge, PixelBadgeSprite } from '../PixelSpriteCanvas';
 
 export interface InfoStandTarget {
@@ -29,10 +30,12 @@ interface AvatarInfoStandProps {
   customBadges: CustomBadgeDef[];
   respectRemaining: number;
   canModerateRoom: boolean;
+  lang?: LanguageCode;
   onClose: () => void;
   onSaveMotto?: (nextMotto: string) => void;
   onOpenWardrobe?: () => void;
   onOpenBadges?: () => void;
+  onViewMyPage?: (username: string) => void;
   onSelfPose?: (pose: 'dance' | 'wave') => void;
   onFriendAction?: (action: 'add' | 'remove' | 'accept') => void;
   onWhisper?: (username: string) => void;
@@ -48,10 +51,12 @@ export function AvatarInfoStand({
   customBadges,
   respectRemaining,
   canModerateRoom,
+  lang = 'en',
   onClose,
   onSaveMotto,
   onOpenWardrobe,
   onOpenBadges,
+  onViewMyPage,
   onSelfPose,
   onFriendAction,
   onWhisper,
@@ -252,6 +257,16 @@ export function AvatarInfoStand({
       {/* Vertical Stack of Crisp White Pill Action Buttons */}
       {target.isSelf ? (
         <div className="flex flex-col items-end gap-1 pt-0.5">
+          {onViewMyPage && (
+            <button
+              type="button"
+              onClick={() => onViewMyPage(target.username)}
+              data-testid="infostand-view-mypage"
+              className={pillBtnClass}
+            >
+              {t(lang, 'view_my_page')}
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenWardrobe}
@@ -289,6 +304,16 @@ export function AvatarInfoStand({
         </div>
       ) : (
         <div className="flex flex-col items-end gap-1 pt-0.5">
+          {onViewMyPage && (
+            <button
+              type="button"
+              onClick={() => onViewMyPage(target.username)}
+              data-testid="infostand-view-mypage"
+              className={pillBtnClass}
+            >
+              {t(lang, 'view_my_page')}
+            </button>
+          )}
           {target.isFriend ? (
             <button
               type="button"

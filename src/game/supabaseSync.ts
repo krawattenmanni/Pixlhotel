@@ -1909,3 +1909,425 @@ export async function broadcastHotelAlertViaChannel(
     return false;
   }
 }
+
+// ============================================================================
+// In-Game Help Tickets, My Page Layouts, and Additional Housekeeping CRUD
+// ============================================================================
+
+const LOCAL_TICKETS_KEY = 'pixl_help_tickets_v1';
+const LOCAL_PAGES_KEY = 'pixl_user_pages_v1';
+
+function readLocalTickets(): import('./types').HelpTicket[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(LOCAL_TICKETS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalTickets(tickets: import('./types').HelpTicket[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(LOCAL_TICKETS_KEY, JSON.stringify(tickets));
+  } catch {
+    // ignore
+  }
+}
+
+export async function fetchHelpTicketsFromSupabase(): Promise<import('./types').HelpTicket[]> {
+  try {
+    const { data, error } = await supabase
+      .from('help_tickets')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (!error && Array.isArray(data)) {
+      const mapped: import('./types').HelpTicket[] = data.map((row: Record<string, unknown>) => ({
+        id: String(row.id ?? ''),
+        senderUsername: String(row.sender_username ?? 'PixlCitizen'),
+        roomId: row.room_id ? String(row.room_id) : undefined,
+        roomName: row.room_name ? String(row.room_name) : undefined,
+        category:
+          (row.category as import('./types').HelpTicketCategory) || 'Other',
+        message: String(row.message ?? ''),
+        status: (row.status as import('./types').HelpTicketStatus) || 'open',
+        claimedBy: row.claimed_by ? String(row.claimed_by) : undefined,
+        staffNotes: row.staff_notes ? String(row.staff_notes) : undefined,
+        createdAt: String(row.created_at ?? new Date().toISOString()),
+      }));
+      writeLocalTickets(mapped);
+      return mapped;
+    }
+  } catch {
+    // fallback to localStorage
+  }
+  return readLocalTickets();
+}
+
+export async function createHelpTicketInSupabase(params: {
+  senderUsername: string;
+  roomId?: string;
+  roomName?: string;
+  category: import('./types').HelpTicketCategory;
+  message: string;
+}): Promise<import('./types').HelpTicket> {
+  const newTicket: import('./types').HelpTicket = {
+    id: `tkt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    senderUsername: params.senderUsername,
+    roomId: params.roomId,
+    roomName: params.roomName,
+    category: params.category,
+    message: params.message.trim().slice(0, 320),
+    status: 'open',
+    createdAt: new Date().toISOString(),
+  };
+
+  try {
+    const { data, error } = await supabase
+      .from('help_tickets')
+      .insert({
+        sender_username: newTicket.senderUsername,
+        room_id: newTicket.roomId ?? null,
+        room_name: newTicket.roomName ?? null,
+        category: newTicket.category,
+        message: newTicket.message,
+        status: 'open',
+      })
+      .select('*')
+      .single();
+    if (!error && data) {
+      newTicket.id = String((data as Record<string, unknown>).id ?? newTicket.id);
+    }
+  } catch {
+    // fallback to local
+  }
+
+  const existing = readLocalTickets();
+  writeLocalTickets([newTicket, ...existing]);
+  return newTicket;
+}
+
+export async function updateHelpTicketInSupabase(
+  ticketId: string,
+  patch: {
+    status?: import('./types').HelpTicketStatus;
+    claimedBy?: string;
+    staffNotes?: string;
+  }
+): Promise<boolean> {
+  const existing = readLocalTickets().map((tk) =>
+    tk.id === ticketId
+      ? {
+          ...tk,
+          status: patch.status ?? tk.status,
+          claimedBy: patch.claimedBy ?? tk.claimedBy,
+          staffNotes: patch.staffNotes ?? tk.staffNotes,
+        }
+      : tk
+  );
+  writeLocalTickets(existing);
+
+  try {
+    const dbPatch: Record<string, unknown> = {};
+    if (patch.status) dbPatch.status = patch.status;
+    if (patch.claimedBy !== undefined) dbPatch.claimed_by = patch.claimedBy;
+    if (patch.staffNotes !== undefined) dbPatch.staff_notes = patch.staffNotes;
+    await supabase.from('help_tickets').update(dbPatch).eq('id', ticketId);
+  } catch {
+    // ignore
+  }
+  return true;
+}
+
+export async function deleteHelpTicketInSupabase(ticketId: string): Promise<boolean> {
+  const existing = readLocalTickets().filter((tk) => tk.id !== ticketId);
+  writeLocalTickets(existing);
+  try {
+    await supabase.from('help_tickets').delete().eq('id', ticketId);
+  } catch {
+    // ignore
+  }
+  return true;
+}
+
+export async function fetchUserPageLayoutFromSupabase(
+  username: string
+): Promise<import('./types').MyPageLayout | null> {
+  const key = username.trim().toLowerCase();
+  try {
+    const { data, error } = await supabase
+      .from('user_pages')
+      .select('layout_json')
+      .ilike('username', key)
+      .maybeSingle();
+    if (!error && data && (data as Record<string, unknown>).layout_json) {
+      const raw = (data as Record<string, unknown>).layout_json;
+      return typeof raw === 'string' ? JSON.parse(raw) : (raw as import('./types').MyPageLayout);
+    }
+  } catch {
+    // fallback
+  }
+
+  if (typeof window !== 'undefined') {
+    try {
+      const allRaw = window.localStorage.getItem(LOCAL_PAGES_KEY);
+      if (allRaw) {
+        const map = JSON.parse(allRaw);
+        if (map && map[key]) return map[key] as import('./types').MyPageLayout;
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return null;
+}
+
+export async function saveUserPageLayoutToSupabase(
+  username: string,
+  layout: import('./types').MyPageLayout
+): Promise<boolean> {
+  const key = username.trim().toLowerCase();
+  if (typeof window !== 'undefined') {
+    try {
+      const allRaw = window.localStorage.getItem(LOCAL_PAGES_KEY);
+      const map = allRaw ? JSON.parse(allRaw) : {};
+      map[key] = layout;
+      window.localStorage.setItem(LOCAL_PAGES_KEY, JSON.stringify(map));
+    } catch {
+      // ignore
+    }
+  }
+
+  try {
+    await supabase.from('user_pages').upsert(
+      {
+        username: username.trim(),
+        layout_json: layout,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'username' }
+    );
+  } catch {
+    // ignore
+  }
+  return true;
+}
+
+export function createDefaultMyPageLayout(username: string): import('./types').MyPageLayout {
+  const isManni = username.trim().toLowerCase() === 'krawattenmanni';
+  return {
+    background: isManni ? 'gold_damask' : 'teal_grid',
+    widgets: [
+      { id: 'my_pixl', enabled: true, column: 'left', order: 1, skin: isManni ? 'gold_frame' : 'metallic' },
+      { id: 'my_badges', enabled: true, column: 'left', order: 2, skin: 'metallic' },
+      { id: 'my_rooms', enabled: true, column: 'left', order: 3, skin: 'metallic' },
+      { id: 'traxplayer', enabled: true, column: 'right', order: 1, skin: 'metallic' },
+      { id: 'my_friends', enabled: true, column: 'right', order: 2, skin: 'metallic' },
+      { id: 'my_guestbook', enabled: true, column: 'right', order: 3, skin: 'metallic' },
+      { id: 'high_scores', enabled: true, column: 'right', order: 4, skin: 'metallic' },
+    ],
+    notes: [
+      {
+        id: 'note_welcome',
+        skin: 'spiral_notepad',
+        text: `Welcome to ${username}'s classic 2008 PIXL Home! Sign my guestbook below!`,
+        x: 24,
+        y: 18,
+      },
+    ],
+    stickers: [
+      { id: 'stk_home', stickerId: 'pixl_home', x: 380, y: 18 },
+      { id: 'stk_duck', stickerId: 'yellow_duck', x: 520, y: 22 },
+    ],
+    guestbook: [
+      {
+        id: 'gb_frank_welcome',
+        authorUsername: 'Frank',
+        authorLook: {
+          skinColor: '#f5cfa0',
+          hairStyle: 'quiff',
+          hairColor: '#4b2c20',
+          expression: 'happy',
+          shirtStyle: 'suit',
+          shirtColor: '#dc2626',
+          pantsColor: '#1e293b',
+          shoesColor: '#111827',
+          accessory: 'none',
+        },
+        message: `Welcome to PIXL Hotel, ${username}! Customize your PIXL Home with stickers, notes, and widgets!`,
+        createdAt: 'Feb 2025',
+      },
+    ],
+    tags: isManni ? ['pixl', 'director', 'rares', '2008'] : ['pixl', 'retro', '2008', 'lido'],
+    traxTrackId: 1,
+  };
+}
+
+export function loadUserMyPageLayout(username: string): import('./types').MyPageLayout {
+  const key = username.trim().toLowerCase();
+  const fallback = createDefaultMyPageLayout(username);
+  if (typeof window !== 'undefined') {
+    try {
+      const allRaw = window.localStorage.getItem(LOCAL_PAGES_KEY);
+      if (allRaw) {
+        const map = JSON.parse(allRaw);
+        const stored = map?.[key];
+        if (stored && Array.isArray(stored.widgets)) {
+          return {
+            ...fallback,
+            ...stored,
+            tags: Array.isArray(stored.tags) ? stored.tags : fallback.tags,
+            notes: Array.isArray(stored.notes) ? stored.notes : fallback.notes,
+            stickers: Array.isArray(stored.stickers) ? stored.stickers : fallback.stickers,
+            guestbook: Array.isArray(stored.guestbook) ? stored.guestbook : fallback.guestbook,
+          };
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return fallback;
+}
+
+export async function saveUserMyPageLayout(
+  username: string,
+  layout: import('./types').MyPageLayout,
+  _account?: import('./types').UserAccount
+): Promise<boolean> {
+  return saveUserPageLayoutToSupabase(username, layout);
+}
+
+export async function deleteUserAccountInSupabase(
+  idOrUsername?: number | string,
+  secondArg?: number | string
+): Promise<boolean> {
+  const numericId =
+    typeof idOrUsername === 'number'
+      ? idOrUsername
+      : typeof secondArg === 'number'
+      ? secondArg
+      : undefined;
+  const username =
+    typeof idOrUsername === 'string'
+      ? idOrUsername
+      : typeof secondArg === 'string'
+      ? secondArg
+      : undefined;
+  try {
+    if (numericId) {
+      await supabase.from('user_badges').delete().eq('user_id', numericId);
+      await supabase.from('user_pets').delete().eq('user_id', numericId);
+      await supabase.from('items').delete().eq('user_id', numericId);
+      await supabase.from('users').delete().eq('id', numericId);
+    } else if (username) {
+      await supabase.from('users').delete().ilike('username', username);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function updateCmsNewsInSupabase(
+  articleId: string,
+  patch: {
+    title: string;
+    summary: string;
+    body: string;
+    bannerPalette: 'gold' | 'teal' | 'crimson';
+  }
+): Promise<boolean> {
+  try {
+    const numId = Number(articleId.replace(/\D+/g, ''));
+    if (Number.isFinite(numId) && numId > 0) {
+      await supabase
+        .from('cms_news')
+        .update({
+          title: patch.title,
+          shortstory: patch.summary,
+          longstory: patch.body,
+          image: patch.bannerPalette,
+        })
+        .eq('id', numId);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function deleteCmsNewsInSupabase(articleId: string): Promise<boolean> {
+  try {
+    const numId = Number(articleId.replace(/\D+/g, ''));
+    if (Number.isFinite(numId) && numId > 0) {
+      await supabase.from('cms_news').delete().eq('id', numId);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function createVoucherInSupabase(params: {
+  code: string;
+  credits: number;
+  duckets: number;
+  hcDays: number;
+  uses: number;
+}): Promise<import('./types').VoucherDef | null> {
+  const fallback: import('./types').VoucherDef = {
+    id: Date.now(),
+    code: params.code.trim().toUpperCase(),
+    credits: params.credits,
+    duckets: params.duckets,
+    hcDays: params.hcDays,
+    badgeId: '',
+    uses: params.uses,
+  };
+  try {
+    const { data, error } = await supabase
+      .from('vouchers')
+      .insert({
+        code: fallback.code,
+        credits: fallback.credits,
+        duckets: fallback.duckets,
+        hc_days: fallback.hcDays,
+        badge_id: '',
+        uses: fallback.uses,
+      })
+      .select('*')
+      .single();
+    if (!error && data) {
+      const r = data as Record<string, unknown>;
+      return {
+        id: Number(r.id) || fallback.id,
+        code: String(r.code ?? fallback.code),
+        credits: Number(r.credits) || 0,
+        duckets: Number(r.duckets) || 0,
+        hcDays: Number(r.hc_days) || 0,
+        badgeId: String(r.badge_id ?? ''),
+        uses: Number(r.uses) || 1,
+      };
+    }
+  } catch {
+    // fallback
+  }
+  return fallback;
+}
+
+export async function deleteVoucherInSupabase(
+  voucherId: number | string,
+  code: string
+): Promise<boolean> {
+  try {
+    await supabase.from('vouchers').delete().or(`id.eq.${voucherId},code.eq.${code}`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+

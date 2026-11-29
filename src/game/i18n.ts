@@ -8,12 +8,16 @@ export type CanonicalBadgeCategory =
   | 'Staff & VIP';
 
 export type BadgeCategoryFilter = 'all' | CanonicalBadgeCategory;
+export type AppTheme = 'light' | 'dark';
 
 const LANG_STORAGE_KEY = 'pixlhotel_lang';
+const THEME_STORAGE_KEY = 'pixlhotel_theme';
 
 const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
   en: {
     nav_me: 'Me',
+    nav_mypage: 'My Page',
+    nav_home: 'Home',
     nav_friends: 'Players & Friends',
     nav_wardrobe: 'Wardrobe',
     nav_community: 'Community',
@@ -21,9 +25,85 @@ const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     nav_staff: 'Staff',
     nav_shop: 'Shop & Vouchers',
     nav_housekeeping: 'Housekeeping',
+    nav_beta: 'PIXL Beta',
     enter_hotel: 'Enter PIXLHotel',
     sign_out: 'Sign Out',
     welcome_user: 'Welcome',
+    view_my_page: 'View My Page',
+    no_badges_equipped: 'No badges currently equipped',
+    mypage_edit: 'Edit My Page',
+    mypage_save: 'Save Page',
+    mypage_cancel: 'Cancel',
+    mypage_add_note: '+ Sticky Note',
+    mypage_add_sticker: '+ Sticker',
+    mypage_change_bg: 'Background',
+    mypage_guestbook_title: 'Guestbook',
+    mypage_guestbook_placeholder: 'Leave a message on this PIXL Home page...',
+    mypage_guestbook_sign: 'Sign Guestbook',
+    call_for_help_title: 'Call for Help — PIXL Support Ticket',
+    call_for_help_btn: 'Call for Help / Create Ticket',
+    cfh_category: 'Issue Category',
+    cfh_message_label: 'Describe what happened',
+    cfh_message_placeholder: 'Please explain your problem or report for PIXL Staff...',
+    cfh_submit: 'Send Help Request',
+    cfh_submitted: 'Your Help Ticket has been sent to online Moderators & Admins!',
+    mod_tool_title: 'Mod-Tool — Live Support Tickets',
+    mod_tool_open_tickets: 'Tickets ({count})',
+    mod_tool_claim: 'Claim',
+    mod_tool_resolve: 'Resolve',
+    mod_tool_goto_room: 'Go to Room',
+    mod_tool_alert_room: 'Room Alert',
+    mod_tool_empty: 'No open help tickets right now.',
+    // 2008 Dual-Pane Mod-Tool & Administration Window Keys
+    admin_tool_btn: 'ADMIN TOOL',
+    mod_tool_btn: 'MOD TOOL',
+    admin_window_title: 'Administration',
+    mod_window_title: 'Mod Tools',
+    mt_room_tool: 'Room tool for this room',
+    mt_room_chatlog: 'Chatlog for this room',
+    mt_user_info: 'User info: {user}',
+    mt_ticket_browser: 'Ticket browser ({count})',
+    mt_hotel_alert_btn: 'Hotel Durchsage (Alert)',
+    mt_room_info_title: 'Room Info',
+    mt_user_info_title: 'User Info',
+    mt_chatlog_title: 'Chatlog for this room',
+    mt_ticket_browser_title: 'Ticket Browser',
+    mt_durchsage_title: 'PIXL Management Durchsage',
+    mt_durchsage_modal_title: 'Message from PIXL Management',
+    mt_kick_all_room: 'Kick users out of the room',
+    mt_lock_doorbell: 'Change room lock to doorbell',
+    mt_rename_inappropriate: "Change room name to 'Inappropriate to hotel management'",
+    mt_select_template: 'Select from message templates...',
+    mt_tpl_respectful: 'Please be respectful to all PIXL citizens in this room.',
+    mt_tpl_spam: 'Please stop flooding or spamming the room chat immediately.',
+    mt_tpl_pixlway: 'Reminder: Follow the PIXL Way rules at all times.',
+    mt_send_caution: 'Send Caution',
+    mt_send_message: 'Send message',
+    mt_reload_room: 'Reload Room',
+    mt_delete_room: 'Delete Room',
+    mt_edit_in_hk: 'Edit in HK',
+    mt_room_chatlog_btn: 'Room Chatlog',
+    mt_send_user_caution: 'Send Caution / Message',
+    mt_kick_from_room: 'Kick from Room',
+    mt_mute_10m: 'Mute (10 min)',
+    mt_temp_ban_24h: 'Temp Ban (24h)',
+    mt_summon_to_room: 'Summon to Room',
+    mt_perm_ban: 'Permanent Ban',
+    mt_grant_rewards: 'Give Credits / Duckets / PC',
+    mt_include_event_room: 'Include "Go to Event Room" button',
+    mt_send_durchsage: 'Send Durchsage',
+    mt_go_to_event_room: 'Go to Room',
+    mt_durchsage_goto_room: 'Go to Room',
+    mt_durchsage_from: 'Broadcast by',
+    mt_durchsage_sent: 'Hotel-wide PIXL Management Durchsage sent!',
+    mt_reply_caution: 'Reply / Caution',
+    theme_dark: '🌙 Dark',
+    theme_light: '☀️ Light',
+    shop_search_placeholder: 'Click to search...',
+    footer_copyright: '© 2026 PIXL Hotel · Developed by KrawattenManni',
+    legal_impressum: 'Impressum',
+    legal_agb: 'Terms of Service (AGB)',
+    legal_privacy: 'Copyright & Privacy',
     badges_page_title: 'Badge Guide & Collection',
     badges_page_subtitle:
       'Collect all 64+ official shaped pixel badges across PIXL Hotel! Click any badge to inspect how to obtain it or equip it to your 5 active profile slots.',
@@ -59,6 +139,8 @@ const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
   },
   de: {
     nav_me: 'Ich',
+    nav_mypage: 'Meine Seite',
+    nav_home: 'Home',
     nav_friends: 'Spieler & Freunde',
     nav_wardrobe: 'Kleiderschrank',
     nav_community: 'Community',
@@ -66,9 +148,85 @@ const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     nav_staff: 'Staff',
     nav_shop: 'Shop & Codes',
     nav_housekeeping: 'Housekeeping',
+    nav_beta: 'PIXL Beta',
     enter_hotel: 'Ins PIXLHotel einchecken',
     sign_out: 'Abmelden',
     welcome_user: 'Willkommen',
+    view_my_page: 'Meine Seite ansehen',
+    no_badges_equipped: 'Aktuell keine Badges getragen',
+    mypage_edit: 'Seite bearbeiten',
+    mypage_save: 'Speichern',
+    mypage_cancel: 'Abbrechen',
+    mypage_add_note: '+ Notizzettel',
+    mypage_add_sticker: '+ Sticker',
+    mypage_change_bg: 'Hintergrund',
+    mypage_guestbook_title: 'Gästebuch',
+    mypage_guestbook_placeholder: 'Hinterlasse einen Gästebucheintrag auf dieser PIXL Seite...',
+    mypage_guestbook_sign: 'Eintragen',
+    call_for_help_title: 'Hilferuf — PIXL Support-Ticket',
+    call_for_help_btn: 'Hilferuf / Ticket erstellen',
+    cfh_category: 'Kategorie',
+    cfh_message_label: 'Beschreibe dein Anliegen',
+    cfh_message_placeholder: 'Bitte beschreibe dein Problem für das PIXL Staff-Team...',
+    cfh_submit: 'Hilferuf absenden',
+    cfh_submitted: 'Dein Hilfe-Ticket wurde an die Moderatoren & Admins gesendet!',
+    mod_tool_title: 'Mod-Tool — Live Support-Tickets',
+    mod_tool_open_tickets: 'Tickets ({count})',
+    mod_tool_claim: 'Übernehmen',
+    mod_tool_resolve: 'Erledigt',
+    mod_tool_goto_room: 'Zum Raum',
+    mod_tool_alert_room: 'Raum-Warnung',
+    mod_tool_empty: 'Aktuell keine offenen Hilfe-Tickets.',
+    // 2008 Dual-Pane Mod-Tool & Administration Window Keys
+    admin_tool_btn: 'ADMIN TOOL',
+    mod_tool_btn: 'MOD TOOL',
+    admin_window_title: 'Administration',
+    mod_window_title: 'Mod Tools',
+    mt_room_tool: 'Raum-Tool für diesen Raum',
+    mt_room_chatlog: 'Raum-Chatlog',
+    mt_user_info: 'User-Info: {user}',
+    mt_ticket_browser: 'Tickets ({count})',
+    mt_hotel_alert_btn: 'Admin-Durchsage (Alert)',
+    mt_room_info_title: 'Raum-Info',
+    mt_user_info_title: 'User-Info',
+    mt_chatlog_title: 'Chatlog für diesen Raum',
+    mt_ticket_browser_title: 'Ticket-Browser',
+    mt_durchsage_title: 'PIXL Management Durchsage',
+    mt_durchsage_modal_title: 'Durchsage vom PIXL Management',
+    mt_kick_all_room: 'Alle User aus dem Raum kicken',
+    mt_lock_doorbell: 'Raum-Schloss auf Klingel setzen',
+    mt_rename_inappropriate: "Raumname auf 'Unangemessen für Hotel-Management' ändern",
+    mt_select_template: 'Nachrichtenvorlage wählen...',
+    mt_tpl_respectful: 'Bitte verhaltet euch allen PIXL Bürgern gegenüber respektvoll.',
+    mt_tpl_spam: 'Bitte unterlasst sofort das Spammen und Flooden im Raum-Chat.',
+    mt_tpl_pixlway: 'Erinnerung: Haltet euch jederzeit an die PIXL Way Regeln.',
+    mt_send_caution: 'Verwarnung senden',
+    mt_send_message: 'Nachricht senden',
+    mt_reload_room: 'Raum neu laden',
+    mt_delete_room: 'Raum löschen',
+    mt_edit_in_hk: 'Im HK öffnen',
+    mt_room_chatlog_btn: 'Raum-Chatlog',
+    mt_send_user_caution: 'Verwarnung / Nachricht',
+    mt_kick_from_room: 'Aus Raum kicken',
+    mt_mute_10m: 'Stummschalten (10 Min)',
+    mt_temp_ban_24h: 'Zeitbann (24 Std)',
+    mt_summon_to_room: 'In Raum holen',
+    mt_perm_ban: 'Permanenter Bann',
+    mt_grant_rewards: 'Taler / Duckets / PC geben',
+    mt_include_event_room: '"Zum Raum"-Button anhängen',
+    mt_send_durchsage: 'Durchsage senden',
+    mt_go_to_event_room: 'Zum Raum',
+    mt_durchsage_goto_room: 'Zum Raum',
+    mt_durchsage_from: 'Durchsage von',
+    mt_durchsage_sent: 'Hotelweite PIXL Management Durchsage gesendet!',
+    mt_reply_caution: 'Antwort / Verwarnung',
+    theme_dark: '🌙 Dunkel',
+    theme_light: '☀️ Hell',
+    shop_search_placeholder: 'Klicken zum Suchen...',
+    footer_copyright: '© 2026 PIXL Hotel · Entwickelt von KrawattenManni',
+    legal_impressum: 'Impressum',
+    legal_agb: 'AGB & Nutzungsbedingungen',
+    legal_privacy: 'Urheberrecht & Datenschutz',
     badges_page_title: 'Badge-Lexikon & Sammlung',
     badges_page_subtitle:
       'Sammle alle 64+ offiziellen Pixel-Badges im PIXL Hotel! Klicke auf ein Badge, um den Fundort zu sehen oder es in deinen 5 Profil-Slots zu tragen.',
@@ -139,30 +297,47 @@ export function saveLanguagePreference(lang: LanguageCode): void {
   }
 }
 
+export function loadSavedTheme(): AppTheme {
+  if (typeof window === 'undefined') return 'light';
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    const theme: AppTheme = saved === 'dark' ? 'dark' : 'light';
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('theme-dark', theme === 'dark');
+    }
+    return theme;
+  } catch {
+    // ignore storage errors
+  }
+  return 'light';
+}
+
+export function saveThemePreference(theme: AppTheme): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // ignore storage errors
+  }
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.toggle('theme-dark', theme === 'dark');
+  }
+}
+
 export function normalizeBadgeCategoryGroup(
   category: BadgeCategory | string | undefined
 ): CanonicalBadgeCategory {
   const raw = (category ?? '').trim();
-  if (
-    raw === 'Games & Rooms' ||
-    raw === 'Explore & Games'
-  ) {
+  if (raw === 'Games & Rooms' || raw === 'Explore & Games') {
     return 'Games & Rooms';
   }
-  if (
-    raw === 'Rares' ||
-    raw === 'Rares & Builder'
-  ) {
+  if (raw === 'Rares' || raw === 'Rares & Builder') {
     return 'Rares';
   }
   if (raw === 'Events & Seasonal') {
     return 'Events & Seasonal';
   }
-  if (
-    raw === 'Staff & VIP' ||
-    raw === 'Loyalty & VIP' ||
-    raw === 'Staff & Community'
-  ) {
+  if (raw === 'Staff & VIP' || raw === 'Loyalty & VIP' || raw === 'Staff & Community') {
     return 'Staff & VIP';
   }
   return 'Achievements';
