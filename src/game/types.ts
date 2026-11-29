@@ -114,6 +114,11 @@ export interface RoomSettingsPayload {
   accessMode: RoomAccessMode;
   password?: string;
   rights: string[];
+  caption?: string;
+  floorTheme?: RoomFloorTheme;
+  wallTheme?: RoomWallTheme;
+  wallpaperStyle?: string;
+  floorStyle?: string;
 }
 
 export interface FurniItemDef {
@@ -277,7 +282,13 @@ export type RoomFloorTheme =
   | 'disco'
   | 'park_grass'
   | 'tatami'
-  | 'banzai';
+  | 'banzai'
+  | 'wood'
+  | 'club'
+  | 'carpet'
+  | 'grass'
+  | 'slate'
+  | 'red_carpet';
 
 export type RoomWallTheme =
   | 'lido_sky'
@@ -287,7 +298,27 @@ export type RoomWallTheme =
   | 'brick'
   | 'nightsky'
   | 'neon'
-  | 'park_hedge';
+  | 'park_hedge'
+  | 'sandstone'
+  | 'sky'
+  | 'gold'
+  | 'slate'
+  | 'emerald';
+
+export type RoomWallpaperStyle =
+  | 'classic_cream'
+  | 'sky_blue'
+  | 'midnight_slate'
+  | 'warm_terracotta'
+  | 'royal_gold'
+  | 'emerald_club';
+
+export type RoomFloorStyle =
+  | 'oak_parquet'
+  | 'checkered_marble'
+  | 'dark_slate'
+  | 'plush_red_carpet'
+  | 'lush_grass';
 
 export interface RoomDef {
   id: string;
@@ -307,9 +338,13 @@ export interface RoomDef {
   rooftopHotelFacade?: boolean;
   floorTheme: RoomFloorTheme;
   wallTheme: RoomWallTheme;
+  wallpaperStyle?: string;
+  floorStyle?: string;
   /** Row-major heightmap: 'x' void, 'w' sunken water, '0' flat floor, 'l' pool ladder, 'c' cobble path, '1' main deck, 's' stairs, '2' raised terrace, '3' cliff top, 'b' changing booth, 'd' diving board */
   layout: string[];
+  heightmap?: number[][];
   spawn: { x: number; y: number };
+  doorPos?: { x: number; y: number };
   initialFurni: PlacedFurni[];
   baseOccupancy: number;
 }
@@ -458,6 +493,7 @@ export interface UserAccount {
   online: boolean;
   createdAt: string;
   lastSeen: string;
+  equippedBadges?: string[];
   playerState: PlayerState;
 }
 

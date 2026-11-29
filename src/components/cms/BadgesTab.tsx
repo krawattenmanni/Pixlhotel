@@ -42,10 +42,10 @@ export const BadgesTab: React.FC<BadgesTabProps> = ({
   );
 
   const equippedList = useMemo(() => {
-    if (Array.isArray(player.equippedBadges) && player.equippedBadges.length > 0) {
-      return player.equippedBadges.slice(0, 5);
+    if (Array.isArray(player.equippedBadges)) {
+      return player.equippedBadges.filter(Boolean).slice(0, 5);
     }
-    return player.equippedBadgeId ? [player.equippedBadgeId] : ['badge_checkin'];
+    return player.equippedBadgeId ? [player.equippedBadgeId] : [];
   }, [player.equippedBadges, player.equippedBadgeId]);
 
   const unlockedSet = useMemo(() => new Set(player.unlockedBadges), [player.unlockedBadges]);
@@ -99,8 +99,7 @@ export const BadgesTab: React.FC<BadgesTabProps> = ({
 
   const selectedMeta = getLocalizedBadgeMeta(selectedBadge, lang);
   const selectedUnlocked = unlockedSet.has(selectedBadge.id);
-  const selectedEquipped =
-    equippedList.includes(selectedBadge.id) || player.equippedBadgeId === selectedBadge.id;
+  const selectedEquipped = equippedList.includes(selectedBadge.id);
 
   const getCategoryLabel = (cat: FilterGroup): string => {
     switch (cat) {
@@ -217,8 +216,7 @@ export const BadgesTab: React.FC<BadgesTabProps> = ({
           <div className="p-3.5 bg-[#f8fafc] grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[680px] overflow-y-auto">
             {filteredBadges.map((badge) => {
               const isUnlocked = unlockedSet.has(badge.id);
-              const isEquipped =
-                equippedList.includes(badge.id) || player.equippedBadgeId === badge.id;
+              const isEquipped = equippedList.includes(badge.id);
               const isSelected = selectedBadge.id === badge.id;
               const meta = getLocalizedBadgeMeta(badge, lang);
 

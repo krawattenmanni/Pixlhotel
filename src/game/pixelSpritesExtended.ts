@@ -1268,24 +1268,52 @@ export function drawExtendedFurniSprite(
     drawSelOutRect(ctx, cx - 3, cy - 53, 6, 5, '#eab308', '#fef08a', '#92400e');
     return true;
   }
+  if (furniId === 'wardrobe_teleporter') {
+    // Classic 2008 PIXL Club Mahogany Wardrobe Teleporter with carved crown pediment & double doors
+    drawSelOutIsoBox(ctx, cx, cy, 8, 7, 22, 11, '#451a03');
+    drawSelOutIsoBox(ctx, cx, cy, 58, 50, 19, 9, '#78350f', 0, 0, true);
+    // Double mahogany doors with recessed panels & brass handles
+    drawSelOutRect(ctx, cx - 11, cy - 49, 10, 40, '#92400e', '#b45309', '#451a03');
+    drawSelOutRect(ctx, cx + 1, cy - 49, 10, 40, '#92400e', '#b45309', '#451a03');
+    drawSelOutRect(ctx, cx - 9, cy - 45, 6, 15, '#78350f', '#451a03', '#b45309');
+    drawSelOutRect(ctx, cx + 3, cy - 45, 6, 15, '#78350f', '#451a03', '#b45309');
+    drawSelOutRect(ctx, cx - 9, cy - 26, 6, 14, '#78350f', '#451a03', '#b45309');
+    drawSelOutRect(ctx, cx + 3, cy - 26, 6, 14, '#78350f', '#451a03', '#b45309');
+    // Brass handles
+    px(ctx, cx - 3, cy - 29, 2, 4, '#facc15');
+    px(ctx, cx + 1, cy - 29, 2, 4, '#facc15');
+    if (state === 1) {
+      // Open portal glow inside wardrobe
+      drawSelOutRect(ctx, cx - 7, cy - 46, 14, 34, '#38bdf8', '#e0f2fe', '#0284c7');
+      const shimmerY = cy - 42 + frame * 9;
+      px(ctx, cx - 5, shimmerY, 10, 5, '#fef08a');
+      px(ctx, cx - 3, shimmerY + 1, 6, 2, '#ffffff');
+    }
+    // Carved crown pediment with gold PC crest
+    drawSelOutIsoBox(ctx, cx, cy, 64, 6, 22, 11, '#92400e');
+    drawSelOutRect(ctx, cx - 4, cy - 63, 8, 5, '#eab308', '#fef08a', '#78350f');
+    return true;
+  }
   if (furniId === 'emerald_pillow' || furniId === 'white_lace_pillow') {
     const isEm = furniId === 'emerald_pillow';
-    const base = isEm ? '#16a34a' : '#f1f5f9';
-    drawSelOutIsoBox(ctx, cx, cy, 9, 7, 22, 11, base, 0, 0, true);
-    fillIsoDiamond(
-      ctx,
-      cx,
-      cy - 10,
-      16,
-      8,
-      isEm ? '#22c55e' : '#ffffff',
-      '#ffffff',
-      isEm ? '#15803d' : '#cbd5e1'
-    );
-    // Gold corner tassels
-    px(ctx, cx - 22, cy - 7, 3, 4, '#facc15');
-    px(ctx, cx + 19, cy - 7, 3, 4, '#facc15');
-    px(ctx, cx - 1, cy + 2, 3, 4, '#facc15');
+    const base = isEm ? '#15803d' : '#e2e8f0';
+    const top = isEm ? '#22c55e' : '#ffffff';
+    const lo = isEm ? '#14532d' : '#94a3b8';
+    // Plump tufted silk pillow with pinched diamond corners & central button dimple
+    drawSelOutIsoBox(ctx, cx, cy, 10, 8, 23, 11, base, 0, 0, true);
+    fillIsoDiamond(ctx, cx, cy - 10, 18, 9, top, '#ffffff', lo, isEm ? '#4ade80' : '#f8fafc');
+    // Central tufting dimple & diagonal crease lines
+    px(ctx, cx - 1, cy - 11, 3, 2, lo);
+    px(ctx, cx, cy - 11, 1, 1, '#facc15');
+    px(ctx, cx - 6, cy - 13, 4, 1, lo);
+    px(ctx, cx + 3, cy - 9, 4, 1, lo);
+    // Hanging gold corner tassels
+    px(ctx, cx - 23, cy - 7, 3, 5, '#eab308');
+    px(ctx, cx - 23, cy - 7, 2, 2, '#fef08a');
+    px(ctx, cx + 20, cy - 7, 3, 5, '#eab308');
+    px(ctx, cx + 20, cy - 7, 2, 2, '#fef08a');
+    px(ctx, cx - 1, cy + 2, 3, 5, '#eab308');
+    px(ctx, cx - 1, cy + 2, 2, 2, '#fef08a');
     return true;
   }
   if (furniId === 'dino_egg') {
@@ -1505,10 +1533,16 @@ export function drawExtendedFurniSprite(
       drawSelOutIsoBox(ctx, cx, cy, 27, 13, 9, 5, col, -5, -3);
       px(ctx, cx - 7, cy - 24, 4, 2, '#ffffff');
     } else if (furniId === 'plasto_parasol') {
-      fillIsoDiamond(ctx, cx, cy, 11, 5, '#f8fafc', '#ffffff', '#94a3b8');
-      drawSelOutRect(ctx, cx - 2, cy - 54, 4, 48, '#ffffff', '#ffffff', '#cbd5e1');
-      fillIsoDiamond(ctx, cx, cy - 54, 26, 13, '#f97316', '#fdba74', '#c2410c');
-      fillIsoDiamond(ctx, cx, cy - 58, 16, 8, '#fef08a', '#ffffff', '#eab308');
+      // Ribbed 8-segment octagonal parasol canopy with alternating sunlit/shaded panels
+      fillIsoDiamond(ctx, cx, cy, 12, 6, '#e2e8f0', '#ffffff', '#64748b');
+      drawSelOutRect(ctx, cx - 2, cy - 54, 4, 48, '#f8fafc', '#ffffff', '#94a3b8');
+      fillIsoDiamond(ctx, cx, cy - 52, 28, 14, '#ea580c', '#fdba74', '#9a3412');
+      fillIsoDiamond(ctx, cx, cy - 56, 22, 11, '#f97316', '#fed7aa', '#c2410c');
+      fillIsoDiamond(ctx, cx, cy - 60, 13, 6, '#fef08a', '#ffffff', '#eab308');
+      // Ribbed radial ribs & scalloped fringe valance
+      px(ctx, cx - 26, cy - 51, 52, 2, '#fef08a');
+      px(ctx, cx - 1, cy - 64, 2, 14, '#fef08a');
+      px(ctx, cx - 2, cy - 66, 4, 3, '#eab308');
     } else {
       drawSelOutIsoBox(ctx, cx, cy, 18, 16, 22, 11, col);
     }
@@ -1613,10 +1647,16 @@ export function drawExtendedFurniSprite(
       const c1 = isGold ? '#eab308' : isSlv ? '#cbd5e1' : '#d97706';
       const cHi = isGold ? '#fef9c3' : isSlv ? '#ffffff' : '#fde68a';
       const cLo = isGold ? '#854d0e' : isSlv ? '#475569' : '#78350f';
-      drawSelOutIsoBox(ctx, cx, cy, 12, 11, 14, 7, '#78350f');
-      drawSelOutRect(ctx, cx - 3, cy - 28, 6, 16, c1, cHi, cLo);
+      // Tiered marble/mahogany pedestal + engraved brass plaque
+      drawSelOutIsoBox(ctx, cx, cy, 13, 12, 14, 7, '#78350f');
+      px(ctx, cx - 5, cy - 8, 10, 4, '#fef08a');
+      px(ctx, cx - 4, cy - 7, 8, 1, '#78350f');
+      // Narrow stem + flared chalice cup + S-curved handles + diagonal specular streak
+      drawSelOutRect(ctx, cx - 3, cy - 28, 6, 15, c1, cHi, cLo);
       drawSelOutRect(ctx, cx - 10, cy - 46, 20, 18, c1, cHi, cLo);
-      px(ctx, cx - 5, cy - 43, 3, 10, '#ffffff');
+      drawSelOutRect(ctx, cx - 14, cy - 43, 4, 10, c1, cHi, cLo);
+      drawSelOutRect(ctx, cx + 10, cy - 43, 4, 10, c1, cHi, cLo);
+      px(ctx, cx - 6, cy - 43, 3, 10, '#ffffff');
     } else {
       // Angled 2:1 isometric wall poster/sign
       const inner =

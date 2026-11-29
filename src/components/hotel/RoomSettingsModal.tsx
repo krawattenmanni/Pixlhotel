@@ -1,7 +1,34 @@
 import { useEffect, useState } from 'react';
-import { Bell, Check, Crown, KeyRound, Lock, Settings, Shield, Trash2, X } from 'lucide-react';
+import { Bell, Check, Crown, KeyRound, Lock, Paintbrush, Settings, Shield, Trash2, X } from 'lucide-react';
 import { t } from '../../game/i18n';
-import type { LanguageCode, RoomAccessMode, RoomDef } from '../../game/types';
+import type { LanguageCode, RoomAccessMode, RoomDef, RoomFloorStyle, RoomWallpaperStyle } from '../../game/types';
+
+export const WALLPAPER_PRESETS: Array<{
+  id: RoomWallpaperStyle;
+  label: string;
+  wallTheme: RoomDef['wallTheme'];
+  swatch: string;
+}> = [
+  { id: 'classic_cream', label: 'Classic Cream', wallTheme: 'sandstone', swatch: '#d6c7b2' },
+  { id: 'sky_blue', label: 'Sky Blue', wallTheme: 'sky', swatch: '#7dd3fc' },
+  { id: 'midnight_slate', label: 'Midnight Slate', wallTheme: 'navy', swatch: '#334155' },
+  { id: 'warm_terracotta', label: 'Warm Terracotta', wallTheme: 'brick', swatch: '#c26d53' },
+  { id: 'royal_gold', label: 'Royal Gold', wallTheme: 'gold', swatch: '#eab308' },
+  { id: 'emerald_club', label: 'Emerald Club', wallTheme: 'slate', swatch: '#15803d' },
+];
+
+export const FLOOR_PRESETS: Array<{
+  id: RoomFloorStyle;
+  label: string;
+  floorTheme: RoomDef['floorTheme'];
+  swatch: string;
+}> = [
+  { id: 'oak_parquet', label: 'Oak Parquet', floorTheme: 'wood', swatch: '#c89d66' },
+  { id: 'checkered_marble', label: 'Checkered Marble', floorTheme: 'marble', swatch: '#e2e8f0' },
+  { id: 'dark_slate', label: 'Dark Slate', floorTheme: 'club', swatch: '#475569' },
+  { id: 'plush_red_carpet', label: 'Plush Red Carpet', floorTheme: 'carpet', swatch: '#b91c1c' },
+  { id: 'lush_grass', label: 'Lush Grass', floorTheme: 'grass', swatch: '#4ade80' },
+];
 
 interface RoomSettingsModalProps {
   room: RoomDef;
@@ -15,6 +42,10 @@ interface RoomSettingsModalProps {
     accessMode: RoomAccessMode;
     accessPassword: string;
     roomRights: string[];
+    wallpaperStyle?: RoomWallpaperStyle;
+    floorStyle?: RoomFloorStyle;
+    wallTheme?: RoomDef['wallTheme'];
+    floorTheme?: RoomDef['floorTheme'];
   }) => void;
   onClose: () => void;
 }
@@ -34,6 +65,12 @@ export function RoomSettingsModal({
   const [accessPassword, setAccessPassword] = useState(room.accessPassword ?? '');
   const [rights, setRights] = useState<string[]>(room.roomRights ?? []);
   const [newRightName, setNewRightName] = useState('');
+  const [wallpaperStyle, setWallpaperStyle] = useState<RoomWallpaperStyle>(
+    (room.wallpaperStyle as RoomWallpaperStyle | undefined) ?? 'classic_cream'
+  );
+  const [floorStyle, setFloorStyle] = useState<RoomFloorStyle>(
+    (room.floorStyle as RoomFloorStyle | undefined) ?? 'oak_parquet'
+  );
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   useEffect(() => {
@@ -55,6 +92,8 @@ export function RoomSettingsModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const wp = WALLPAPER_PRESETS.find((w) => w.id === wallpaperStyle) ?? WALLPAPER_PRESETS[0];
+    const fl = FLOOR_PRESETS.find((f) => f.id === floorStyle) ?? FLOOR_PRESETS[0];
     onSaveSettings({
       name: name.trim() || room.name,
       description: description.trim(),
@@ -62,6 +101,10 @@ export function RoomSettingsModal({
       accessMode,
       accessPassword: accessMode === 'password' ? accessPassword.trim() : '',
       roomRights: rights,
+      wallpaperStyle: wp.id,
+      floorStyle: fl.id,
+      wallTheme: wp.wallTheme,
+      floorTheme: fl.floorTheme,
     });
     onClose();
   };
@@ -117,6 +160,63 @@ export function RoomSettingsModal({
               onChange={(e) => setDescription(e.target.value)}
               className="mt-1 w-full border border-[#6b7280] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111827] rounded-[2px]"
             />
+          </div>
+
+          {/* Wallpaper & Floor Pattern Selectors */}
+          <div className="border border-[#999999] bg-white p-2.5 rounded-[2px] space-y-2.5">
+            <div className="flex items-center gap-1 text-[11px] font-bold text-[#111827]">
+              <Paintbrush className="h-3.5 w-3.5 text-[#2b6ca3]" /> Wallpaper &amp; Floor Pattern
+            </div>
+
+            <div>
+              <span className="block text-[10px] font-bold text-[#374151] mb-1">Wallpaper</span>
+              <div className="grid grid-cols-3 gap-1.5">
+                {WALLPAPER_PRESETS.map((wp) => (
+                  <button
+                    key={wp.id}
+                    type="button"
+                    data-testid={`rs-wallpaper-${wp.id}`}
+                    onClick={() => setWallpaperStyle(wp.id)}
+                    className={`flex items-center gap-1.5 border px-1.5 py-1 text-[10px] font-bold cursor-pointer rounded-[2px] ${
+                      wallpaperStyle === wp.id
+                        ? 'border-black bg-[#fef08a] text-black'
+                        : 'border-[#9ca3af] bg-[#f3f4f6] text-[#1f2937] hover:bg-[#e5e7eb]'
+                    }`}
+                  >
+                    <span
+                      className="h-3 w-3 shrink-0 border border-black"
+                      style={{ backgroundColor: wp.swatch }}
+                    />
+                    <span className="truncate">{wp.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <span className="block text-[10px] font-bold text-[#374151] mb-1">Floor Pattern</span>
+              <div className="grid grid-cols-3 gap-1.5">
+                {FLOOR_PRESETS.map((fl) => (
+                  <button
+                    key={fl.id}
+                    type="button"
+                    data-testid={`rs-floor-${fl.id}`}
+                    onClick={() => setFloorStyle(fl.id)}
+                    className={`flex items-center gap-1.5 border px-1.5 py-1 text-[10px] font-bold cursor-pointer rounded-[2px] ${
+                      floorStyle === fl.id
+                        ? 'border-black bg-[#fef08a] text-black'
+                        : 'border-[#9ca3af] bg-[#f3f4f6] text-[#1f2937] hover:bg-[#e5e7eb]'
+                    }`}
+                  >
+                    <span
+                      className="h-3 w-3 shrink-0 border border-black"
+                      style={{ backgroundColor: fl.swatch }}
+                    />
+                    <span className="truncate">{fl.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">

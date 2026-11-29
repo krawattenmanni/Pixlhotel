@@ -58,6 +58,7 @@ import {
   drawBanzaiTileOverlay,
   drawCarryHandItem,
   drawDestinationArrow,
+  drawHotelViewIsometric,
   drawIsoFloorTile,
   drawLidoTileProp,
   drawPoolLaneBuoy,
@@ -201,8 +202,13 @@ interface HotelClientProps {
       accessMode: RoomAccessMode;
       accessPassword: string;
       roomRights: string[];
+      wallpaperStyle?: RoomDef['wallpaperStyle'];
+      floorStyle?: RoomDef['floorStyle'];
+      wallTheme?: RoomWallTheme;
+      floorTheme?: RoomFloorTheme;
     }
   ) => void;
+  onRedeemVoucher?: (code: string) => { ok: boolean; message: string };
   onToggleRoomRights?: (roomId: string, targetUsername: string) => boolean;
   onSaveMotto?: (nextMotto: string) => void;
   onSaveLook?: (look: LookConfig) => void;
@@ -403,6 +409,7 @@ export function HotelClient({
   onToggleFurniState,
   onUpdateStickyNote,
   onUpdateRoomSettings,
+  onRedeemVoucher,
   onToggleRoomRights,
   onSaveMotto,
   onSaveLook,
@@ -458,6 +465,9 @@ export function HotelClient({
   const [chatText, setChatText] = useState('');
   const [chatMode, setChatMode] = useState<ChatDeliveryMode>('say');
   const [bubbleStyle, setBubbleStyle] = useState<ChatBubbleStyle>('classic');
+  const [isHotelView, setIsHotelView] = useState(false);
+  const [showChatlogDrawer, setShowChatlogDrawer] = useState(false);
+  const [showBubbleStyleMenu, setShowBubbleStyleMenu] = useState(false);
 
   const [showNavigator, setShowNavigator] = useState(false);
   const [showCatalogue, setShowCatalogue] = useState(false);
@@ -677,6 +687,8 @@ export function HotelClient({
       moved: boolean;
     },
     justDragged: false,
+    justSpawnedAtDoor: true,
+    exitToHotelViewPending: false,
   });
 
   const banzaiRef = useRef({
@@ -704,6 +716,9 @@ export function HotelClient({
     moonwalk,
     danceStyle,
     activeSign,
+    isHotelView,
+    theme,
+    lang,
     onAwardBanzaiReward,
     onRefreshRoomFurni,
     onUnlockBadge,
@@ -724,6 +739,9 @@ export function HotelClient({
     moonwalk,
     danceStyle,
     activeSign,
+    isHotelView,
+    theme,
+    lang,
     onAwardBanzaiReward,
     onRefreshRoomFurni,
     onUnlockBadge,
@@ -1430,6 +1448,11 @@ export function HotelClient({
       sim.panOffset = { x: 0, y: 0 };
       sim.dragStart = null;
       sim.justDragged = false;
+      sim.justSpawnedAtDoor = true;
+      sim.exitToHotelViewPending = false;
+      setIsHotelView(false);
+      setShowChatlogDrawer(false);
+      setShowBubbleStyleMenu(false);
       setPlayerPoseUI('stand');
       setPlacingFurniId(null);
       setMovingFurniUid(null);
@@ -1695,13 +1718,35 @@ export function HotelClient({
           sim.px = target.x;
           sim.py = target.y;
           sim.path.shift();
+          const stepTileX = Math.round(sim.px);
+          const stepTileY = Math.round(sim.py);
+          if (stepTileX !== room.spawn.x || stepTileY !== room.spawn.y) {
+            sim.justSpawnedAtDoor = false;
+          }
           if (sim.path.length === 0) {
             const arrX = Math.round(sim.px);
             const arrY = Math.round(sim.py);
             const seat = getSeatAtTile(furni, arrX, arrY);
             const arrChar = getTileChar(room, arrX, arrY);
 
-            if (isChangingBoothTile(room, arrX, arrY)) {
+            if (
+              arrX === room.spawn.x &&
+              arrY === room.spawn.y &&
+              (!sim.justSpawnedAtDoor || sim.exitToHotelViewPending)
+            ) {
+              sim.exitToHotelViewPending = false;
+              sim.justSpawnedAtDoor = true;
+              sim.pose = 'stand';
+              setPlayerPoseUI('stand');
+              habboAudio.playWindowToggle(false);
+              setIsHotelView(true);
+              setShowNavigator(true);
+              showToast(
+                latestRef.current.lang === 'de'
+                  ? 'Raum durch die Tür verlassen — PIXL Hotel-Ansicht'
+                  : 'Left the room via the door — PIXL Hotel View'
+              );
+            } else if (isChangingBoothTile(room, arrX, arrY)) {
               sim.swimwearColorIndex = (sim.swimwearColorIndex + 1) % SWIMWEAR_COLORS.length;
               sim.swimwearColor = SWIMWEAR_COLORS[sim.swimwearColorIndex];
               sim.swimwearActive = true;
@@ -2024,7 +2069,19 @@ export function HotelClient({
         pt.vy += 40 * dt;
       }
 
-      // === RENDER (Authentic Shockwave/Flash Pitch-Black #000000 Room Void) ===
+      // === RENDER (Authentic Shockwave/Flash Pitch-Black #000000 Room Void OR 2008 Isometric Hotel View) ===
+      if (latestRef.current.isHotelView) {
+        drawHotelViewIsometric(
+          ctx,
+          vw,
+          vh,
+          sim.animTick,
+          latestRef.current.theme === 'dark'
+        );
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
+
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, vw, vh);
 
@@ -2061,6 +2118,31 @@ export function HotelClient({
           const pos = gridToScreen(x, y, originX, originY, tz);
           const isHovered = sim.hoverTile?.x === x && sim.hoverTile?.y === y;
           drawIsoFloorTile(ctx, pos.x, pos.y, x, y, room.floorTheme, isHovered, ch, sim.animTick);
+
+          // Iconic 2008 Habbo White Isometric Tile Cursor Outline
+          if (isHovered && !placingId && !movingUid) {
+            const walkable = isTileWalkable(room, furni, x, y, true);
+            const hasSeatOrDoor =
+              (x === room.spawn.x && y === room.spawn.y) ||
+              Boolean(getSeatAtTile(furni, x, y)) ||
+              furni.some((f) => f.x === x && f.y === y);
+            if (walkable || hasSeatOrDoor) {
+              ctx.save();
+              ctx.beginPath();
+              ctx.moveTo(pos.x, pos.y + 1);
+              ctx.lineTo(pos.x + 30, pos.y + 16);
+              ctx.lineTo(pos.x, pos.y + 31);
+              ctx.lineTo(pos.x - 30, pos.y + 16);
+              ctx.closePath();
+              ctx.strokeStyle = '#000000';
+              ctx.lineWidth = 3;
+              ctx.stroke();
+              ctx.strokeStyle = hasSeatOrDoor ? '#4ade80' : '#ffffff';
+              ctx.lineWidth = 1.6;
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
 
           if (roomIsBanzai && isBanzaiTile(x, y)) {
             const tileState = bz.tiles[banzaiTileKey(x, y)] ?? { level: 0, team: null };
@@ -2105,6 +2187,35 @@ export function HotelClient({
 
       // Crimson & Gold Doormat protruding onto the entrance doorstep tile in front of the 3D doorway
       drawRoomDoorMat(ctx, room, originX, originY);
+
+      // 2008 Door Exit Tooltip when hovering the room doorway tile
+      if (
+        sim.hoverTile &&
+        sim.hoverTile.x === room.spawn.x &&
+        sim.hoverTile.y === room.spawn.y &&
+        !placingId &&
+        !movingUid
+      ) {
+        const doorZ = getTileHeight(room, room.spawn.x, room.spawn.y);
+        const doorPos = gridToScreen(room.spawn.x, room.spawn.y, originX, originY, doorZ);
+        const exitLabel =
+          latestRef.current.lang === 'de' ? 'Raum verlassen (Tür)' : 'Exit Room (Door)';
+        ctx.save();
+        ctx.font = 'bold 10px Tahoma, Verdana, sans-serif';
+        const tw = Math.ceil(ctx.measureText(exitLabel).width) + 12;
+        const tx = Math.round(doorPos.x - tw / 2);
+        const ty = Math.round(doorPos.y - 68);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(tx, ty, tw, 16);
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(tx + 0.5, ty + 0.5, tw - 1, 15);
+        ctx.fillStyle = '#111827';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(exitLabel, doorPos.x, ty + 8);
+        ctx.restore();
+      }
 
       // Animated Golden-Yellow Destination Arrow above target tile while walking
       if (sim.path.length > 0) {
@@ -2452,14 +2563,12 @@ export function HotelClient({
             ? styleDef.border
             : '#000000';
 
-        // Crisp rounded pill speech bubble
+        // Crisp 2008 Habbo rectangular pixel speech bubble (1px solid border)
         ctx.fillStyle = bgCol;
+        ctx.fillRect(bx, by, boxW, boxH);
         ctx.strokeStyle = borderCol;
         ctx.lineWidth = b.mode === 'shout' ? 2 : 1;
-        ctx.beginPath();
-        ctx.roundRect(bx, by, boxW, boxH, 4);
-        ctx.fill();
-        ctx.stroke();
+        ctx.strokeRect(bx + 0.5, by + 0.5, boxW - 1, boxH - 1);
 
         // Downward-pointing pixel triangle tail aimed at speaker's head
         const tailX = Math.max(bx + 16, Math.min(bx + boxW - 16, headScreenX));
@@ -2572,12 +2681,68 @@ export function HotelClient({
       simRef.current.justDragged = false;
       return;
     }
+    if (isHotelView) {
+      return;
+    }
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     const { zoom, originX, originY } = getClientCamera(rect.width, rect.height);
     const sx = (e.clientX - rect.left) / zoom;
     const sy = (e.clientY - rect.top) / zoom;
+
+    // Check if the player clicked directly on the 3D recessed room door frame above currentRoom.spawn
+    if (!placingFurniId && !movingFurniUid) {
+      const doorZ = getTileHeight(currentRoom, currentRoom.spawn.x, currentRoom.spawn.y);
+      const doorPos = gridToScreen(
+        currentRoom.spawn.x,
+        currentRoom.spawn.y,
+        originX,
+        originY,
+        doorZ
+      );
+      const clickedDoorArch =
+        Math.abs(sx - (doorPos.x - 16)) <= 24 &&
+        sy >= doorPos.y - 68 &&
+        sy <= doorPos.y + 20;
+      if (clickedDoorArch) {
+        const sim = simRef.current;
+        if (
+          Math.round(sim.px) === currentRoom.spawn.x &&
+          Math.round(sim.py) === currentRoom.spawn.y
+        ) {
+          habboAudio.playWindowToggle(false);
+          setIsHotelView(true);
+          setShowNavigator(true);
+          showToast(
+            lang === 'de'
+              ? 'Raum durch die Tür verlassen — PIXL Hotel-Ansicht'
+              : 'Left the room via the door — PIXL Hotel View'
+          );
+          return;
+        }
+        const doorPath = findPath(
+          currentRoom,
+          currentFurni,
+          sim.px,
+          sim.py,
+          currentRoom.spawn.x,
+          currentRoom.spawn.y
+        );
+        if (doorPath.length > 0) {
+          sim.exitToHotelViewPending = true;
+          sim.justSpawnedAtDoor = false;
+          sim.path = doorPath;
+          broadcastAvatarMove({
+            targetX: currentRoom.spawn.x,
+            targetY: currentRoom.spawn.y,
+            pose: 'walk',
+          });
+          return;
+        }
+      }
+    }
+
     const tile = screenToGrid(sx, sy, originX, originY, currentRoom);
 
     if (
@@ -2767,6 +2932,7 @@ export function HotelClient({
             'lava_lamp',
             'golden_fountain',
             'imperial_teleporter',
+            'wardrobe_teleporter',
             'plasma_tv',
             'arcade_cabinet',
             'mini_fridge',
@@ -2794,7 +2960,13 @@ export function HotelClient({
       }
     }
 
-    // 4. A* Pathfinding to clicked tile or sittable furniture
+    // 4. A* Pathfinding to clicked tile or sittable furniture (or exit door tile)
+    if (tile.x === currentRoom.spawn.x && tile.y === currentRoom.spawn.y) {
+      sim.exitToHotelViewPending = true;
+      sim.justSpawnedAtDoor = false;
+    } else {
+      sim.exitToHotelViewPending = false;
+    }
     const path = findPath(currentRoom, currentFurni, sim.px, sim.py, tile.x, tile.y);
     if (path.length > 0) {
       sim.path = path;
@@ -2866,12 +3038,40 @@ export function HotelClient({
       return;
     }
 
+    if (def.id === 'imperial_teleporter' || def.id === 'wardrobe_teleporter') {
+      const nextState = targetFurni.state === 1 ? 0 : 1;
+      onToggleFurniState(currentRoom.id, targetFurni.uid, nextState);
+      habboAudio.playTeleporter();
+      spawnParticles(pt.x, pt.y - 18, '#38bdf8', 14);
+      const pairedList = currentFurni.filter(
+        (f) =>
+          f.uid !== targetFurni.uid &&
+          (f.furniId === targetFurni.furniId ||
+            f.furniId === 'imperial_teleporter' ||
+            f.furniId === 'wardrobe_teleporter')
+      );
+      if (pairedList.length > 0) {
+        const dest = pairedList[0];
+        onToggleFurniState(currentRoom.id, dest.uid, 1);
+        const sim = simRef.current;
+        sim.path = [];
+        sim.px = dest.x;
+        sim.py = dest.y;
+        sim.pose = 'stand';
+        setPlayerPoseUI('stand');
+        broadcastAvatarMove({ targetX: dest.x, targetY: dest.y, pose: 'stand' });
+        showToast(`Teleported via ${def.name} to (${dest.x}, ${dest.y})!`);
+      } else {
+        showToast(`${def.name} activated! Place a second teleporter in the room to link them.`);
+      }
+      return;
+    }
+
     if (
       def.id === 'fireplace' ||
       def.id === 'amber_lamp' ||
       def.id === 'lava_lamp' ||
       def.id === 'golden_fountain' ||
-      def.id === 'imperial_teleporter' ||
       def.id === 'plasma_tv' ||
       def.id === 'arcade_cabinet' ||
       def.id === 'mini_fridge' ||
@@ -2879,11 +3079,7 @@ export function HotelClient({
     ) {
       const nextState = targetFurni.state === 1 ? 0 : 1;
       onToggleFurniState(currentRoom.id, targetFurni.uid, nextState);
-      if (def.id === 'imperial_teleporter') {
-        habboAudio.playTeleporter();
-      } else {
-        habboAudio.playUiClick();
-      }
+      habboAudio.playUiClick();
       const color =
         def.id === 'amber_lamp' || def.id === 'fireplace'
           ? '#facc15'
@@ -3039,6 +3235,42 @@ export function HotelClient({
 
       const parsedCmd = parseClientCommand(trimmed);
       if (parsedCmd) {
+        if (parsedCmd.type === 'coords') {
+          const sim = simRef.current;
+          const cx = Math.round(sim.px);
+          const cy = Math.round(sim.py);
+          const cz = getTileHeight(currentRoom, cx, cy);
+          const coordText = `Coords: X=${cx}, Y=${cy}, Z=${cz.toFixed(1)}, Dir=${sim.dir}`;
+          habboAudio.playUiClick();
+          showToast(coordText);
+          pushBubble('player', player.username, player.look, coordText, {
+            mode: 'whisper',
+            bubbleStyle,
+          });
+          return;
+        }
+        if (parsedCmd.type === 'laugh') {
+          triggerAction('wave');
+          const laughText = '*laughs out loud! Haha!*';
+          pushBubble('player', player.username, player.look, laughText, {
+            mode: chatMode,
+            bubbleStyle,
+          });
+          broadcastChatMessage(laughText, { mode: chatMode, bubbleStyle });
+          return;
+        }
+        if (parsedCmd.type === 'kiss') {
+          triggerAction('wave');
+          setActiveSign('♥');
+          broadcastAvatarMove({ activeSign: '♥', pose: 'wave' });
+          const kissText = '*blows a kiss! ♥*';
+          pushBubble('player', player.username, player.look, kissText, {
+            mode: chatMode,
+            bubbleStyle,
+          });
+          broadcastChatMessage(kissText, { mode: chatMode, bubbleStyle });
+          return;
+        }
         if (parsedCmd.type === 'pose') {
           triggerAction(parsedCmd.pose === 'walk' ? 'stand' : parsedCmd.pose);
           showToast(`Executed ${trimmed} command!`);
@@ -3386,7 +3618,21 @@ export function HotelClient({
               )}
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-1.5 flex-wrap justify-end">
+              {isHotelView && (
+                <button
+                  type="button"
+                  data-testid="hotel-view-reenter-room-btn"
+                  onClick={() => {
+                    habboAudio.playEnterHotel();
+                    setIsHotelView(false);
+                  }}
+                  className="pointer-events-auto habbo-btn-green px-2.5 py-0.5 text-[11px] font-bold cursor-pointer"
+                >
+                  {lang === 'de' ? `Zurück in: ${currentRoom.name}` : `Re-Enter: ${currentRoom.name}`}
+                </button>
+              )}
+
               {carryItem !== 'none' && (
                 <div
                   data-testid="hud-carry-pill"
@@ -3406,6 +3652,64 @@ export function HotelClient({
                 </div>
               )}
 
+              {/* Classic 2008 Square Beveled Zoom Controls (- / 100% / +) */}
+              <div
+                data-testid="hud-zoom-controls"
+                className="pointer-events-auto hidden sm:inline-flex items-center border border-black bg-[#d4d4d4]"
+              >
+                <button
+                  type="button"
+                  data-testid="hud-zoom-out-btn"
+                  onClick={() => {
+                    habboAudio.playUiClick();
+                    simRef.current.userZoom = 0.75;
+                  }}
+                  title="Zoom Out (0.75x)"
+                  className="px-1.5 py-0.5 text-[10px] font-bold text-black hover:bg-[#e5e5e5] cursor-pointer border-r border-black"
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  data-testid="hud-zoom-reset-btn"
+                  onClick={() => {
+                    habboAudio.playUiClick();
+                    simRef.current.userZoom = 1.0;
+                    simRef.current.panOffset = { x: 0, y: 0 };
+                  }}
+                  title="1:1 Pixel Zoom (1.0x)"
+                  className="px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-black hover:bg-[#e5e5e5] cursor-pointer border-r border-black"
+                >
+                  100%
+                </button>
+                <button
+                  type="button"
+                  data-testid="hud-zoom-in-btn"
+                  onClick={() => {
+                    habboAudio.playUiClick();
+                    simRef.current.userZoom = 1.35;
+                  }}
+                  title="Zoom In (1.35x)"
+                  className="px-1.5 py-0.5 text-[10px] font-bold text-black hover:bg-[#e5e5e5] cursor-pointer"
+                >
+                  +
+                </button>
+              </div>
+
+              {canModerateRoom && (
+                <button
+                  type="button"
+                  data-testid="hud-top-room-settings-btn"
+                  onClick={() => {
+                    habboAudio.playWindowToggle(!showRoomSettingsModal);
+                    setShowRoomSettingsModal((v) => !v);
+                  }}
+                  className="pointer-events-auto rounded-[2px] border border-black bg-[#ececec] px-2 py-0.5 text-[10px] font-bold text-black hover:bg-white cursor-pointer shadow-[inset_0_1px_0_#ffffff]"
+                >
+                  {lang === 'de' ? 'Raum-Infos' : 'Room Settings'}
+                </button>
+              )}
+
               {onToggleTheme && (
                 <button
                   type="button"
@@ -3415,7 +3719,7 @@ export function HotelClient({
                     onToggleTheme();
                   }}
                   title={theme === 'dark' ? t(lang, 'theme_light') : t(lang, 'theme_dark')}
-                  className="pointer-events-auto rounded-[2px] border border-black bg-[#1e293b]/90 px-2 py-0.5 text-[10px] font-bold text-[#fef08a] hover:bg-[#334155] cursor-pointer"
+                  className="pointer-events-auto rounded-[2px] border border-black bg-[#1e293b] px-2 py-0.5 text-[10px] font-bold text-[#fef08a] hover:bg-[#334155] cursor-pointer"
                 >
                   {theme === 'dark' ? '☀️' : '🌙'}
                 </button>
@@ -3995,6 +4299,117 @@ export function HotelClient({
             </div>
           )}
 
+          {/* Classic 2008 Beveled Room Chat History (Chatlog) Window */}
+          {showChatlogDrawer && (
+            <div
+              data-testid="room-chatlog-window"
+              className="client-window absolute bottom-[50px] left-2 z-30 w-80 max-w-[calc(100vw-1rem)] text-[#111827]"
+            >
+              <div className="client-window-bar flex items-center justify-between px-2.5 py-1">
+                <span>
+                  {lang === 'de'
+                    ? `Raum-Chatverlauf (${currentRoom.name})`
+                    : `Room Chat History (${currentRoom.name})`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowChatlogDrawer(false)}
+                  aria-label="Close chat history"
+                  className="client-close-btn"
+                >
+                  ×
+                </button>
+              </div>
+              <div className="max-h-56 overflow-y-auto bg-white border-b border-[#8f8f8f] p-2 space-y-1 text-[11px]">
+                {roomChatlog.length === 0 ? (
+                  <p className="text-[#6b7280] italic">
+                    {lang === 'de'
+                      ? 'Noch keine Nachrichten in diesem Raum.'
+                      : 'No chat messages in this room yet.'}
+                  </p>
+                ) : (
+                  roomChatlog.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="flex items-start gap-1.5 border-b border-[#f3f4f6] pb-1 last:border-b-0"
+                    >
+                      <span className="shrink-0 font-mono-num text-[9px] text-[#6b7280]">
+                        [{entry.timestamp.slice(0, 5)}]
+                      </span>
+                      <span className="font-bold text-[#111827]">{entry.username}:</span>
+                      <span
+                        className={`break-words ${
+                          entry.mode === 'shout'
+                            ? 'font-bold text-[#b45309]'
+                            : entry.mode === 'whisper'
+                            ? 'italic text-[#4b5563]'
+                            : 'text-[#1f2937]'
+                        }`}
+                      >
+                        {entry.text}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+              <div className="flex items-center justify-between bg-[#ececec] px-2.5 py-1 text-[10px]">
+                <span className="font-bold text-[#4b5563]">
+                  {roomChatlog.length} {lang === 'de' ? 'Zeilen' : 'lines'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    habboAudio.playUiClick();
+                    setRoomChatlog([]);
+                  }}
+                  className="habbo-btn-silver px-2 py-0.5 text-[10px] font-bold cursor-pointer"
+                >
+                  {lang === 'de' ? 'Leeren' : 'Clear'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Classic 2008 Square Beveled Bubble Style Picker Window */}
+          {showBubbleStyleMenu && (
+            <div
+              data-testid="bubble-style-popover"
+              className="client-window absolute bottom-[50px] left-16 z-30 w-56 text-[#111827]"
+            >
+              <div className="client-window-bar flex items-center justify-between px-2.5 py-1">
+                <span>Speech Bubble Colour</span>
+                <button
+                  type="button"
+                  onClick={() => setShowBubbleStyleMenu(false)}
+                  aria-label="Close bubble style picker"
+                  className="client-close-btn"
+                >
+                  ×
+                </button>
+              </div>
+              <div className="p-2 space-y-1 bg-[#ececec]">
+                {CHAT_BUBBLE_STYLES.map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => {
+                      habboAudio.playUiClick();
+                      setBubbleStyle(st.id);
+                      setShowBubbleStyleMenu(false);
+                    }}
+                    className={`flex w-full items-center justify-between border border-black px-2 py-1 text-[11px] font-bold cursor-pointer ${
+                      bubbleStyle === st.id ? 'ring-2 ring-[#3a75a8]' : ''
+                    }`}
+                    style={{ backgroundColor: st.bg, color: st.text }}
+                  >
+                    <span>{st.label}</span>
+                    {bubbleStyle === st.id && <span>✓</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Classic Beveled Help & Avatar Actions Window (Triggered by Blue ? Dock Icon) */}
           {showActionsPopover && (
             <div
@@ -4039,14 +4454,14 @@ export function HotelClient({
                   Change Looks / Wardrobe
                 </button>
 
-                <div className="grid grid-cols-3 gap-1">
+                <div className="grid grid-cols-4 gap-1">
                   <button
                     type="button"
                     onClick={() => {
                       triggerAction('wave');
                       setShowActionsPopover(false);
                     }}
-                    className="habbo-btn-silver py-1 text-[11px] font-bold cursor-pointer"
+                    className="habbo-btn-silver py-1 text-[10px] font-bold cursor-pointer"
                   >
                     Wave
                   </button>
@@ -4056,7 +4471,7 @@ export function HotelClient({
                       triggerAction('dance');
                       setShowActionsPopover(false);
                     }}
-                    className="habbo-btn-silver py-1 text-[11px] font-bold cursor-pointer"
+                    className="habbo-btn-silver py-1 text-[10px] font-bold cursor-pointer"
                   >
                     Dance
                   </button>
@@ -4066,9 +4481,52 @@ export function HotelClient({
                       triggerAction('sit');
                       setShowActionsPopover(false);
                     }}
-                    className="habbo-btn-silver py-1 text-[11px] font-bold cursor-pointer"
+                    className="habbo-btn-silver py-1 text-[10px] font-bold cursor-pointer"
                   >
                     Sit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerAction('lay');
+                      setShowActionsPopover(false);
+                    }}
+                    className="habbo-btn-silver py-1 text-[10px] font-bold cursor-pointer"
+                  >
+                    Lay
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      executeChatOrCommand(':laugh');
+                      setShowActionsPopover(false);
+                    }}
+                    className="habbo-btn-silver py-1 text-[10px] font-bold cursor-pointer"
+                  >
+                    Laugh
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      executeChatOrCommand(':kiss');
+                      setShowActionsPopover(false);
+                    }}
+                    className="habbo-btn-silver py-1 text-[10px] font-bold cursor-pointer"
+                  >
+                    Blow Kiss
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      executeChatOrCommand(':moonwalk');
+                      setShowActionsPopover(false);
+                    }}
+                    className="habbo-btn-silver py-1 text-[10px] font-bold cursor-pointer"
+                  >
+                    Moonwalk
                   </button>
                 </div>
 
@@ -4169,11 +4627,31 @@ export function HotelClient({
             </div>
           )}
 
-          {/* LEFT + CENTER: Classic White Square "Say ▾" Selector + Long White Rounded-Pill Chat Input */}
+          {/* LEFT + CENTER: Classic White Square "Say ▾" Selector + Bubble Colour + Chatlog + Crisp Rectangular 2008 Chat Input */}
           <form
             onSubmit={handleSendChat}
-            className="flex min-w-0 flex-1 items-center gap-1.5 sm:max-w-2xl"
+            className="flex min-w-0 flex-1 items-center gap-1 sm:max-w-2xl"
           >
+            <button
+              type="button"
+              data-testid="hud-chatlog-btn"
+              onClick={() => {
+                habboAudio.playWindowToggle(!showChatlogDrawer);
+                setShowChatlogDrawer((v) => !v);
+                setShowBubbleStyleMenu(false);
+              }}
+              title="Toggle Room Chat History (Chatlog)"
+              className={`shrink-0 rounded-[2px] border border-black px-2 py-1 text-[11px] font-bold cursor-pointer ${
+                showChatlogDrawer
+                  ? 'bg-[#f59e0b] text-black'
+                  : theme === 'dark'
+                  ? 'bg-[#222933] text-[#f3f4f6] hover:bg-[#2c3645]'
+                  : 'bg-[#d4d4d4] text-black hover:bg-[#e5e5e5] shadow-[inset_0_1px_0_#ffffff]'
+              }`}
+            >
+              Log ({roomChatlog.length})
+            </button>
+
             <button
               type="button"
               data-testid="chat-mode-select"
@@ -4184,13 +4662,31 @@ export function HotelClient({
                 );
               }}
               title="Cycle Say / Shout / Whisper"
-              className={`shrink-0 rounded-[2px] border border-black px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
+              className={`shrink-0 rounded-[2px] border border-black px-2 py-1 text-[11px] font-bold cursor-pointer ${
                 theme === 'dark'
                   ? 'bg-[#222933] text-[#f3f4f6] hover:bg-[#2c3645]'
                   : 'bg-white text-black hover:bg-[#f3f4f6] shadow-[inset_0_1px_0_#ffffff]'
               }`}
             >
               {chatMode === 'shout' ? 'Shout ▾' : chatMode === 'whisper' ? 'Whisper ▾' : 'Say ▾'}
+            </button>
+
+            <button
+              type="button"
+              data-testid="hud-bubble-style-btn"
+              onClick={() => {
+                habboAudio.playWindowToggle(!showBubbleStyleMenu);
+                setShowBubbleStyleMenu((v) => !v);
+                setShowChatlogDrawer(false);
+              }}
+              title="Change Speech Bubble Colour"
+              className={`shrink-0 rounded-[2px] border border-black px-2 py-1 text-[11px] font-bold cursor-pointer ${
+                theme === 'dark'
+                  ? 'bg-[#222933] text-[#f3f4f6] hover:bg-[#2c3645]'
+                  : 'bg-[#d4d4d4] text-black hover:bg-[#e5e5e5] shadow-[inset_0_1px_0_#ffffff]'
+              }`}
+            >
+              💬
             </button>
 
             <label htmlFor="hotel-chat-input" className="sr-only">
@@ -4203,8 +4699,8 @@ export function HotelClient({
               value={chatText}
               onChange={(e) => setChatText(e.target.value)}
               maxLength={96}
-              placeholder="Click here to chat or type :commands, :chooser, sit..."
-              className={`min-w-0 flex-1 rounded-full border border-black px-3.5 py-1 text-[12px] font-semibold focus:outline-none shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)] ${
+              placeholder="Click here to chat or type :commands, :coords, :chooser, sit..."
+              className={`min-w-0 flex-1 rounded-[2px] border border-black px-3 py-1 text-[12px] font-semibold focus:outline-none shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)] ${
                 theme === 'dark'
                   ? 'bg-[#222933] text-[#f3f4f6] placeholder-[#94a3b8]'
                   : 'bg-white text-black placeholder-[#6b7280]'
@@ -4617,6 +5113,7 @@ export function HotelClient({
           player={player}
           catalogPages={catalogPages}
           catalogItems={catalogItems}
+          onRedeemVoucher={onRedeemVoucher}
           onBuy={(id, qty, engravingMessage) => {
             const res = onBuyCatalogueItem(id, qty, engravingMessage);
             if (res.ok) habboAudio.playCoinsPurchase();

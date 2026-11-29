@@ -19,6 +19,7 @@ import {
   Square,
 } from 'lucide-react';
 import {
+  CustomBadgeDef,
   LanguageCode,
   LookConfig,
   MyPageBackgroundId,
@@ -33,21 +34,39 @@ import {
   UserAccount,
 } from '../../game/types';
 import { BADGE_CATALOGUE, DEFAULT_LOOK } from '../../game/data';
+import { findBadgeDefById } from '../../game/customBadges';
 import {
   loadUserMyPageLayout,
   saveUserMyPageLayout,
 } from '../../game/supabaseSync';
 import { PixelAvatarCanvas, PixelBadgeSprite, PixelHeadCanvas } from '../PixelSpriteCanvas';
-import { t } from '../../game/i18n';
+import { getLocalizedBadgeMeta, t } from '../../game/i18n';
 import { habboAudio } from '../../game/habboAudio';
+
+function tr(
+  lang: LanguageCode,
+  key: string,
+  fallbackEn: string,
+  fallbackDe?: string
+): string {
+  const val = t(lang, key);
+  if (!val || val === key || val.startsWith('mypage_')) {
+    return lang === 'de' ? fallbackDe ?? fallbackEn : fallbackEn;
+  }
+  return val;
+}
+
+export type MyPageAccessSource = 'own' | 'friend' | 'ingame';
 
 interface MyPageTabProps {
   currentPlayer: PlayerState;
   viewingUsername: string;
+  myPageSource?: MyPageAccessSource;
   accounts: UserAccount[];
   directory: PlayerProfileRecord[];
   rooms: RoomDef[];
-  onSelectUsername: (username: string) => void;
+  customBadges?: CustomBadgeDef[];
+  onSelectUsername: (username: string, source?: MyPageAccessSource) => void;
   onEnterRoom: (roomId: string) => void;
   onToggleFriend: (targetId: string) => void;
   notify: (msg: string) => void;
@@ -266,6 +285,7 @@ const PixelStickerGraphic: React.FC<{ stickerId: MyPageStickerType }> = ({ stick
 export const MyPageTab: React.FC<MyPageTabProps> = ({
   currentPlayer,
   viewingUsername,
+  myPageSource = 'own',
   accounts,
   directory,
   rooms,
@@ -275,9 +295,48 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
   notify,
   lang = 'en',
 }) => {
-  const targetUsername = viewingUsername || currentPlayer.username;
+  // Accepted friends of the logged-in player
+  const myFriendIds = currentPlayer.friendIds ?? [];
+  const myAcceptedFriends = directory.filter((d) => {
+    if (d.name.toLowerCase() === currentPlayer.username.toLowerCase()) return false;
+    if (myFriendIds.includes(d.id)) return true;
+    const acc = accounts.find((a) => a.username.toLowerCase() === d.name.toLowerCase());
+    if (acc && (myFriendIds.includes(acc.id) || myFriendIds.includes(`acc-${acc.numericId}`))) {
+      return true;
+    }
+    return myFriendIds.some((fid) => fid.toLowerCase() === d.name.toLowerCase());
+  });
+
+  const isTargetAcceptedFriend = (uname: string): boolean => {
+    const lower = uname.trim().toLowerCase();
+    if (!lower) return false;
+    if (myAcceptedFriends.some((f) => f.name.toLowerCase() === lower)) return true;
+    const acc = accounts.find((a) => a.username.toLowerCase() === lower);
+    if (acc && (myFriendIds.includes(acc.id) || myFriendIds.includes(`acc-${acc.numericId}`))) {
+      return true;
+    }
+    return myFriendIds.some((fid) => fid.toLowerCase() === lower);
+  };
+
+  const requestedTarget = viewingUsername || currentPlayer.username;
+  const isRequestedOwn =
+    requestedTarget.toLowerCase() === currentPlayer.username.toLowerCase();
+  const isAllowedToViewTarget =
+    isRequestedOwn ||
+    isTargetAcceptedFriend(requestedTarget) ||
+    myPageSource === 'ingame';
+
+  const targetUsername = isAllowedToViewTarget
+    ? requestedTarget
+    : currentPlayer.username;
   const isOwnPage = targetUsername.toLowerCase() === currentPlayer.username.toLowerCase();
   const canEdit = isOwnPage || Number(currentPlayer.rank ?? 1) >= 5;
+
+  useEffect(() => {
+    if (!isAllowedToViewTarget) {
+      onSelectUsername(currentPlayer.username, 'own');
+    }
+  }, [isAllowedToViewTarget, currentPlayer.username, onSelectUsername]);
 
   // Resolve owner profile data
   const matchingAccount = accounts.find(
@@ -343,6 +402,9 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
   const [newNoteText, setNewNoteText] = useState('Write a sticky note on my PIXL Home!');
   const [newNoteSkin, setNewNoteSkin] = useState<MyPageNoteSkin>('spiral_notepad');
   const [isPlayingTrax, setIsPlayingTrax] = useState(false);
+  const [inspectedBadgeId, setInspectedBadgeId] = useState<string | null>(null);
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [showMyFriendsPanel, setShowMyFriendsPanel] = useState(false);
 
   // Dragging state for stickers and notes
   const canvasRef = useRef<HTMLDivElement | null>(null);
@@ -358,11 +420,13 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
     setIsEditing(false);
     setBadgePage(0);
     setFriendPage(0);
+    setInspectedBadgeId(null);
   }, [ownerUsername]);
 
   const handleSaveLayout = async () => {
     await saveUserMyPageLayout(ownerUsername, layout, matchingAccount);
     setIsEditing(false);
+    setEditingNoteId(null);
     habboAudio.playUiClick();
     notify(`Saved ${ownerUsername}'s PIXL Home Page layout!`);
   };
@@ -370,6 +434,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
   const handleCancelEdit = () => {
     setLayout(loadUserMyPageLayout(ownerUsername));
     setIsEditing(false);
+    setEditingNoteId(null);
   };
 
   const handleToggleWidget = (widgetId: MyPageWidgetId) => {
@@ -438,6 +503,13 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
       ],
     }));
     habboAudio.playUiClick();
+  };
+
+  const handleUpdateNoteText = (id: string, text: string) => {
+    setLayout((prev) => ({
+      ...prev,
+      notes: prev.notes.map((n) => (n.id === id ? { ...n, text } : n)),
+    }));
   };
 
   const handleRemoveNote = (id: string) => {
@@ -560,25 +632,44 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
     (friendPage + 1) * FRIENDS_PER_PAGE
   );
 
+  const inspectedBadgeDef = inspectedBadgeId
+    ? findBadgeDefById(inspectedBadgeId) ||
+      BADGE_CATALOGUE.find((b) => b.id === inspectedBadgeId || b.code === inspectedBadgeId) || {
+        id: inspectedBadgeId,
+        code: inspectedBadgeId.toUpperCase(),
+        name: inspectedBadgeId,
+        description: 'Official PIXL Hotel collector badge.',
+        unlockHint: 'Earned inside PIXL Hotel.',
+        category: 'Achievements' as const,
+        palette: { bg: '#f59e0b', border: '#111827', accent: '#fef08a' },
+      }
+    : null;
+
+  const inspectedBadgeMeta = inspectedBadgeDef
+    ? getLocalizedBadgeMeta(inspectedBadgeDef, lang)
+    : null;
+
   const renderWidgetFrame = (
     widgetId: MyPageWidgetId,
     title: string,
     skin: MyPageWidgetSkin,
-    children: React.ReactNode
+    children: React.ReactNode,
+    headerOverlay?: React.ReactNode
   ) => {
     const isGold = skin === 'gold_frame';
     return (
       <div
         key={widgetId}
-        className={`rounded-lg overflow-hidden shadow-[4px_4px_0_rgba(0,0,0,0.45)] transition ${
+        className={`relative rounded-sm overflow-visible shadow-[3px_3px_0_rgba(0,0,0,0.5)] transition ${
           isGold
-            ? 'border-[3px] border-[#b48327] bg-[#fffdf7] ring-1 ring-[#fef08a]'
-            : 'border-2 border-[#334155] bg-[#f8fafc]'
+            ? 'border-2 border-[#713f12] bg-[#fffdf7] ring-1 ring-[#eab308]'
+            : 'border-2 border-[#1e293b] bg-[#f8fafc]'
         }`}
       >
+        {headerOverlay}
         {/* Classic 2008 Widget Header */}
         <div
-          className={`px-3.5 py-2 flex items-center justify-between border-b-2 ${
+          className={`px-3 py-1.5 flex items-center justify-between border-b-2 ${
             isGold
               ? 'bg-gradient-to-r from-[#ca8a04] via-[#eab308] to-[#a16207] border-[#713f12] text-slate-950'
               : 'bg-gradient-to-b from-[#64748b] via-[#475569] to-[#334155] border-[#1e293b] text-white'
@@ -586,7 +677,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
         >
           <div className="flex items-center gap-2">
             <span
-              className={`w-2.5 h-2.5 rounded-xs border ${
+              className={`w-2.5 h-2.5 border ${
                 isGold ? 'bg-amber-100 border-amber-900' : 'bg-amber-400 border-slate-900'
               }`}
             />
@@ -630,6 +721,11 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
     );
   };
 
+  const isFriendAlready = currentPlayer.friendIds.includes(ownerId);
+  const isFriendPending = Boolean(
+    currentPlayer.outgoingFriendRequests?.includes(ownerId)
+  );
+
   const renderWidgetById = (widgetId: MyPageWidgetId, skin: MyPageWidgetSkin) => {
     switch (widgetId) {
       case 'my_pixl':
@@ -639,63 +735,90 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
           skin,
           <div className="space-y-3">
             <div className="flex items-start gap-3.5">
-              {/* Volumetric Avatar Pedestal */}
-              <div className="w-24 h-28 rounded-xl bg-gradient-to-b from-slate-200 to-slate-300 border-2 border-slate-400 flex items-center justify-center shrink-0 relative shadow-inner">
-                <PixelAvatarCanvas
-                  look={ownerLook}
-                  dir={0}
-                  pose={ownerOnline ? 'wave' : 'stand'}
-                  scale={2}
-                />
+              {/* Volumetric Avatar Pedestal with Signature 2008 Yellow Overhead Pixel Arrow ⬇ */}
+              <div className="relative pt-3 shrink-0">
+                <div
+                  className="absolute -top-2 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center animate-bounce select-none pointer-events-none"
+                  title={`${ownerUsername}`}
+                >
+                  <div className="px-1.5 py-0.5 bg-[#facc15] border border-black shadow-[1px_1px_0_#000] text-[11px] font-black leading-none text-black">
+                    ⬇
+                  </div>
+                </div>
+                <div className="w-24 h-28 rounded bg-gradient-to-b from-slate-100 to-slate-200 border-2 border-slate-400 flex items-center justify-center relative shadow-inner">
+                  <PixelAvatarCanvas
+                    look={ownerLook}
+                    dir={0}
+                    pose={ownerOnline ? 'wave' : 'stand'}
+                    scale={2}
+                  />
+                </div>
               </div>
 
               <div className="flex-1 min-w-0 space-y-1.5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <h3 className="text-lg font-black text-slate-900 truncate">
+                  <h3 className="text-base font-black text-slate-900 truncate">
                     {ownerUsername}
                   </h3>
                   <span
-                    className={`px-2 py-0.5 rounded border text-[10px] font-black uppercase tracking-wider ${
+                    className={`px-2 py-0.5 border text-[10px] font-black uppercase tracking-wider ${
                       ownerOnline
-                        ? 'bg-emerald-500 text-slate-950 border-emerald-700'
-                        : 'bg-slate-300 text-slate-700 border-slate-400'
+                        ? 'bg-emerald-500 text-slate-950 border-black shadow-[1px_1px_0_#000]'
+                        : 'bg-slate-300 text-slate-700 border-slate-500'
                     }`}
                   >
-                    {ownerOnline ? '● PIXL ONLINE' : '○ OFFLINE'}
+                    {ownerOnline ? 'ONLINE' : 'OFFLINE'}
                   </span>
                 </div>
 
-                <div className="text-[11px] font-bold text-slate-500">
-                  {t(lang, 'mypage_created_on')}{' '}
-                  <strong className="text-slate-800">{ownerCreatedOn}</strong>
+                <div className="text-[11px] font-bold text-slate-600">
+                  {tr(lang, 'mypage_created_on', 'Created on:', 'Erstellt am:')}{' '}
+                  <strong className="text-slate-900">{ownerCreatedOn}</strong>
                 </div>
 
-                <div className="p-2 rounded bg-slate-100 border border-slate-300 text-xs font-semibold italic text-slate-800">
+                {/* Classic 2008 White Speech-Bubble Motto */}
+                <div className="relative p-2 rounded bg-white border border-black shadow-[1px_1px_0_rgba(0,0,0,0.2)] text-xs font-bold italic text-slate-900">
                   "{ownerMotto}"
                 </div>
 
-                {/* Strictly Equipped Badges */}
+                {/* Transparent & Clickable Equipped Badges */}
                 <div className="pt-1">
-                  <div className="text-[10px] font-black uppercase text-slate-400 mb-1">
-                    Equipped Badges ({ownerEquippedBadges.length}/5)
+                  <div className="text-[10px] font-black uppercase text-slate-500 mb-1">
+                    {tr(lang, 'mypage_equipped_badges', 'Equipped Badges', 'Ausgerüstete Badges')} ({ownerEquippedBadges.length}/5)
                   </div>
-                  <div className="flex items-center gap-1.5 flex-wrap min-h-[34px]">
+                  <div className="flex items-center gap-2 flex-wrap min-h-[36px]">
                     {ownerEquippedBadges.length > 0 ? (
                       ownerEquippedBadges.slice(0, 5).map((bId) => {
-                        const badge = BADGE_CATALOGUE.find((b) => b.id === bId);
+                        const badge =
+                          findBadgeDefById(bId) ||
+                          BADGE_CATALOGUE.find((b) => b.id === bId || b.code === bId);
                         return (
-                          <div
+                          <button
                             key={bId}
-                            className="w-8 h-8 rounded bg-slate-900 border border-slate-700 flex items-center justify-center shadow-sm"
-                            title={badge ? `${badge.name}: ${badge.description}` : bId}
+                            type="button"
+                            onClick={() => {
+                              habboAudio.playUiClick();
+                              setInspectedBadgeId(bId);
+                            }}
+                            className="w-9 h-9 rounded bg-transparent hover:bg-amber-200/35 hover:ring-2 hover:ring-amber-500 flex items-center justify-center cursor-pointer transition p-0.5"
+                            title={
+                              badge
+                                ? `[${badge.code}] ${badge.name} — Click to inspect`
+                                : `${bId} — Click to inspect`
+                            }
                           >
-                            <PixelBadgeSprite badgeId={bId} unlocked size={26} />
-                          </div>
+                            <PixelBadgeSprite badgeId={bId} unlocked size={32} />
+                          </button>
                         );
                       })
                     ) : (
                       <span className="text-[11px] italic text-slate-400">
-                        {t(lang, 'no_badges_equipped')}
+                        {tr(
+                          lang,
+                          'no_badges_equipped',
+                          'No badges currently equipped',
+                          'Aktuell keine Badges getragen'
+                        )}
                       </span>
                     )}
                   </div>
@@ -709,21 +832,28 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
                 <button
                   type="button"
                   onClick={() => onToggleFriend(ownerId)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 cursor-pointer ${
-                    currentPlayer.friendIds.includes(ownerId)
-                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                  className={`px-3 py-1.5 border border-black shadow-[1px_1px_0_#000] text-xs font-black flex items-center gap-1.5 cursor-pointer ${
+                    isFriendAlready
+                      ? 'bg-emerald-100 text-emerald-900'
+                      : isFriendPending
+                      ? 'bg-amber-100 text-amber-900'
                       : 'habbo-btn-gold text-slate-950'
                   }`}
                 >
-                  {currentPlayer.friendIds.includes(ownerId) ? (
+                  {isFriendAlready ? (
                     <>
                       <UserCheck className="w-3.5 h-3.5" />
-                      {t(lang, 'mypage_friend_added')}
+                      {tr(lang, 'mypage_already_friends', 'Friends ✓', 'Befreundet ✓')}
+                    </>
+                  ) : isFriendPending ? (
+                    <>
+                      <UserPlus className="w-3.5 h-3.5" />
+                      {tr(lang, 'mypage_friend_pending', 'Friend Request Sent', 'Anfrage gesendet')}
                     </>
                   ) : (
                     <>
                       <UserPlus className="w-3.5 h-3.5" />
-                      {t(lang, 'mypage_ask_friend')}
+                      {tr(lang, 'mypage_ask_friend', 'Ask to be a Friend', 'Als Freund hinzufügen')}
                     </>
                   )}
                 </button>
@@ -732,7 +862,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
 
             {/* Profile Tags */}
             <div className="pt-2 border-t border-slate-200">
-              <div className="text-[10px] font-black uppercase text-slate-400 mb-1.5 flex items-center gap-1">
+              <div className="text-[10px] font-black uppercase text-slate-500 mb-1.5 flex items-center gap-1">
                 <Tag className="w-3 h-3" /> PIXL Tags
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -766,14 +896,14 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
                     type="text"
                     value={newTagInput}
                     onChange={(e) => setNewTagInput(e.target.value)}
-                    placeholder="Add tag (e.g. rares)..."
-                    className="flex-1 px-2.5 py-1 rounded bg-white border border-slate-300 text-xs font-semibold"
+                    placeholder={`${tr(lang, 'mypage_add_tag', 'Add tag', 'Tag hinzufügen')}...`}
+                    className="flex-1 px-2.5 py-1 rounded bg-white border border-slate-400 text-xs font-semibold text-slate-900"
                   />
                   <button
                     type="submit"
-                    className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-white text-xs font-black cursor-pointer"
+                    className="px-2.5 py-1 border border-black bg-slate-800 hover:bg-slate-700 text-white text-xs font-black cursor-pointer"
                   >
-                    + Add
+                    + {tr(lang, 'mypage_add_tag', 'Add tag', 'Tag hinzufügen')}
                   </button>
                 </form>
               )}
@@ -789,7 +919,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
           'MY BADGES',
           skin,
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 border-b border-slate-200 pb-1.5">
+            <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 border-b border-slate-200 pb-1.5">
               <span>
                 {startIdx} - {endIdx} / {ownerAllBadges.length}
               </span>
@@ -834,21 +964,33 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-4 gap-2">
+            {/* 100% Transparent Badge Grid with Clickable Badge Details Inspector */}
+            <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
               {visibleBadges.map((bId) => {
-                const badge = BADGE_CATALOGUE.find((b) => b.id === bId);
+                const badge =
+                  findBadgeDefById(bId) ||
+                  BADGE_CATALOGUE.find((b) => b.id === bId || b.code === bId);
                 return (
-                  <div
+                  <button
                     key={bId}
-                    className="h-12 rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center shadow-inner hover:border-amber-400 transition"
-                    title={badge ? `${badge.name}: ${badge.description}` : bId}
+                    type="button"
+                    onClick={() => {
+                      habboAudio.playUiClick();
+                      setInspectedBadgeId(bId);
+                    }}
+                    className="h-11 rounded bg-transparent hover:bg-amber-200/35 hover:ring-2 hover:ring-amber-500 flex items-center justify-center transition cursor-pointer"
+                    title={
+                      badge
+                        ? `[${badge.code}] ${badge.name} — Click to inspect`
+                        : `${bId} — Click to inspect`
+                    }
                   >
-                    <PixelBadgeSprite badgeId={bId} unlocked size={30} />
-                  </div>
+                    <PixelBadgeSprite badgeId={bId} unlocked size={34} />
+                  </button>
                 );
               })}
               {visibleBadges.length === 0 && (
-                <div className="col-span-4 py-4 text-center text-xs italic text-slate-400">
+                <div className="col-span-8 py-4 text-center text-xs italic text-slate-400">
                   No badges unlocked yet.
                 </div>
               )}
@@ -869,7 +1011,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
           `MY FRIENDS (${ownerFriendsList.length})`,
           skin,
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-500 border-b border-slate-200 pb-1.5">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-600 border-b border-slate-200 pb-1.5">
               <span>
                 {fStart} - {fEnd} / {ownerFriendsList.length}
               </span>
@@ -915,25 +1057,48 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              {visibleFriends.map((fr) => (
-                <div
-                  key={fr.id}
-                  onClick={() => onSelectUsername(fr.name)}
-                  className="p-2 rounded-lg bg-white border border-slate-300 hover:border-blue-500 flex items-center gap-2 cursor-pointer transition"
-                >
-                  <div className="w-10 h-11 rounded bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
-                    <PixelHeadCanvas look={fr.look} size={32} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-black text-blue-700 hover:underline truncate">
-                      {fr.name}
+              {visibleFriends.map((fr) => {
+                const frAcc = accounts.find(
+                  (a) => a.username.toLowerCase() === fr.name.toLowerCase()
+                );
+                const frDate = frAcc?.createdAt || 'Feb 2025';
+                const canVisitFriend =
+                  fr.name.toLowerCase() === currentPlayer.username.toLowerCase() ||
+                  isTargetAcceptedFriend(fr.name);
+                return (
+                  <div
+                    key={fr.id}
+                    onClick={() => {
+                      if (canVisitFriend) {
+                        setShowMyFriendsPanel(false);
+                        onSelectUsername(
+                          fr.name,
+                          fr.name.toLowerCase() === currentPlayer.username.toLowerCase()
+                            ? 'own'
+                            : 'friend'
+                        );
+                      }
+                    }}
+                    className={`p-2 rounded bg-white border border-slate-300 flex items-center gap-2 transition ${
+                      canVisitFriend
+                        ? 'hover:border-blue-600 cursor-pointer'
+                        : 'opacity-90 cursor-default'
+                    }`}
+                  >
+                    <div className="w-10 h-11 rounded bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
+                      <PixelHeadCanvas look={fr.look} size={32} />
                     </div>
-                    <div className="text-[10px] text-slate-500 truncate">
-                      {fr.roleLabel}
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-black text-blue-700 hover:underline truncate">
+                        {fr.name}
+                      </div>
+                      <div className="text-[10px] text-slate-500 truncate">
+                        {frDate}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
               {visibleFriends.length === 0 && (
                 <div className="col-span-2 py-4 text-center text-xs italic text-slate-400">
                   No friends matching filter.
@@ -950,8 +1115,8 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
                   setFriendSearch(e.target.value);
                   setFriendPage(0);
                 }}
-                placeholder="Search friends >"
-                className="w-full pl-8 pr-2.5 py-1 rounded bg-white border border-slate-300 text-xs font-semibold"
+                placeholder="Search >"
+                className="w-full pl-8 pr-2.5 py-1 rounded bg-white border border-slate-300 text-xs font-semibold text-slate-900"
               />
             </div>
           </div>
@@ -968,7 +1133,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
               ownerRooms.map((r) => (
                 <div
                   key={r.id}
-                  className="p-2.5 rounded-lg bg-white border border-slate-300 flex items-center justify-between gap-2"
+                  className="p-2.5 rounded bg-white border border-slate-300 flex items-center justify-between gap-2"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-9 h-9 rounded border border-slate-400 bg-amber-100 flex items-center justify-center shrink-0 text-sm shadow-inner">
@@ -986,10 +1151,10 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
                   <button
                     type="button"
                     onClick={() => onEnterRoom(r.id)}
-                    className="habbo-btn-green px-2.5 py-1 rounded text-[11px] font-black text-slate-950 flex items-center gap-1 shrink-0 cursor-pointer"
+                    className="habbo-btn-green px-2.5 py-1 border border-black text-[11px] font-black text-slate-950 flex items-center gap-1 shrink-0 cursor-pointer"
                   >
                     <DoorOpen className="w-3 h-3" />
-                    {t(lang, 'mypage_enter_room')}
+                    {tr(lang, 'mypage_enter_room', 'Enter room', 'Raum betreten')}
                   </button>
                 </div>
               ))
@@ -1011,7 +1176,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
               {layout.guestbook.map((entry) => (
                 <div
                   key={entry.id}
-                  className="p-2.5 rounded-lg bg-white border border-slate-300 flex items-start gap-2.5"
+                  className="p-2.5 rounded bg-white border border-slate-300 flex items-start gap-2.5"
                 >
                   <div
                     onClick={() => onSelectUsername(entry.authorUsername)}
@@ -1068,15 +1233,20 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
                 type="text"
                 value={guestbookInput}
                 onChange={(e) => setGuestbookInput(e.target.value)}
-                placeholder={`Leave a guestbook message for ${ownerUsername}...`}
-                className="flex-1 px-2.5 py-1.5 rounded bg-white border border-slate-300 text-xs font-semibold"
+                placeholder={tr(
+                  lang,
+                  'mypage_guestbook_placeholder',
+                  `Leave a guestbook message for ${ownerUsername}...`,
+                  `Hinterlasse einen Gästebucheintrag für ${ownerUsername}...`
+                )}
+                className="flex-1 px-2.5 py-1.5 rounded bg-white border border-slate-300 text-xs font-semibold text-slate-900"
               />
               <button
                 type="submit"
-                className="habbo-btn-blue px-3 py-1.5 rounded text-xs font-black text-white flex items-center gap-1 shrink-0 cursor-pointer"
+                className="habbo-btn-blue px-3 py-1.5 border border-black text-xs font-black text-white flex items-center gap-1 shrink-0 cursor-pointer"
               >
                 <MessageSquare className="w-3.5 h-3.5" />
-                {t(lang, 'mypage_sign_guestbook')}
+                {tr(lang, 'mypage_post_guestbook', 'Post Message', 'Eintrag posten')}
               </button>
             </form>
           </div>
@@ -1087,7 +1257,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
           'traxplayer',
           'TRAXPLAYER',
           skin,
-          <div className="flex items-center justify-between gap-3 bg-slate-900 text-white p-2.5 rounded-lg border border-slate-700">
+          <div className="flex items-center justify-between gap-3 bg-slate-900 text-white p-2.5 rounded border border-slate-700">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded bg-cyan-500/20 border border-cyan-400 flex items-center justify-center">
                 <Music className="w-4 h-4 text-cyan-300" />
@@ -1132,14 +1302,14 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
           'HIGH SCORES',
           skin,
           <div className="grid grid-cols-2 gap-2 text-center">
-            <div className="p-2 rounded-lg bg-amber-50 border border-amber-200">
+            <div className="p-2 rounded bg-amber-50 border border-amber-200">
               <Trophy className="w-4 h-4 text-amber-600 mx-auto mb-0.5" />
               <div className="text-[10px] font-bold text-amber-800 uppercase">
                 Wobble Squabble
               </div>
               <div className="text-sm font-black text-amber-950">1,450 pts</div>
             </div>
-            <div className="p-2 rounded-lg bg-blue-50 border border-blue-200">
+            <div className="p-2 rounded bg-blue-50 border border-blue-200">
               <Sparkles className="w-4 h-4 text-blue-600 mx-auto mb-0.5" />
               <div className="text-[10px] font-bold text-blue-800 uppercase">
                 Battle Banzai
@@ -1160,22 +1330,20 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Classic 2008 PIXL Home Sub-Bar */}
-      <div className="habbo-card px-4 py-3 bg-gradient-to-r from-[#1e3a5f] via-[#152844] to-[#0f172a] text-white flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 flex-wrap">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-400 text-slate-950 font-black text-xs shadow">
-            <Home className="w-3.5 h-3.5" />
-            <span>{ownerUsername}'s PIXL Home</span>
-          </div>
-
+      {/* Classic 2008 PIXL Home Sub-Bar (No All-Players Dropdown — Restricted to My Friends & In-Game Clicks) */}
+      <div className="habbo-card px-4 py-2.5 bg-gradient-to-r from-[#1e3a5f] via-[#152844] to-[#0f172a] text-white flex flex-wrap items-center justify-between gap-3 border-2 border-black shadow-[2px_2px_0_#000]">
+        <div className="flex items-center gap-2.5 flex-wrap">
           {canEdit && !isEditing && (
             <button
               type="button"
-              onClick={() => setIsEditing(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-amber-400/60 text-amber-300 text-xs font-black cursor-pointer transition shadow"
+              onClick={() => {
+                setShowMyFriendsPanel(false);
+                setIsEditing(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1 border border-black bg-[#f59e0b] hover:bg-[#fbbf24] text-black text-xs font-black cursor-pointer transition shadow-[1px_1px_0_#000]"
             >
               <Wrench className="w-3.5 h-3.5" />
-              {t(lang, 'mypage_edit')}
+              {tr(lang, 'mypage_edit', 'Edit', 'Bearbeiten')}
             </button>
           )}
 
@@ -1184,56 +1352,152 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
               <button
                 type="button"
                 onClick={handleSaveLayout}
-                className="habbo-btn-green px-3 py-1 rounded-lg text-xs font-black text-slate-950 flex items-center gap-1 cursor-pointer"
+                className="habbo-btn-green px-3 py-1 border border-black text-xs font-black text-slate-950 flex items-center gap-1 cursor-pointer shadow-[1px_1px_0_#000]"
               >
                 <Save className="w-3.5 h-3.5" />
-                {t(lang, 'mypage_save')}
+                {tr(lang, 'mypage_save', 'Save Changes', 'Änderungen speichern')}
               </button>
               <button
                 type="button"
                 onClick={handleCancelEdit}
-                className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-black flex items-center gap-1 cursor-pointer"
+                className="px-3 py-1 border border-black bg-red-600 hover:bg-red-500 text-white text-xs font-black flex items-center gap-1 cursor-pointer shadow-[1px_1px_0_#000]"
               >
                 <X className="w-3.5 h-3.5" />
-                {t(lang, 'mypage_cancel')}
+                {tr(lang, 'mypage_cancel', 'Cancel', 'Abbrechen')}
               </button>
             </div>
           )}
+
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 border border-black bg-[#0f172a] text-amber-300 font-black text-xs shadow-[1px_1px_0_#000]">
+            <Home className="w-3.5 h-3.5 text-amber-400" />
+            <span>{ownerUsername}</span>
+          </div>
         </div>
 
-        {/* Citizen Switcher / Back to Own Page */}
-        <div className="flex items-center gap-2">
+        {/* My Friends Tab Button & Back to My Page Button (No All-Users Dropdown!) */}
+        <div className="flex items-center gap-2 flex-wrap">
           {!isOwnPage && (
             <button
               type="button"
-              onClick={() => onSelectUsername(currentPlayer.username)}
-              className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-black cursor-pointer"
+              data-testid="mypage-back-own-btn"
+              onClick={() => {
+                setShowMyFriendsPanel(false);
+                onSelectUsername(currentPlayer.username, 'own');
+              }}
+              className="px-3 py-1 border border-black bg-blue-600 hover:bg-blue-500 text-white text-xs font-black cursor-pointer shadow-[1px_1px_0_#000]"
             >
-              ← {t(lang, 'mypage_back_own')}
+              {tr(lang, 'mypage_back_own', '← Back to My Page', '← Zurück zu meiner Seite')}
             </button>
           )}
-          <select
-            value={ownerUsername}
-            onChange={(e) => onSelectUsername(e.target.value)}
-            className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-amber-300"
+
+          <button
+            type="button"
+            data-testid="mypage-friends-tab-btn"
+            onClick={() => {
+              habboAudio.playUiClick();
+              setShowMyFriendsPanel((prev) => !prev);
+            }}
+            className={`inline-flex items-center gap-1.5 px-3 py-1 border border-black text-xs font-black cursor-pointer transition shadow-[1px_1px_0_#000] ${
+              showMyFriendsPanel
+                ? 'bg-[#fde047] text-slate-950'
+                : 'bg-[#334155] hover:bg-[#475569] text-white'
+            }`}
           >
-            <option value={currentPlayer.username}>
-              {currentPlayer.username} (My Page)
-            </option>
-            {directory
-              .filter(
-                (d) =>
-                  d.name.toLowerCase() !==
-                  currentPlayer.username.toLowerCase()
-              )
-              .map((d) => (
-                <option key={d.id} value={d.name}>
-                  Visit: {d.name}
-                </option>
-              ))}
-          </select>
+            <UserCheck className="w-3.5 h-3.5 text-amber-300" />
+            <span>
+              {t(lang, 'mypage_my_friends_tab', { count: myAcceptedFriends.length })}
+            </span>
+          </button>
         </div>
       </div>
+
+      {/* Dedicated "My Friends" Directory Panel inside My Page (lists ONLY accepted friends) */}
+      {showMyFriendsPanel && (
+        <div
+          data-testid="mypage-friends-directory-panel"
+          className="habbo-card overflow-hidden border-2 border-black bg-[#f8fafc] shadow-[3px_3px_0_rgba(0,0,0,0.45)]"
+        >
+          <div className="flex items-center justify-between gap-2 border-b-2 border-black bg-gradient-to-r from-[#2b6ca3] to-[#1e4b75] px-4 py-2 text-white">
+            <div className="flex items-center gap-2">
+              <UserCheck className="w-4 h-4 text-[#fde047]" />
+              <span className="font-black text-xs uppercase tracking-wider">
+                {t(lang, 'mypage_my_friends_tab', { count: myAcceptedFriends.length })}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowMyFriendsPanel(false)}
+              className="px-2 py-0.5 border border-black bg-[#dc2626] hover:bg-[#b91c1c] text-white text-[11px] font-black cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div className="p-4">
+            {myAcceptedFriends.length === 0 ? (
+              <div
+                data-testid="mypage-no-friends-msg"
+                className="py-6 text-center text-xs font-bold text-slate-500"
+              >
+                {t(lang, 'mypage_no_friends_yet')}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {myAcceptedFriends.map((fr) => (
+                  <div
+                    key={fr.id}
+                    data-testid={`mypage-friend-card-${fr.name}`}
+                    className="flex items-center justify-between gap-3 rounded-[2px] border border-black bg-white p-2.5 shadow-[1px_1px_0_rgba(0,0,0,0.18)]"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-12 h-14 rounded-[2px] border border-slate-300 bg-slate-100 flex items-center justify-center shrink-0">
+                        <PixelAvatarCanvas
+                          look={fr.look}
+                          dir={0}
+                          pose={fr.online ? 'wave' : 'stand'}
+                          scale={1}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-xs font-black text-slate-900 truncate">
+                            {fr.name}
+                          </span>
+                          <span
+                            className={`px-1.5 py-0.2 border text-[9px] font-black uppercase ${
+                              fr.online
+                                ? 'bg-emerald-500 text-slate-950 border-black'
+                                : 'bg-slate-200 text-slate-600 border-slate-400'
+                            }`}
+                          >
+                            {fr.online ? 'ONLINE' : 'OFFLINE'}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[11px] italic text-slate-600 truncate">
+                          "{fr.motto}"
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      data-testid={`mypage-visit-friend-${fr.name}`}
+                      onClick={() => {
+                        habboAudio.playUiClick();
+                        setShowMyFriendsPanel(false);
+                        onSelectUsername(fr.name, 'friend');
+                      }}
+                      className="habbo-btn-green px-2.5 py-1.5 border border-black text-[11px] font-black text-slate-950 shrink-0 cursor-pointer shadow-[1px_1px_0_#000]"
+                    >
+                      {t(lang, 'mypage_visit_page')}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* PIXL Home Inventory Drawer (Edit Mode) */}
       {isEditing && (
@@ -1271,7 +1535,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
                 {layout.widgets.map((w) => (
                   <div
                     key={w.id}
-                    className={`p-2.5 rounded-xl border-2 flex items-center justify-between gap-2 bg-white ${
+                    className={`p-2.5 rounded border-2 flex items-center justify-between gap-2 bg-white ${
                       w.enabled ? 'border-emerald-500' : 'border-slate-300 opacity-70'
                     }`}
                   >
@@ -1310,7 +1574,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
                       key={st.id}
                       type="button"
                       onClick={() => handleAddSticker(st.id)}
-                      className="p-2 rounded-xl bg-white border-2 border-slate-300 hover:border-amber-500 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition shadow-sm"
+                      className="p-2 rounded bg-white border-2 border-slate-300 hover:border-amber-500 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition shadow-sm"
                     >
                       <PixelStickerGraphic stickerId={st.id} />
                       <span className="text-[10px] font-black text-slate-700 text-center leading-tight">
@@ -1327,7 +1591,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
                 <select
                   value={newNoteSkin}
                   onChange={(e) => setNewNoteSkin(e.target.value as MyPageNoteSkin)}
-                  className="px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-black text-slate-800"
+                  className="px-3 py-2 rounded bg-white border border-slate-300 text-xs font-black text-slate-800"
                 >
                   <option value="spiral_notepad">Spiral Notepad Paper</option>
                   <option value="blue_memo">Pinned Blue Memo Note</option>
@@ -1338,12 +1602,12 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
                   value={newNoteText}
                   onChange={(e) => setNewNoteText(e.target.value)}
                   placeholder="Enter sticky note message..."
-                  className="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-semibold"
+                  className="flex-1 px-3 py-2 rounded bg-white border border-slate-300 text-xs font-semibold text-slate-900"
                 />
                 <button
                   type="button"
                   onClick={handleAddNote}
-                  className="habbo-btn-gold px-4 py-2 rounded-xl text-xs font-black text-slate-950 flex items-center justify-center gap-1 cursor-pointer"
+                  className="habbo-btn-gold px-4 py-2 rounded text-xs font-black text-slate-950 flex items-center justify-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" /> Place Sticky Note
                 </button>
@@ -1359,14 +1623,14 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
                     onClick={() =>
                       setLayout((prev) => ({ ...prev, background: bg.id }))
                     }
-                    className={`p-2 rounded-xl border-2 text-left cursor-pointer transition ${
+                    className={`p-2 rounded border-2 text-left cursor-pointer transition ${
                       layout.background === bg.id
                         ? 'border-amber-500 ring-2 ring-amber-400 bg-amber-50'
                         : 'border-slate-300 bg-white'
                     }`}
                   >
                     <div
-                      className="w-full h-12 rounded-lg border border-slate-400 mb-1.5"
+                      className="w-full h-12 rounded border border-slate-400 mb-1.5"
                       style={bg.cssStyle}
                     />
                     <div className="text-[11px] font-black text-slate-800 leading-tight">
@@ -1380,114 +1644,208 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
         </div>
       )}
 
-      {/* Main 2008 PIXL Home Canvas */}
+      {/* Main 2008 PIXL Home Collage Canvas */}
       <div
         ref={canvasRef}
         onMouseMove={handleCanvasMouseMove}
         onMouseUp={handleCanvasMouseUp}
         onMouseLeave={handleCanvasMouseUp}
         style={activeBg.cssStyle}
-        className="relative rounded-2xl border-4 border-[#1e293b] shadow-2xl p-5 min-h-[760px] overflow-hidden"
+        className="relative border-2 border-black shadow-[4px_4px_0_rgba(0,0,0,0.65)] p-4 sm:p-5 min-h-[780px] overflow-hidden"
       >
-        {/* Top Floating Sticky Notes & Free-Form Stickers Layer */}
-        {layout.notes.map((note) => {
-          const skinClasses =
-            note.skin === 'spiral_notepad'
-              ? 'bg-[#fef9c3] border-[#ca8a04] text-slate-900'
-              : note.skin === 'blue_memo'
-              ? 'bg-[#e0f2fe] border-[#0284c7] text-slate-900'
-              : 'bg-[#fef08a] border-[#1e293b] text-slate-950';
-
-          return (
-            <div
-              key={note.id}
-              style={{ left: note.x, top: note.y }}
-              onMouseDown={(e) => {
-                if (!isEditing) return;
-                const rect = e.currentTarget.getBoundingClientRect();
-                setDragItem({
-                  kind: 'note',
-                  id: note.id,
-                  offsetX: e.clientX - rect.left,
-                  offsetY: e.clientY - rect.top,
-                });
-              }}
-              className={`z-20 max-w-xs p-3 rounded-lg border-2 shadow-[3px_3px_0_rgba(0,0,0,0.45)] ${skinClasses} ${
-                isEditing ? 'cursor-move ring-2 ring-amber-400' : ''
-              } mb-3 inline-block mr-3`}
-            >
-              <div className="flex items-center justify-between gap-2 border-b border-black/15 pb-1 mb-1.5">
-                <span className="text-[10px] font-black uppercase tracking-wider opacity-75">
-                  📌 Sticky Note
-                </span>
-                {isEditing && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleRemoveNote(note.id);
-                    }}
-                    className="w-4 h-4 rounded bg-red-600 text-white text-[10px] font-black flex items-center justify-center cursor-pointer"
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
-              <p className="text-xs font-bold leading-relaxed whitespace-pre-wrap">
-                {note.text}
-              </p>
-            </div>
-          );
-        })}
-
-        {/* Floating Pixel Stickers */}
-        {layout.stickers.map((st) => (
+        {/* Classic 2008 In-Page Beveled Badge Details Popup */}
+        {inspectedBadgeDef && inspectedBadgeMeta && (
           <div
-            key={st.id}
-            style={{ position: 'absolute', left: st.x, top: st.y }}
-            onMouseDown={(e) => {
-              if (!isEditing) return;
-              const rect = e.currentTarget.getBoundingClientRect();
-              setDragItem({
-                kind: 'sticker',
-                id: st.id,
-                offsetX: e.clientX - rect.left,
-                offsetY: e.clientY - rect.top,
-              });
-            }}
-            className={`z-30 ${
-              isEditing ? 'cursor-move ring-2 ring-amber-300 rounded' : ''
-            }`}
+            onClick={() => setInspectedBadgeId(null)}
+            className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4"
           >
-            <div className="relative group">
-              <PixelStickerGraphic stickerId={st.stickerId} />
-              {isEditing && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm border-2 border-black bg-[#f8fafc] text-slate-900 shadow-[6px_6px_0_rgba(0,0,0,0.75)] overflow-hidden"
+            >
+              <div className="px-3 py-2 bg-gradient-to-r from-[#ca8a04] via-[#eab308] to-[#a16207] border-b-2 border-black flex items-center justify-between">
+                <span className="text-xs font-black uppercase tracking-wider text-black">
+                  [{inspectedBadgeDef.code}] {inspectedBadgeMeta.name}
+                </span>
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleRemoveSticker(st.id);
-                  }}
-                  className="absolute -top-2 -right-2 w-4 h-4 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center shadow cursor-pointer"
-                  title="Remove Sticker"
+                  onClick={() => setInspectedBadgeId(null)}
+                  className="px-2 py-0.5 border border-black bg-red-600 hover:bg-red-500 text-white text-xs font-black cursor-pointer"
                 >
-                  ×
+                  [X]
                 </button>
-              )}
+              </div>
+              <div className="p-4 flex items-start gap-4">
+                {/* Zoomed 2x pixel badge sprite on a 100% transparent background */}
+                <div className="w-20 h-20 rounded border border-slate-300 bg-transparent flex items-center justify-center shrink-0">
+                  <PixelBadgeSprite
+                    badgeId={inspectedBadgeDef.id}
+                    unlocked
+                    size={64}
+                  />
+                </div>
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <div className="inline-block px-2 py-0.5 border border-black bg-amber-300 text-black text-[10px] font-black uppercase">
+                    Code: {inspectedBadgeDef.code}
+                  </div>
+                  <h4 className="text-sm font-black text-slate-900">
+                    {inspectedBadgeMeta.name}
+                  </h4>
+                  <p className="text-xs text-slate-700 leading-relaxed">
+                    {inspectedBadgeMeta.description}
+                  </p>
+                  {inspectedBadgeMeta.unlockHint && (
+                    <p className="text-[11px] font-semibold text-slate-500 pt-1 border-t border-slate-200">
+                      {inspectedBadgeMeta.unlockHint}
+                    </p>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
-        ))}
+        )}
 
-        {/* 2-Column Classic Widget Layout */}
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 mt-4">
-          <div className="lg:col-span-6 space-y-5">
+        {/* 2-Column 2008 Habbo Home Collage Grid (Left md:col-span-7, Right md:col-span-5) */}
+        <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-4">
+          {/* LEFT COLUMN (md:col-span-7): Pinned Blue Memo + Spiral Notepad, MY BADGES, MY FRIENDS, MY GUESTBOOK */}
+          <div className="md:col-span-7 space-y-4">
+            {/* 1. Classic Pinned Blue Memo Note & Spiral-Bound Lined Notepad */}
+            {layout.notes.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {layout.notes.map((note) => {
+                  const isBlueMemo = note.skin === 'blue_memo';
+                  const isSpiral = note.skin === 'spiral_notepad';
+                  const skinClasses = isBlueMemo
+                    ? 'bg-[#bae6fd] border-[#0369a1] text-slate-900'
+                    : isSpiral
+                    ? 'bg-[#fef9c3] border-[#a16207] text-slate-900'
+                    : 'bg-[#fef08a] border-[#1e293b] text-slate-950';
+
+                  return (
+                    <div
+                      key={note.id}
+                      className={`relative p-3 border-2 shadow-[3px_3px_0_rgba(0,0,0,0.45)] ${skinClasses} ${
+                        isEditing ? 'ring-2 ring-amber-400' : ''
+                      }`}
+                      style={
+                        isSpiral
+                          ? {
+                              backgroundImage:
+                                'repeating-linear-gradient(transparent, transparent 19px, rgba(59,130,246,0.22) 20px)',
+                            }
+                          : undefined
+                      }
+                    >
+                      {/* Push-pin or Spiral rings header */}
+                      <div className="flex items-center justify-between gap-2 border-b border-black/15 pb-1.5 mb-2">
+                        <div className="flex items-center gap-1.5">
+                          {isBlueMemo ? (
+                            <span className="inline-block w-3 h-3 rounded-full bg-red-600 border border-black shadow-[1px_1px_0_#000]" />
+                          ) : (
+                            <span className="text-[11px] font-black tracking-widest text-slate-700">
+                               rings • • • •
+                            </span>
+                          )}
+                          <span className="text-[10px] font-black uppercase tracking-wider opacity-80">
+                            {isBlueMemo ? 'Pinned Memo' : 'Spiral Notepad'}
+                          </span>
+                        </div>
+                        {isEditing && (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setEditingNoteId(
+                                  editingNoteId === note.id ? null : note.id
+                                )
+                              }
+                              className="px-1.5 py-0.5 border border-black bg-amber-300 text-black text-[9px] font-black cursor-pointer"
+                            >
+                              {editingNoteId === note.id ? 'Done' : 'Text'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveNote(note.id)}
+                              className="w-4 h-4 border border-black bg-red-600 text-white text-[10px] font-black flex items-center justify-center cursor-pointer"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {isEditing && editingNoteId === note.id ? (
+                        <textarea
+                          value={note.text}
+                          onChange={(e) =>
+                            handleUpdateNoteText(note.id, e.target.value)
+                          }
+                          rows={3}
+                          className="w-full p-1.5 bg-white/90 border border-black text-xs font-bold text-slate-900"
+                        />
+                      ) : (
+                        <p className="text-xs font-bold leading-relaxed whitespace-pre-wrap">
+                          {note.text}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Left Column Widgets: MY BADGES, MY FRIENDS, MY GUESTBOOK */}
             {leftWidgets.map((w) => renderWidgetById(w.id, w.skin))}
           </div>
-          <div className="lg:col-span-6 space-y-5">
+
+          {/* RIGHT COLUMN (md:col-span-5): MY PIXL (with Yellow Arrow ⬇), MY ROOMS, Decorative Stickers */}
+          <div className="md:col-span-5 space-y-4">
             {rightWidgets.map((w) => renderWidgetById(w.id, w.skin))}
+
+            {/* 2008 PIXL Home Decorative Stickers Strip & Free-Form Draggable Stickers */}
+            {layout.stickers.length > 0 && (
+              <div className="p-2.5 border-2 border-black/40 bg-black/15 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {layout.stickers.map((st) => (
+                    <div
+                      key={st.id}
+                      onMouseDown={(e) => {
+                        if (!isEditing) return;
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        setDragItem({
+                          kind: 'sticker',
+                          id: st.id,
+                          offsetX: e.clientX - rect.left,
+                          offsetY: e.clientY - rect.top,
+                        });
+                      }}
+                      className={`relative group ${
+                        isEditing ? 'cursor-move ring-2 ring-amber-300 rounded' : ''
+                      }`}
+                    >
+                      <PixelStickerGraphic stickerId={st.stickerId} />
+                      {isEditing && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRemoveSticker(st.id);
+                          }}
+                          className="absolute -top-2 -right-2 w-4 h-4 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center shadow cursor-pointer"
+                          title="Remove Sticker"
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
     </div>
   );
 };
+

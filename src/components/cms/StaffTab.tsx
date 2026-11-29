@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
-import type { CustomBadgeDef, StaffMember } from '../../game/types';
+import type { CustomBadgeDef, PlayerState, StaffMember, UserAccount } from '../../game/types';
 import { BadgeInfoModal } from '../BadgeInfoModal';
 import { PixelAvatarCanvas, PixelBadge, PixelBadgeSprite } from '../PixelSpriteCanvas';
 
 interface StaffTabProps {
   staff: StaffMember[];
+  currentPlayer?: PlayerState | null;
+  accounts?: UserAccount[];
   customBadges?: CustomBadgeDef[];
   onFollowStaff: (roomId: string) => void;
 }
@@ -20,7 +22,13 @@ const DEPARTMENTS: {
   { key: 'Event Team', title: 'Event Team', headerClass: 'habbo-header-orange' },
 ];
 
-export function StaffTab({ staff, customBadges = [], onFollowStaff }: StaffTabProps) {
+export function StaffTab({
+  staff,
+  currentPlayer = null,
+  accounts = [],
+  customBadges = [],
+  onFollowStaff,
+}: StaffTabProps) {
   const [inspectBadgeId, setInspectBadgeId] = useState<string | null>(null);
 
   return (
@@ -36,7 +44,7 @@ export function StaffTab({ staff, customBadges = [], onFollowStaff }: StaffTabPr
               PIXL Hotel Staff Team
             </h1>
             <p className="text-[11px] text-[#475569]">
-              Official PIXL Hotel Management, Safety Moderators, and Event Team hosts — tap any badge crest to inspect.
+              Official PIXL Hotel Management, Safety Moderators, and Event Team hosts — tap any equipped badge crest to inspect.
             </p>
           </div>
         </div>
@@ -58,16 +66,30 @@ export function StaffTab({ staff, customBadges = [], onFollowStaff }: StaffTabPr
             ) : (
               <div className="grid grid-cols-1 gap-3.5 p-3.5 md:grid-cols-2 bg-white">
                 {members.map((member) => {
-                  const primaryBadgeId =
-                    member.badgeCode === 'ADM'
-                      ? 'badge_admin'
-                      : member.badgeCode === 'MOD'
-                      ? 'badge_mod'
-                      : 'badge_evt';
-                  const displayedBadges =
-                    member.badges && member.badges.length > 0
-                      ? member.badges.slice(0, 4)
-                      : [primaryBadgeId];
+                  const isCurrentUser =
+                    Boolean(currentPlayer) &&
+                    currentPlayer!.username.trim().toLowerCase() === member.name.trim().toLowerCase();
+                  const liveAccount = accounts.find(
+                    (a) => a.username.trim().toLowerCase() === member.name.trim().toLowerCase()
+                  );
+
+                  const rawEquipped =
+                    isCurrentUser && Array.isArray(currentPlayer?.equippedBadges)
+                      ? currentPlayer!.equippedBadges!
+                      : liveAccount && Array.isArray(liveAccount.playerState?.equippedBadges)
+                      ? liveAccount.playerState.equippedBadges!
+                      : liveAccount && Array.isArray(liveAccount.equippedBadges)
+                      ? liveAccount.equippedBadges!
+                      : Array.isArray(member.equippedBadges)
+                      ? member.equippedBadges
+                      : [];
+
+                  const displayedBadges = rawEquipped.filter(Boolean).slice(0, 5);
+                  const memberLook =
+                    isCurrentUser && currentPlayer ? currentPlayer.look : liveAccount?.playerState?.look ?? member.look;
+                  const memberMotto =
+                    isCurrentUser && currentPlayer ? currentPlayer.motto : liveAccount?.playerState?.motto ?? member.motto;
+
                   return (
                     <div
                       key={member.id}
@@ -76,7 +98,7 @@ export function StaffTab({ staff, customBadges = [], onFollowStaff }: StaffTabPr
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="flex h-24 w-20 items-end justify-center rounded-[2px] border border-[#000000] bg-gradient-to-b from-[#6ec2f7] via-[#bae6fd] to-[#e6dcc6] pb-1 shrink-0">
-                          <PixelAvatarCanvas look={member.look} dir={0} pose="stand" scale={1} />
+                          <PixelAvatarCanvas look={memberLook} dir={0} pose="stand" scale={1} />
                         </div>
                         <div className="min-w-0 space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -87,26 +109,32 @@ export function StaffTab({ staff, customBadges = [], onFollowStaff }: StaffTabPr
                           </div>
                           <p className="text-[11px] font-bold text-[#1d4e78]">{member.role}</p>
                           <p className="text-[11px] italic text-[#475569] truncate">
-                            &ldquo;{member.motto}&rdquo;
+                            &ldquo;{memberMotto}&rdquo;
                           </p>
-                          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                            {displayedBadges.map((bId) => (
-                              <button
-                                key={bId}
-                                type="button"
-                                onClick={() => setInspectBadgeId(bId)}
-                                title="Click to inspect badge"
-                                className="rounded-[2px] border border-[#cbd5e1] bg-white p-0.5 hover:border-[#000000] cursor-pointer"
-                              >
-                                <PixelBadgeSprite
-                                  badgeId={bId}
-                                  unlocked
-                                  size={26}
-                                  customBadges={customBadges}
-                                />
-                              </button>
-                            ))}
-                          </div>
+                          {displayedBadges.length > 0 && (
+                            <div
+                              className="flex flex-wrap items-center gap-1.5 pt-0.5"
+                              data-testid={`staff-badges-${member.name}`}
+                            >
+                              {displayedBadges.map((bId: string) => (
+                                <button
+                                  key={bId}
+                                  type="button"
+                                  data-testid={`staff-badge-${member.name}-${bId}`}
+                                  onClick={() => setInspectBadgeId(bId)}
+                                  title="Click to inspect badge"
+                                  className="rounded-[2px] border border-[#cbd5e1] bg-white p-0.5 hover:border-[#000000] cursor-pointer"
+                                >
+                                  <PixelBadgeSprite
+                                    badgeId={bId}
+                                    unlocked
+                                    size={26}
+                                    customBadges={customBadges}
+                                  />
+                                </button>
+                              ))}
+                            </div>
+                          )}
                           <div className="flex items-center gap-1.5 text-[10px] font-bold pt-0.5">
                             <span
                               className={`inline-block h-2 w-2 rounded-[1px] border ${

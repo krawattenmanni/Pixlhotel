@@ -5,6 +5,7 @@ import {
   CATALOG_ITEMS_SEED,
   CATALOG_PAGES_SEED,
   DEFAULT_LOOK,
+  getFloorplanModelById,
   INITIAL_ROOMS,
 } from './data';
 import type {
@@ -57,6 +58,7 @@ export interface DbUserRow {
 
 export interface UserLookExtras {
   redeemedVouchers?: string[];
+  unlockedBadges?: string[];
   equippedBadgeId?: string;
   equippedBadges?: string[];
   currentRoomId?: string;
@@ -339,6 +341,11 @@ export function parseRoomStateField(rawState: string | null | undefined): RoomSe
         rights: Array.isArray(parsed.rights)
           ? parsed.rights.filter((r): r is string => typeof r === 'string' && r.trim().length > 0)
           : [],
+        wallpaperStyle: typeof parsed.wallpaperStyle === 'string' ? parsed.wallpaperStyle : undefined,
+        floorStyle: typeof parsed.floorStyle === 'string' ? parsed.floorStyle : undefined,
+        floorTheme: parsed.floorTheme,
+        wallTheme: parsed.wallTheme,
+        caption: typeof parsed.caption === 'string' ? parsed.caption : undefined,
       };
     } catch {
       // Fallback
@@ -352,20 +359,55 @@ export function parseRoomStateField(rawState: string | null | undefined): RoomSe
 
 export function serializeRoomStateField(settings: RoomSettingsPayload): string {
   const cleanRights = Array.from(new Set(settings.rights.map((r) => r.trim()).filter(Boolean)));
-  if (settings.accessMode === 'open' && cleanRights.length === 0) return 'open';
-  if (settings.accessMode === 'doorbell' && cleanRights.length === 0) return 'doorbell';
+  const hasThemeCustom =
+    Boolean(settings.wallpaperStyle) ||
+    Boolean(settings.floorStyle) ||
+    Boolean(settings.floorTheme) ||
+    Boolean(settings.wallTheme);
+  if (settings.accessMode === 'open' && cleanRights.length === 0 && !hasThemeCustom) return 'open';
+  if (settings.accessMode === 'doorbell' && cleanRights.length === 0 && !hasThemeCustom) return 'doorbell';
   return JSON.stringify({
     accessMode: settings.accessMode,
     password: settings.accessMode === 'password' ? settings.password ?? '' : undefined,
     rights: cleanRights,
+    wallpaperStyle: settings.wallpaperStyle,
+    floorStyle: settings.floorStyle,
+    floorTheme: settings.floorTheme,
+    wallTheme: settings.wallTheme,
   });
 }
+
+const WALLPAPER_TO_WALL_THEME: Record<string, RoomWallTheme> = {
+  classic_cream: 'cream',
+  sky_blue: 'navy',
+  midnight_slate: 'nightsky',
+  warm_terracotta: 'brick',
+  royal_gold: 'gold',
+  emerald_club: 'emerald',
+};
+
+const FLOOR_TO_FLOOR_THEME: Record<string, RoomFloorTheme> = {
+  oak_parquet: 'parquet',
+  checkered_marble: 'marble',
+  dark_slate: 'slate',
+  plush_red_carpet: 'red_carpet',
+  lush_grass: 'park_grass',
+};
 
 export function mapRoomRowToRoomDef(row: DbRoomRow): RoomDef {
   const theme = getRoomThemeFromModel(row.model_name);
   const category: 'public' | 'private' = row.category === 3 ? 'private' : 'public';
   const matchedTemplate = category === 'public' ? matchPublicTemplateForRow(row) : undefined;
   const parsedSettings = parseRoomStateField(row.state);
+  const modelKey = matchedTemplate?.modelName ?? row.model_name ?? 'model_a';
+  const floorplanDef = category === 'private' ? getFloorplanModelById(modelKey) : undefined;
+
+  const customWallTheme =
+    parsedSettings.wallTheme ??
+    (parsedSettings.wallpaperStyle ? WALLPAPER_TO_WALL_THEME[parsedSettings.wallpaperStyle] : undefined);
+  const customFloorTheme =
+    parsedSettings.floorTheme ??
+    (parsedSettings.floorStyle ? FLOOR_TO_FLOOR_THEME[parsedSettings.floorStyle] : undefined);
 
   return {
     id: String(row.id),
@@ -375,18 +417,22 @@ export function mapRoomRowToRoomDef(row: DbRoomRow): RoomDef {
     description: matchedTemplate?.description ?? row.description ?? 'Welcome to this PIXL Hotel room!',
     category,
     categoryNum: row.category ?? 1,
-    modelName: matchedTemplate?.modelName ?? row.model_name ?? 'model_a',
+    modelName: modelKey,
     state: row.state || 'open',
     accessMode: category === 'public' ? 'open' : parsedSettings.accessMode,
     accessPassword: parsedSettings.password,
     roomRights: parsedSettings.rights,
     usersMax: row.users_max ?? 25,
-    outdoor: matchedTemplate?.outdoor ?? theme.outdoor,
+    outdoor: matchedTemplate?.outdoor ?? (floorplanDef ? false : theme.outdoor),
     rooftopHotelFacade: matchedTemplate?.rooftopHotelFacade ?? theme.rooftopHotelFacade ?? false,
-    floorTheme: matchedTemplate?.floorTheme ?? theme.floorTheme,
-    wallTheme: matchedTemplate?.wallTheme ?? theme.wallTheme,
-    layout: matchedTemplate?.layout ?? STANDARD_ROOM_LAYOUT,
-    spawn: matchedTemplate?.spawn ?? theme.spawn,
+    floorTheme: customFloorTheme ?? matchedTemplate?.floorTheme ?? (floorplanDef ? 'parquet' : theme.floorTheme),
+    wallTheme: customWallTheme ?? matchedTemplate?.wallTheme ?? (floorplanDef ? 'cream' : theme.wallTheme),
+    wallpaperStyle: parsedSettings.wallpaperStyle,
+    floorStyle: parsedSettings.floorStyle,
+    layout: matchedTemplate?.layout ?? floorplanDef?.layout ?? STANDARD_ROOM_LAYOUT,
+    heightmap: floorplanDef?.heightmap,
+    doorPos: floorplanDef?.doorPos ?? { x: 1, y: 5 },
+    spawn: matchedTemplate?.spawn ?? floorplanDef?.spawn ?? theme.spawn,
     initialFurni: [],
     baseOccupancy: 0,
   };
@@ -713,8 +759,25 @@ export function mapUserRowToUserAccount(params: {
   const badgeIds = new Set<string>(['badge_checkin']);
   if ((row.hc_days ?? 0) > 0) badgeIds.add('badge_hc');
   if (rank >= 2) badgeIds.add('badge_vip');
+  if (rank === 3) badgeIds.add('badge_evt');
+  if (rank >= 3) badgeIds.add('STAFF');
   if (rank >= 4) badgeIds.add('badge_mod');
   if (rank >= 5) badgeIds.add('badge_admin');
+
+  if (Array.isArray(extras.unlockedBadges)) {
+    for (const rawId of extras.unlockedBadges) {
+      if (typeof rawId === 'string' && rawId.trim()) {
+        badgeIds.add(mapBadgeCodeToCatalogId(rawId));
+      }
+    }
+  }
+  if (Array.isArray(extras.equippedBadges)) {
+    for (const rawId of extras.equippedBadges) {
+      if (typeof rawId === 'string' && rawId.trim()) {
+        badgeIds.add(mapBadgeCodeToCatalogId(rawId));
+      }
+    }
+  }
 
   for (const bRow of badgeRows) {
     if (bRow.user_id !== row.id) continue;
@@ -751,16 +814,17 @@ export function mapUserRowToUserAccount(params: {
     : 'Recently';
 
   const unlockedList = Array.from(badgeIds);
-  const storedEquipped = Array.isArray(extras.equippedBadges)
-    ? extras.equippedBadges.filter((id) => unlockedList.includes(id)).slice(0, 5)
-    : [];
-  const primaryEquipped =
-    storedEquipped[0] ??
-    (extras.equippedBadgeId && unlockedList.includes(extras.equippedBadgeId)
-      ? extras.equippedBadgeId
-      : unlockedList[0] ?? 'badge_checkin');
-  const equippedBadges =
-    storedEquipped.length > 0 ? storedEquipped : unlockedList.slice(0, 5);
+  const hasExplicitEquippedArray = Array.isArray(extras.equippedBadges);
+  const equippedBadges = hasExplicitEquippedArray
+    ? extras.equippedBadges!
+        .map((id) => mapBadgeCodeToCatalogId(String(id)))
+        .filter((id) => Boolean(id) && unlockedList.includes(id))
+        .slice(0, 5)
+    : extras.equippedBadgeId && unlockedList.includes(mapBadgeCodeToCatalogId(extras.equippedBadgeId))
+    ? [mapBadgeCodeToCatalogId(extras.equippedBadgeId)]
+    : unlockedList.slice(0, 4);
+
+  const primaryEquipped = equippedBadges[0] ?? '';
 
   return {
     id: String(row.id),
@@ -777,6 +841,7 @@ export function mapUserRowToUserAccount(params: {
     online: Boolean(row.online) && !activeBan,
     createdAt,
     lastSeen,
+    equippedBadges,
     playerState: {
       numericId: row.id,
       username: row.username,
@@ -815,10 +880,13 @@ export function mapUserRowToUserAccount(params: {
 export function mapAccountToUserDbUpdate(account: UserAccount) {
   const { playerState } = account;
   const npcFriendIds = playerState.friendIds.filter((fid) => !fid.startsWith('acc-'));
-  const equippedBadges =
-    Array.isArray(playerState.equippedBadges) && playerState.equippedBadges.length > 0
-      ? playerState.equippedBadges.slice(0, 5)
-      : [playerState.equippedBadgeId || 'badge_checkin'];
+  const equippedBadges = Array.isArray(playerState.equippedBadges)
+    ? playerState.equippedBadges.slice(0, 5)
+    : Array.isArray(account.equippedBadges)
+    ? account.equippedBadges.slice(0, 5)
+    : playerState.equippedBadgeId
+    ? [playerState.equippedBadgeId]
+    : [];
   const resolvedGender: 'M' | 'F' =
     playerState.look.gender === 'F' || account.gender === 'F' ? 'F' : 'M';
   return {
@@ -835,7 +903,8 @@ export function mapAccountToUserDbUpdate(account: UserAccount) {
       gender: resolvedGender,
       _pixlExtras: {
         redeemedVouchers: playerState.redeemedVouchers,
-        equippedBadgeId: equippedBadges[0] ?? playerState.equippedBadgeId,
+        unlockedBadges: playerState.unlockedBadges,
+        equippedBadgeId: equippedBadges[0] ?? '',
         equippedBadges,
         currentRoomId: playerState.currentRoomId,
         npcFriendIds,
@@ -851,11 +920,26 @@ export function mapAccountToUserDbUpdate(account: UserAccount) {
 // Live Supabase Relational Queries & Mutations
 // ============================================================================
 
+export function normalizeCatalogPageCaption(rawCaption: string): string {
+  const trimmed = (rawCaption ?? '').trim();
+  const lower = trimmed.toLowerCase();
+  if (
+    lower === 'hc classics' ||
+    lower === 'pc classics' ||
+    lower === 'habbo club' ||
+    lower === 'pixl club' ||
+    lower === 'hc club'
+  ) {
+    return 'PIXL Club';
+  }
+  return trimmed;
+}
+
 export function mapCatalogPageRow(row: DbCatalogPageRow): CatalogPageRow {
   return {
     id: row.id,
     parent_id: row.parent_id ?? -1,
-    caption: row.caption,
+    caption: normalizeCatalogPageCaption(row.caption),
     icon_image: row.icon_image ?? 1,
     visible: row.visible ?? true,
     min_rank: row.min_rank ?? 1,
@@ -864,10 +948,21 @@ export function mapCatalogPageRow(row: DbCatalogPageRow): CatalogPageRow {
 }
 
 export function mapCatalogItemRow(row: DbCatalogItemRow): CatalogItemRow {
+  let cleanName = (row.catalog_name ?? '').trim();
+  if (
+    row.item_type === 'hc_sofa' ||
+    cleanName.toLowerCase() === 'hc club sofa' ||
+    cleanName.toLowerCase() === 'hcsofa' ||
+    cleanName.toLowerCase() === 'pixl club sofa'
+  ) {
+    cleanName = 'PC Club Sofa';
+  } else if (/^hc\s+/i.test(cleanName)) {
+    cleanName = cleanName.replace(/^hc\s+/i, 'PC ');
+  }
   return {
     id: row.id,
     page_id: row.page_id,
-    catalog_name: row.catalog_name,
+    catalog_name: cleanName,
     cost_credits: Number(row.cost_credits) || 0,
     cost_duckets: Number(row.cost_duckets) || 0,
     amount: Number(row.amount) || 1,
@@ -1032,9 +1127,11 @@ async function ensureCatalogSeededInSupabase(
   let itemRows = [...existingItems];
 
   try {
-    // Ensure all 7 canonical sections exist in `catalog_pages`
     const missingPages = CATALOG_PAGES_SEED.filter(
-      (seed) => !pageRows.some((p) => p.caption.trim().toLowerCase() === seed.caption.toLowerCase())
+      (seed) =>
+        !pageRows.some(
+          (p) => normalizeCatalogPageCaption(p.caption).toLowerCase() === seed.caption.toLowerCase()
+        )
     );
 
     if (missingPages.length > 0) {
@@ -1064,21 +1161,19 @@ async function ensureCatalogSeededInSupabase(
       }
     }
 
-    // Build seedId -> real PostgreSQL page.id map via caption
     const seedToDbPageId = new Map<number, number>();
     for (const seedPage of CATALOG_PAGES_SEED) {
       const realPage = pageRows.find(
-        (p) => p.caption.trim().toLowerCase() === seedPage.caption.toLowerCase()
+        (p) => normalizeCatalogPageCaption(p.caption).toLowerCase() === seedPage.caption.toLowerCase()
       );
       if (realPage) {
         seedToDbPageId.set(seedPage.id, realPage.id);
       }
     }
 
-    // Seed missing items from CATALOG_ITEMS_SEED whenever < 100 items exist in the database
     const existingTypes = new Set(itemRows.map((it) => it.item_type));
     const missingItems = CATALOG_ITEMS_SEED.filter(
-      (seed) => (itemRows.length < 100 || !existingTypes.has(seed.item_type)) && !existingTypes.has(seed.item_type)
+      (seed) => !existingTypes.has(seed.item_type)
     ).map((seed) => ({
       page_id: seedToDbPageId.get(seed.page_id) ?? pageRows[0]?.id ?? seed.page_id,
       catalog_name: seed.catalog_name,
@@ -1103,12 +1198,41 @@ async function ensureCatalogSeededInSupabase(
     console.warn('[Supabase catalog] seed error:', err);
   }
 
-  const mappedPages = (pageRows.length >= 10 ? pageRows.map(mapCatalogPageRow) : [...CATALOG_PAGES_SEED]).sort(
-    (a, b) => a.order_num - b.order_num || a.id - b.id
-  );
-  const mappedItems = itemRows.length >= 100 ? itemRows.map(mapCatalogItemRow) : [...CATALOG_ITEMS_SEED];
+  const rawMappedPages = (
+    pageRows.length >= 10 ? pageRows.map(mapCatalogPageRow) : [...CATALOG_PAGES_SEED]
+  ).sort((a, b) => a.order_num - b.order_num || a.id - b.id);
 
-  return { catalogPages: mappedPages, catalogItems: mappedItems };
+  // Deduplicate pages by normalized caption (merges duplicate 'HC Classics' / 'PIXL Club' into 1 single 'PIXL Club' page)
+  const canonicalPageByCaption = new Map<string, CatalogPageRow>();
+  const duplicatePageIdMap = new Map<number, number>();
+  for (const pg of rawMappedPages) {
+    const key = normalizeCatalogPageCaption(pg.caption).toLowerCase();
+    const existing = canonicalPageByCaption.get(key);
+    if (!existing) {
+      canonicalPageByCaption.set(key, { ...pg, caption: normalizeCatalogPageCaption(pg.caption) });
+      duplicatePageIdMap.set(pg.id, pg.id);
+    } else {
+      duplicatePageIdMap.set(pg.id, existing.id);
+    }
+  }
+  const deduplicatedPages = Array.from(canonicalPageByCaption.values());
+
+  const rawMappedItems =
+    itemRows.length >= 100 ? itemRows.map(mapCatalogItemRow) : [...CATALOG_ITEMS_SEED];
+  const seenItemTypeInPage = new Set<string>();
+  const deduplicatedItems: CatalogItemRow[] = [];
+  for (const it of rawMappedItems) {
+    const targetPageId = duplicatePageIdMap.get(it.page_id) ?? it.page_id;
+    const dedupKey = `${targetPageId}::${it.item_type}`;
+    if (seenItemTypeInPage.has(dedupKey)) continue;
+    seenItemTypeInPage.add(dedupKey);
+    deduplicatedItems.push({
+      ...it,
+      page_id: targetPageId,
+    });
+  }
+
+  return { catalogPages: deduplicatedPages, catalogItems: deduplicatedItems };
 }
 
 let hasAttemptedInitialSeed = false;
@@ -2119,28 +2243,37 @@ export async function saveUserPageLayoutToSupabase(
 export function createDefaultMyPageLayout(username: string): import('./types').MyPageLayout {
   const isManni = username.trim().toLowerCase() === 'krawattenmanni';
   return {
-    background: isManni ? 'gold_damask' : 'teal_grid',
+    background: 'teal_grid',
     widgets: [
-      { id: 'my_pixl', enabled: true, column: 'left', order: 1, skin: isManni ? 'gold_frame' : 'metallic' },
-      { id: 'my_badges', enabled: true, column: 'left', order: 2, skin: 'metallic' },
-      { id: 'my_rooms', enabled: true, column: 'left', order: 3, skin: 'metallic' },
-      { id: 'traxplayer', enabled: true, column: 'right', order: 1, skin: 'metallic' },
-      { id: 'my_friends', enabled: true, column: 'right', order: 2, skin: 'metallic' },
-      { id: 'my_guestbook', enabled: true, column: 'right', order: 3, skin: 'metallic' },
+      { id: 'my_badges', enabled: true, column: 'left', order: 1, skin: 'gold_frame' },
+      { id: 'my_friends', enabled: true, column: 'left', order: 2, skin: 'metallic' },
+      { id: 'my_guestbook', enabled: true, column: 'left', order: 3, skin: 'metallic' },
+      { id: 'my_pixl', enabled: true, column: 'right', order: 1, skin: 'gold_frame' },
+      { id: 'my_rooms', enabled: true, column: 'right', order: 2, skin: 'metallic' },
+      { id: 'traxplayer', enabled: true, column: 'right', order: 3, skin: 'metallic' },
       { id: 'high_scores', enabled: true, column: 'right', order: 4, skin: 'metallic' },
     ],
     notes: [
       {
+        id: 'note_blue_memo',
+        skin: 'blue_memo',
+        text: `Remember!\nSending a friend request to ${username} is the best way to meet up in the Lido Deck or Trade City!`,
+        x: 18,
+        y: 16,
+      },
+      {
         id: 'note_welcome',
         skin: 'spiral_notepad',
-        text: `Welcome to ${username}'s classic 2008 PIXL Home! Sign my guestbook below!`,
-        x: 24,
-        y: 18,
+        text: `Welcome to ${username}'s classic 2008 PIXL Home!\nFeel free to inspect my badges, visit my rooms, or sign my guestbook below!`,
+        x: 260,
+        y: 16,
       },
     ],
     stickers: [
-      { id: 'stk_home', stickerId: 'pixl_home', x: 380, y: 18 },
-      { id: 'stk_duck', stickerId: 'yellow_duck', x: 520, y: 22 },
+      { id: 'stk_home', stickerId: 'pixl_home', x: 640, y: 14 },
+      { id: 'stk_duck', stickerId: 'yellow_duck', x: 785, y: 16 },
+      { id: 'stk_hibiscus', stickerId: 'hibiscus', x: 835, y: 16 },
+      { id: 'stk_trophy', stickerId: 'gold_trophy', x: 885, y: 14 },
     ],
     guestbook: [
       {
@@ -2176,12 +2309,23 @@ export function loadUserMyPageLayout(username: string): import('./types').MyPage
         const map = JSON.parse(allRaw);
         const stored = map?.[key];
         if (stored && Array.isArray(stored.widgets)) {
+          // Migrate legacy default layout where my_pixl was in left column and only 1 note existed
+          const hasLegacyColumns =
+            stored.widgets.some((w: { id: string; column: string }) => w.id === 'my_pixl' && w.column === 'left') &&
+            stored.widgets.some((w: { id: string; column: string }) => w.id === 'my_friends' && w.column === 'right');
           return {
             ...fallback,
             ...stored,
+            widgets: hasLegacyColumns ? fallback.widgets : stored.widgets,
             tags: Array.isArray(stored.tags) ? stored.tags : fallback.tags,
-            notes: Array.isArray(stored.notes) ? stored.notes : fallback.notes,
-            stickers: Array.isArray(stored.stickers) ? stored.stickers : fallback.stickers,
+            notes:
+              Array.isArray(stored.notes) && stored.notes.length >= 2
+                ? stored.notes
+                : fallback.notes,
+            stickers:
+              Array.isArray(stored.stickers) && stored.stickers.length >= 3
+                ? stored.stickers
+                : fallback.stickers,
             guestbook: Array.isArray(stored.guestbook) ? stored.guestbook : fallback.guestbook,
           };
         }
@@ -2330,4 +2474,42 @@ export async function deleteVoucherInSupabase(
     return false;
   }
 }
+
+export async function grantAllBadgesToUserInSupabase(
+  userId: number,
+  badgeIds: string[]
+): Promise<boolean> {
+  if (!Number.isFinite(userId) || userId <= 0 || badgeIds.length === 0) return false;
+  try {
+    const { data: existingRows } = await supabase
+      .from('user_badges')
+      .select('badge_id')
+      .eq('user_id', userId);
+    const existingCodes = new Set(
+      (existingRows ?? []).map((r: { badge_id?: string }) =>
+        String(r.badge_id ?? '').toUpperCase()
+      )
+    );
+    const toInsert: { user_id: number; badge_id: string; badge_slot: number }[] = [];
+    for (const id of badgeIds) {
+      const def = BADGE_CATALOGUE.find((b) => b.id === id);
+      const code = (def?.code ?? id).toUpperCase();
+      if (!existingCodes.has(code)) {
+        existingCodes.add(code);
+        toInsert.push({
+          user_id: userId,
+          badge_id: code,
+          badge_slot: 0,
+        });
+      }
+    }
+    if (toInsert.length > 0) {
+      await supabase.from('user_badges').insert(toInsert);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 

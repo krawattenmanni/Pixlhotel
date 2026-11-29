@@ -1125,3 +1125,61 @@ test('PIXL Beta WIRED automation engine, Builders Club block counter, and 6-slot
   assert.notEqual(dragonBefore.state, dragonAfter.state);
 });
 
+import { HABBO_2008_FLOORPLAN_MODELS } from './data';
+
+test('12 classic 2008 Habbo floorplan models, PIXL Club Wardrobe Teleporter, :coords/:laugh/:kiss commands, strict Staff equippedBadges, and mypage_*/hk_grant_all_* i18n keys', () => {
+  assert.equal(HABBO_2008_FLOORPLAN_MODELS.length, 12);
+  const freeModels = HABBO_2008_FLOORPLAN_MODELS.filter((m) => !m.pcOnly);
+  const pcModels = HABBO_2008_FLOORPLAN_MODELS.filter((m) => m.pcOnly);
+  assert.equal(freeModels.length, 6);
+  assert.equal(pcModels.length, 6);
+
+  const wardrobeTele = FURNI_CATALOGUE.find((f) => f.id === 'wardrobe_teleporter');
+  assert.ok(wardrobeTele, 'wardrobe_teleporter must exist in FURNI_CATALOGUE');
+  assert.equal(wardrobeTele?.catalogSection, 'PIXL Club');
+
+  const pcSofa = FURNI_CATALOGUE.find((f) => f.id === 'hc_sofa');
+  assert.equal(pcSofa?.name, 'PC Club Sofa');
+
+  assert.deepEqual(parseClientCommand(':coords'), { type: 'coords' });
+  assert.deepEqual(parseClientCommand(':laugh'), { type: 'laugh' });
+  assert.deepEqual(parseClientCommand('lol'), { type: 'laugh' });
+  assert.deepEqual(parseClientCommand(':kiss'), { type: 'kiss' });
+  assert.deepEqual(parseClientCommand(':blow'), { type: 'kiss' });
+
+  // Staff equipped badges strictly reflect account's equippedBadges
+  const accounts = getInitialAccounts();
+  const manni = accounts.find((a) => a.username === 'Krawattenmanni')!;
+  const customEquippedAccounts = accounts.map((a) =>
+    a.id === manni.id
+      ? {
+          ...a,
+          playerState: {
+            ...a.playerState,
+            equippedBadges: ['badge_admin', 'badge_dragon'],
+            equippedBadgeId: 'badge_admin',
+          },
+        }
+      : a
+  );
+  const derivedStaff = deriveStaffMembersFromAccounts(customEquippedAccounts);
+  const derivedManni = derivedStaff.find((s) => s.name === 'Krawattenmanni')!;
+  assert.deepEqual(derivedManni.equippedBadges, ['badge_admin', 'badge_dragon']);
+
+  // Verify mypage_* and hk_grant_all_* keys in EN and DE never return raw key names
+  const keysToVerify = [
+    'mypage_header_title',
+    'mypage_header_sub',
+    'mypage_friends_tab_btn',
+    'mypage_restricted_title',
+    'hk_grant_all_title',
+    'hk_grant_all_btn',
+    'hk_reset_badges_btn',
+  ] as const;
+  for (const key of keysToVerify) {
+    assert.notEqual(t('en', key), key);
+    assert.notEqual(t('de', key), key);
+  }
+});
+
+

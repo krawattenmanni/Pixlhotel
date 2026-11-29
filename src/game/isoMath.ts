@@ -20,7 +20,19 @@ export function getTileChar(room: RoomDef, gx: number, gy: number): string {
 }
 
 export function getTileHeight(room: RoomDef, gx: number, gy: number): number {
-  const ch = getTileChar(room, gx, gy);
+  const rx = Math.round(gx);
+  const ry = Math.round(gy);
+  if (room.heightmap && room.heightmap[ry] && typeof room.heightmap[ry][rx] === 'number') {
+    const h = room.heightmap[ry][rx];
+    if (h >= 0) {
+      const ch = getTileChar(room, rx, ry);
+      if (ch === 's') {
+        return h + 0.5;
+      }
+      return h;
+    }
+  }
+  const ch = getTileChar(room, rx, ry);
   switch (ch) {
     case 'w':
       // Sunken pool / pond water: 14px below main deck ('1' at z=1 -> 1 - 14/16 = 0.125)
@@ -36,9 +48,20 @@ export function getTileHeight(room: RoomDef, gx: number, gy: number): number {
     case 'c':
       // Main deck / terrace floor / cobblestone path
       return 1;
-    case 's':
-      // Staircase transition between deck ('1') and upper terrace ('2')
+    case 's': {
+      // Staircase transition: if adjacent to a '0' tile and not adjacent to a '2' tile, bridge 0 <-> 1 at z=0.5
+      const neighbors = [
+        getTileChar(room, rx - 1, ry),
+        getTileChar(room, rx + 1, ry),
+        getTileChar(room, rx, ry - 1),
+        getTileChar(room, rx, ry + 1),
+      ];
+      if (neighbors.includes('0') && !neighbors.includes('2')) {
+        return 0.5;
+      }
+      // Otherwise bridge deck ('1') and upper terrace ('2')
       return 1.5;
+    }
     case '2':
       // Raised upper terrace / DJ stage (+16px above main deck)
       return 2;

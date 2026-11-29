@@ -122,6 +122,12 @@ interface HousekeepingTabProps {
     accountId: string,
     badgeId: string
   ) => Promise<{ ok: boolean; message: string }> | { ok: boolean; message: string };
+  onGrantAllBadgesToUser?: (
+    targetUsername: string
+  ) => Promise<{ ok: boolean; message: string; count?: number }> | { ok: boolean; message: string; count?: number };
+  onResetNonStaffBadges?: (
+    targetUsername: string
+  ) => Promise<{ ok: boolean; message: string }> | { ok: boolean; message: string };
   onUpsertCatalogPage?: (params: {
     id?: number;
     caption: string;
@@ -191,6 +197,8 @@ export function HousekeepingTab({
   onDeleteRoom,
   onMintAndAwardBadge,
   onAwardExistingBadge,
+  onGrantAllBadgesToUser,
+  onResetNonStaffBadges,
   onUpsertCatalogPage,
   onUpsertCatalogItem,
   onDeleteCatalogItem,
@@ -259,6 +267,13 @@ export function HousekeepingTab({
   const [grantBadgeId, setGrantBadgeId] = useState<string>(() => BADGE_CATALOGUE[0]?.id ?? 'habbo_citizen');
   const [grantAccountId, setGrantAccountId] = useState<string>(() => accounts[0]?.id ?? '#001');
   const [grantBusy, setGrantBusy] = useState(false);
+
+  // Admin Grant All Badges at Once state
+  const [bulkBadgeTargetUsername, setBulkBadgeTargetUsername] = useState<string>(
+    () => currentUsername || accounts[0]?.username || 'Krawattenmanni'
+  );
+  const [bulkBadgeBusy, setBulkBadgeBusy] = useState(false);
+  const [bulkBadgeBanner, setBulkBadgeBanner] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Quick "Add to Staff" state
   const [staffCandidateSearch, setStaffCandidateSearch] = useState('');
@@ -2398,6 +2413,125 @@ export function HousekeepingTab({
                   </form>
                 </div>
               </section>
+
+              {/* ADMIN-ONLY BULK BADGE GRANT PANEL (Number(currentRank) >= 5) */}
+              {Number(currentRank) >= 5 && (
+                <section
+                  className="overflow-hidden rounded-[2px] border border-[#000000] bg-white shadow-[0_2px_0_rgba(0,0,0,0.25)]"
+                  data-testid="hk-admin-grant-all-badges"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#000000] bg-gradient-to-b from-[#f59e0b] to-[#d97706] px-3.5 py-2 text-[#111827] shadow-[inset_0_1px_0_#fde047]">
+                    <span className="inline-flex items-center gap-2 font-pixel text-xs font-bold">
+                      <Crown className="h-4 w-4 text-[#111827]" />
+                      {t(lang, 'hk_grant_all_badges_title')}
+                    </span>
+                    <span
+                      className="rounded-[2px] border border-[#000000] bg-[#111827] px-2 py-0.5 font-mono-num text-[11px] font-bold text-[#fde047]"
+                      data-testid="hk-grant-all-badges-count"
+                    >
+                      {(() => {
+                        const uniqueIds = new Set<string>([
+                          ...BADGE_CATALOGUE.map((b) => b.id),
+                          ...customBadges.map((cb) => cb.id),
+                        ]);
+                        return `${uniqueIds.size} Badges`;
+                      })()}
+                    </span>
+                  </div>
+
+                  <div className="p-4 space-y-3 bg-[#fffbeb]">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 items-end">
+                      <div className="sm:col-span-5">
+                        <label
+                          htmlFor="hk-bulk-badge-target"
+                          className="block text-[11px] font-bold text-[#1f2937]"
+                        >
+                          {t(lang, 'hk_grant_all_target_label')}
+                        </label>
+                        <select
+                          id="hk-bulk-badge-target"
+                          data-testid="hk-bulk-badge-target-select"
+                          value={bulkBadgeTargetUsername}
+                          onChange={(e) => setBulkBadgeTargetUsername(e.target.value)}
+                          className="mt-1 w-full rounded-[2px] border border-[#000000] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#111827]"
+                        >
+                          {currentUsername && (
+                            <option value={currentUsername}>
+                              {t(lang, 'hk_grant_all_me_option', { username: currentUsername })} — Rank {currentRank} ({RANK_META[currentRank]?.badgeCode ?? 'ADM'})
+                            </option>
+                          )}
+                          {accounts
+                            .filter((acc) => acc.username.toLowerCase() !== currentUsername.toLowerCase())
+                            .map((acc) => (
+                              <option key={acc.id} value={acc.username}>
+                                {acc.displayId ?? acc.id} · {acc.username} — Rank {acc.rank} ({RANK_META[acc.rank].badgeCode})
+                              </option>
+                            ))}
+                        </select>
+                      </div>
+
+                      <div className="sm:col-span-4">
+                        <button
+                          type="button"
+                          data-testid="hk-grant-all-badges-btn"
+                          disabled={bulkBadgeBusy || !onGrantAllBadgesToUser}
+                          onClick={async () => {
+                            if (!onGrantAllBadgesToUser) return;
+                            setBulkBadgeBusy(true);
+                            const res = await onGrantAllBadgesToUser(bulkBadgeTargetUsername);
+                            setBulkBadgeBusy(false);
+                            setBulkBadgeBanner({ ok: res.ok, text: res.message });
+                            notify(res.message);
+                          }}
+                          className="habbo-btn-green w-full py-2 px-3 font-pixel text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                        >
+                          {bulkBadgeBusy ? '...' : t(lang, 'hk_grant_all_give_btn')}
+                        </button>
+                      </div>
+
+                      <div className="sm:col-span-3">
+                        <button
+                          type="button"
+                          data-testid="hk-reset-nonstaff-badges-btn"
+                          disabled={bulkBadgeBusy || !onResetNonStaffBadges}
+                          onClick={async () => {
+                            if (!onResetNonStaffBadges) return;
+                            setBulkBadgeBusy(true);
+                            const res = await onResetNonStaffBadges(bulkBadgeTargetUsername);
+                            setBulkBadgeBusy(false);
+                            setBulkBadgeBanner({ ok: res.ok, text: res.message });
+                            notify(res.message);
+                          }}
+                          className="habbo-btn-red w-full py-2 px-2.5 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                        >
+                          {t(lang, 'hk_grant_all_reset_btn')}
+                        </button>
+                      </div>
+                    </div>
+
+                    {bulkBadgeBanner && (
+                      <div
+                        role="status"
+                        data-testid="hk-grant-all-badges-banner"
+                        className={`flex items-center justify-between gap-2 rounded-[2px] border px-3 py-2 text-[11px] font-bold ${
+                          bulkBadgeBanner.ok
+                            ? 'border-[#1f4f09] bg-[#dcfce7] text-[#14532d]'
+                            : 'border-[#7f1d1d] bg-[#fef2f2] text-[#991b1b]'
+                        }`}
+                      >
+                        <span>{bulkBadgeBanner.text}</span>
+                        <button
+                          type="button"
+                          onClick={() => setBulkBadgeBanner(null)}
+                          className="rounded-[2px] p-0.5 hover:bg-black/10 cursor-pointer"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </section>
+              )}
             </div>
           )}
 

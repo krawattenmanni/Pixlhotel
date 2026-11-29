@@ -92,6 +92,7 @@ function makeSeedAccount(params: {
   banReason?: string;
 }): UserAccount {
   const role = params.rank >= 4 ? 'admin' : 'player';
+  const initialEquipped = params.badges.slice(0, 4);
   const playerState: PlayerState = {
     username: params.username,
     rank: params.rank,
@@ -107,7 +108,8 @@ function makeSeedAccount(params: {
     ],
     redeemedVouchers: [],
     unlockedBadges: [...params.badges],
-    equippedBadgeId: params.badges[params.badges.length - 1] ?? 'badge_checkin',
+    equippedBadgeId: initialEquipped[0] ?? 'badge_checkin',
+    equippedBadges: initialEquipped,
     friendIds: ['npc-marco', 'npc-pixie'],
     currentRoomId: params.roomId ?? 'welcome_lounge',
     pets: [],
@@ -126,6 +128,7 @@ function makeSeedAccount(params: {
     online: params.online,
     createdAt: params.createdAt,
     lastSeen: params.lastSeen,
+    equippedBadges: initialEquipped,
     playerState,
   };
 }
@@ -524,28 +527,42 @@ export function updateAccountAdminFields(
 
 export function deriveStaffMembersFromAccounts(
   accounts: UserAccount[],
-  ranks?: RankDef[]
+  ranks?: RankDef[],
+  currentPlayer?: PlayerState | null
 ): StaffMember[] {
   return accounts
     .filter((acc) => acc.rank >= 3 && !acc.banned)
     .sort((a, b) => b.rank - a.rank || a.id.localeCompare(b.id))
     .map((acc) => {
+      const isCurrentUser =
+        Boolean(currentPlayer) &&
+        acc.username.trim().toLowerCase() === currentPlayer!.username.trim().toLowerCase();
+      const ps = isCurrentUser && currentPlayer ? currentPlayer : acc.playerState;
+
       const meta = RANK_META[acc.rank];
       const dbRank = ranks?.find((r) => r.id === acc.rank);
       const department: StaffMember['department'] =
-        acc.rank === 5 ? 'Hotel Managers' : acc.rank === 4 ? 'Moderators' : 'Event Team';
+        acc.rank >= 5 ? 'Hotel Managers' : acc.rank === 4 ? 'Moderators' : 'Event Team';
       const customRole =
         acc.username.toLowerCase() === 'krawattenmanni'
           ? 'Creator & Hotel Admin'
           : dbRank?.name ||
-            (acc.rank === 5
+            (acc.rank >= 5
               ? 'Hotel Manager'
               : acc.rank === 4
               ? 'Safety Moderator'
               : 'Event Team Host');
       const badgeLabel =
-        acc.rank === 5 ? 'Admin Crest' : acc.rank === 4 ? 'Guardian Shield' : 'Golden Star';
+        acc.rank >= 5 ? 'Admin Crest' : acc.rank === 4 ? 'Guardian Shield' : 'Golden Star';
       const badgeCode = dbRank?.badgeCode || meta.badgeCode;
+
+      const equippedBadges = Array.isArray(ps.equippedBadges)
+        ? ps.equippedBadges.filter(Boolean).slice(0, 5)
+        : Array.isArray(acc.equippedBadges)
+        ? acc.equippedBadges.filter(Boolean).slice(0, 5)
+        : ps.equippedBadgeId
+        ? [ps.equippedBadgeId]
+        : [];
 
       return {
         id: `staff-${acc.id}`,
@@ -553,13 +570,14 @@ export function deriveStaffMembersFromAccounts(
         name: acc.username,
         role: customRole,
         department,
-        motto: acc.playerState.motto,
+        motto: ps.motto,
         badgeCode,
         badgeLabel,
-        online: acc.online,
-        roomId: acc.playerState.currentRoomId || '1',
-        look: acc.playerState.look,
-        badges: acc.playerState.unlockedBadges,
+        online: isCurrentUser ? true : acc.online,
+        roomId: ps.currentRoomId || '1',
+        look: ps.look,
+        badges: equippedBadges,
+        equippedBadges,
       };
     });
 }

@@ -235,3 +235,162 @@
 .habbo-pulse {
   animation: habboPulse 2.2s infinite;
 }
+
+/* HoloCMS Box Alias */
+.holo-box {
+  background: #ffffff;
+  border: 1px solid #000000;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #ffffff, 0 2px 0 rgba(0, 36, 70, 0.22);
+  overflow: hidden;
+}
+
+.holo-box-header {
+  padding: 6px 10px;
+  font-family: Tahoma, Verdana, sans-serif;
+  font-weight: 700;
+  font-size: 12px;
+  color: #ffffff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+  border-bottom: 1px solid #000000;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.holo-box-header.blue {
+  background: linear-gradient(180deg, #245c8a 0%, #1d4e78 100%);
+}
+.holo-box-header.orange {
+  background: linear-gradient(180deg, #eb7614 0%, #c85808 100%);
+}
+.holo-box-header.green {
+  background: linear-gradient(180deg, #5bb52c 0%, #3d8b18 100%);
+}
+.holo-box-header.dark {
+  background: linear-gradient(180deg, #4b708f 0%, #365672 100%);
+}
+.holo-box-header.red {
+  background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+}
+
+/* ============================================================================
+   DUNKEL HOTEL (2008 NIGHT MODE CMS THEME)
+   ============================================================================ */
+html.theme-dark,
+html.theme-dark body {
+  background-color: #0a0f18;
+  color: #f1f5f9;
+}
+
+html.theme-dark .habbo-bg-sky {
+  background-color: #0a0f18;
+  background-image:
+    radial-gradient(#1e293b 1px, transparent 1px),
+    linear-gradient(180deg, #09111e 0%, #0d1626 260px, #0a0f18 100%);
+  background-size: 16px 16px, 100% 100%;
+}
+
+html.theme-dark .habbo-box,
+html.theme-dark .holo-box {
+  background: #141d2b;
+  border: 1px solid #000000;
+  box-shadow: inset 0 0 0 1px #2b3a52, 0 2px 0 rgba(0, 0, 0, 0.65);
+  color: #f1f5f9;
+}
+
+/* Dark Slate Surfaces inside CMS Cards & Tabs */
+html.theme-dark .habbo-box .bg-white,
+html.theme-dark .holo-box .bg-white,
+html.theme-dark main > .bg-white {
+  background-color: #141d2b !important;
+  color: #f1f5f9;
+}
+
+html.theme-dark .habbo-box .bg-\[\#f8fafc\],
+html.theme-dark .habbo-box .bg-\[\#f4f8fc\],
+html.theme-dark .habbo-box .bg-\[\#f1f5f9\],
+html.theme-dark .habbo-box .bg-\[\#eef6fc\],
+html.theme-dark .habbo-box .bg-\[\#eef2f6\],
+html.theme-dark .holo-box .bg-\[\#f8fafc\],
+html.theme-dark .holo-box .bg-\[\#eef2f6\],
+html.theme-dark .holo-box .bg-slate-50,
+html.theme-dark .holo-box .bg-slate-100,
+html.theme-dark .holo-box .bg-slate-100\/90,
+html.theme-dark .habbo-box .bg-slate-50,
+html.theme-dark .habbo-box .bg-slate-100 {
+  background-color: #0f1622 !important;
+  border-color: #2b3a52 !important;
+  color: #e2e8f0;
+}
+
+html.theme-dark .holo-box .from-\[\#f8fafc\] {
+  background: linear-gradient(180deg, #141d2b 0%, #0f1622 100%) !important;
+}
+
+html.theme-dark .habbo-box .hover\:bg-\[\#f8fafc\]:hover,
+html.theme-dark .habbo-box .hover\:bg-\[\#f1f5f9\]:hover,
+html.theme-dark .holo-box .hover\:bg-slate-100:hover,
+html.theme-dark .holo-box .hover\:bg-slate-50\/80:hover {
+  background-color: #1e2b3f !important;
+}
+
+/* Dark Slate Text Contrast inside CMS boxes */
+html.theme-dark .habbo-box .text-\[\#111827\],
+html.theme-dark .habbo-box .text-\[\#0f172a\],
+html.theme-dark .habbo-box .text-\[\#1f2937\],
+html.theme-dark .habbo-box .text-\[\#0f3454\],
+html.theme-dark .holo-box .text-slate-900,
+html.theme-dark .holo-box .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+html.theme-dark .habbo-box .text-\[\#334155\],
+html.theme-dark .habbo-box .text-\[\#475569\],
+html.theme-dark .habbo-box .text-\[\#64748b\],
+html.theme-dark .holo-box .text-slate-700,
+html.theme-dark .holo-box .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+html.theme-dark .habbo-box .text-\[\#1d4e78\] {
+  color: #7dd3fc !important;
+}
+
+html.theme-dark .habbo-box .border-\[\#cbd5e1\],
+html.theme-dark .habbo-box .border-\[\#e2e8f0\],
+html.theme-dark .habbo-box .border-\[\#94a3b8\],
+html.theme-dark .holo-box .border-slate-200,
+html.theme-dark .holo-box .border-slate-300,
+html.theme-dark .holo-box .border-slate-400 {
+  border-color: #2b3a52 !important;
+}
+
+/* Dark Slate Form Inputs, Selects & Textareas inside CMS */
+html.theme-dark .habbo-box input:not([type="checkbox"]):not([type="radio"]),
+html.theme-dark .habbo-box select,
+html.theme-dark .habbo-box textarea,
+html.theme-dark .holo-box input:not([type="checkbox"]):not([type="radio"]),
+html.theme-dark .holo-box select,
+html.theme-dark .holo-box textarea {
+  background-color: #0b111b !important;
+  color: #f1f5f9 !important;
+  border-color: #2b3a52 !important;
+}
+
+html.theme-dark .habbo-box input::placeholder,
+html.theme-dark .habbo-box textarea::placeholder,
+html.theme-dark .holo-box input::placeholder,
+html.theme-dark .holo-box textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Dark Slate Silver Buttons in Dunkel Hotel */
+html.theme-dark .habbo-btn-silver {
+  background: linear-gradient(180deg, #273549 0%, #1e293b 50%, #151e2e 100%);
+  border: 1px solid #000000;
+  box-shadow: inset 0 1px 0 #3b4f6b, 0 1px 0 rgba(0, 0, 0, 0.55);
+  color: #f1f5f9;
+}
+html.theme-dark .habbo-btn-silver:hover {
+  background: linear-gradient(180deg, #33445e 0%, #263449 50%, #1b2638 100%);
+}
+

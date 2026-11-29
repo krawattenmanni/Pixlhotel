@@ -134,7 +134,10 @@ export type ParsedClientCommand =
   | { type: 'commands_help' }
   | { type: 'moodlight_toggle' }
   | { type: 'clear_chat' }
-  | { type: 'pickall' };
+  | { type: 'pickall' }
+  | { type: 'coords' }
+  | { type: 'laugh' }
+  | { type: 'kiss' };
 
 export function parseClientCommand(rawText: string, rng: () => number = Math.random): ParsedClientCommand | null {
   const trimmed = rawText.trim();
@@ -228,6 +231,15 @@ export function parseClientCommand(rawText: string, rng: () => number = Math.ran
   if (lower === ':pickall') {
     return { type: 'pickall' };
   }
+  if (lower === ':coords' || lower === ':coord') {
+    return { type: 'coords' };
+  }
+  if (lower === ':laugh' || lower === 'lol' || lower === 'haha' || lower === 'hehe') {
+    return { type: 'laugh' };
+  }
+  if (lower === ':kiss' || lower === ':blow') {
+    return { type: 'kiss' };
+  }
 
   return null;
 }
@@ -280,6 +292,7 @@ export function normalizeBadgeSpriteKey(badgeId: string): string {
   const upper = key.toUpperCase();
   const aliasMap: Record<string, string> = {
     ADM: 'badge_admin',
+    STAFF: 'badge_admin',
     MOD: 'badge_mod',
     EVT: 'badge_evt',
     PC: 'badge_hc',

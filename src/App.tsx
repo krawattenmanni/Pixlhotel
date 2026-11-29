@@ -28,6 +28,7 @@ import { authenticateUser, registerUser, syncBadgesWithPlayer } from './game/aut
 import { computeOnlinePlayerCount } from './game/clientFeatures';
 import { buildHotelPlayerDirectory, toggleFriend } from './game/friends';
 import {
+  BADGE_CATALOGUE,
   CATALOG_ITEMS_SEED,
   CATALOG_PAGES_SEED,
   DEFAULT_LOOK,
@@ -92,6 +93,7 @@ import {
   deleteVoucherInSupabase,
   fetchAllRetroStateFromSupabase,
   fetchHelpTicketsFromSupabase,
+  grantAllBadgesToUserInSupabase,
   insertBanInSupabase,
   insertCatalogueItemsInSupabase,
   insertCmsNewsInSupabase,
@@ -141,6 +143,8 @@ import type {
   RankDef,
   RoomAccessMode,
   RoomDef,
+  RoomFloorTheme,
+  RoomWallTheme,
   StickyNoteData,
   TradeSlotItem,
   UserAccount,
@@ -212,6 +216,7 @@ export default function App() {
   const [theme, setTheme] = useState<AppTheme>(() => loadSavedTheme());
   const [legalModalTab, setLegalModalTab] = useState<LegalModalTab | null>(null);
   const [viewingPageUsername, setViewingPageUsername] = useState<string>('');
+  const [myPageSource, setMyPageSource] = useState<'own' | 'friend' | 'ingame'>('own');
   const [helpTickets, setHelpTickets] = useState<HelpTicket[]>([]);
   const [badgeNotification, setBadgeNotification] = useState<{ badgeId: string } | null>(null);
   const [selectedDirectoryPlayerId, setSelectedDirectoryPlayerId] = useState<string | null>(null);
@@ -471,7 +476,41 @@ export default function App() {
       })
       .on('broadcast', { event: 'retro:sync' }, ({ payload }) => {
         if (!active) return;
-        const p = payload as { type?: string; roomId?: string } | null;
+        const p = payload as {
+          type?: string;
+          roomId?: string;
+          username?: string;
+          badges?: string[];
+        } | null;
+        if (
+          p?.type === 'player:grant_all_badges' &&
+          p.username &&
+          Array.isArray(p.badges)
+        ) {
+          const targetLower = p.username.toLowerCase();
+          const nextBadges = Array.from(new Set(p.badges));
+          setAccounts((prev) =>
+            prev.map((acc) =>
+              acc.username.toLowerCase() === targetLower
+                ? {
+                    ...acc,
+                    playerState: {
+                      ...acc.playerState,
+                      unlockedBadges: nextBadges,
+                    },
+                  }
+                : acc
+            )
+          );
+          if (playerRef.current.username.toLowerCase() === targetLower) {
+            const updatedMe = syncBadgesWithPlayer({
+              ...playerRef.current,
+              unlockedBadges: nextBadges,
+            });
+            playerRef.current = updatedMe;
+            setPlayer(updatedMe);
+          }
+        }
         if (p?.type === 'room:deleted' && p.roomId) {
           const deletedId = String(p.roomId);
           const nextRooms = roomsRef.current.filter((r) => r.id !== deletedId);
@@ -1661,12 +1700,20 @@ export default function App() {
         accessMode: RoomAccessMode;
         accessPassword: string;
         roomRights: string[];
+        wallpaperStyle?: RoomDef['wallpaperStyle'];
+        floorStyle?: RoomDef['floorStyle'];
+        wallTheme?: RoomWallTheme;
+        floorTheme?: RoomFloorTheme;
       }
     ) => {
       const stateStr = serializeRoomStateField({
         accessMode: patch.accessMode,
         password: patch.accessPassword,
         rights: patch.roomRights,
+        wallpaperStyle: patch.wallpaperStyle,
+        floorStyle: patch.floorStyle,
+        wallTheme: patch.wallTheme,
+        floorTheme: patch.floorTheme,
       });
       setRooms((prev) =>
         prev.map((r) =>
@@ -1680,6 +1727,10 @@ export default function App() {
                 accessMode: patch.accessMode,
                 accessPassword: patch.accessPassword,
                 roomRights: patch.roomRights,
+                wallpaperStyle: patch.wallpaperStyle ?? r.wallpaperStyle,
+                floorStyle: patch.floorStyle ?? r.floorStyle,
+                wallTheme: patch.wallTheme ?? r.wallTheme,
+                floorTheme: patch.floorTheme ?? r.floorTheme,
               }
             : r
         )
@@ -2221,6 +2272,146 @@ export default function App() {
     [broadcastSyncEvent, customBadges]
   );
 
+  const handleGrantAllBadgesToUser = useCallback(
+    async (
+      targetUsername: string
+    ): Promise<{ ok: boolean; count: number; message: string }> => {
+      if (Number(playerRef.current.rank) < 5) {
+        habboAudio.playError();
+        return {
+          ok: false,
+          count: 0,
+          message: 'Only Hotel Management (Rank >= 5 Admin) can grant all badges at once.',
+        };
+      }
+      const cleanName = targetUsername.trim();
+      const targetAcc = accountsRef.current.find(
+        (a) =>
+          a.username.toLowerCase() === cleanName.toLowerCase() ||
+          a.id === cleanName
+      );
+      if (!targetAcc) {
+        habboAudio.playError();
+        return { ok: false, count: 0, message: 'Target user account not found.' };
+      }
+
+      const allBuiltInIds = BADGE_CATALOGUE.map((b) => b.id);
+      const allCustomIds = customBadges.map((b) => b.id);
+      const mergedBadges = Array.from(
+        new Set([
+          ...(targetAcc.playerState.unlockedBadges ?? []),
+          ...allBuiltInIds,
+          ...allCustomIds,
+        ])
+      );
+
+      const updatedPlayerState = syncBadgesWithPlayer({
+        ...targetAcc.playerState,
+        unlockedBadges: mergedBadges,
+      });
+      const finalBadges = updatedPlayerState.unlockedBadges;
+
+      const updatedAcc: UserAccount = {
+        ...targetAcc,
+        playerState: updatedPlayerState,
+      };
+      const nextAccounts = accountsRef.current.map((a) =>
+        a.id === targetAcc.id ? updatedAcc : a
+      );
+      accountsRef.current = nextAccounts;
+      setAccounts(nextAccounts);
+      saveAccountsDB(nextAccounts);
+
+      if (targetAcc.username.toLowerCase() === playerRef.current.username.toLowerCase()) {
+        playerRef.current = updatedPlayerState;
+        setPlayer(updatedPlayerState);
+      }
+
+      habboAudio.playRespectFanfare();
+
+      const targetUid = targetAcc.numericId ?? Number(targetAcc.id);
+      await Promise.all([
+        updateAccountInSupabase(updatedAcc),
+        Number.isFinite(targetUid) && targetUid > 0
+          ? grantAllBadgesToUserInSupabase(targetUid, finalBadges)
+          : Promise.resolve(),
+      ]);
+
+      broadcastSyncEvent({
+        type: 'player:grant_all_badges',
+        username: targetAcc.username,
+        badges: finalBadges,
+      });
+
+      const msg =
+        langRef.current === 'de'
+          ? `Alle ${finalBadges.length} Badges wurden an ${targetAcc.username} vergeben!`
+          : `Granted all ${finalBadges.length} badges to ${targetAcc.username}!`;
+      return { ok: true, count: finalBadges.length, message: msg };
+    },
+    [broadcastSyncEvent, customBadges]
+  );
+
+  const handleResetNonStaffBadges = useCallback(
+    async (
+      targetUsername: string
+    ): Promise<{ ok: boolean; message: string }> => {
+      if (Number(playerRef.current.rank) < 5) {
+        habboAudio.playError();
+        return {
+          ok: false,
+          message: 'Only Hotel Management (Rank >= 5 Admin) can reset badges.',
+        };
+      }
+      const cleanName = targetUsername.trim();
+      const targetAcc = accountsRef.current.find(
+        (a) =>
+          a.username.toLowerCase() === cleanName.toLowerCase() ||
+          a.id === cleanName
+      );
+      if (!targetAcc) {
+        return { ok: false, message: 'Target user account not found.' };
+      }
+
+      const resetState = syncBadgesWithPlayer({
+        ...targetAcc.playerState,
+        unlockedBadges: ['badge_checkin'],
+        equippedBadges: ['badge_checkin'],
+        equippedBadgeId: 'badge_checkin',
+      });
+
+      const updatedAcc: UserAccount = {
+        ...targetAcc,
+        playerState: resetState,
+      };
+      const nextAccounts = accountsRef.current.map((a) =>
+        a.id === targetAcc.id ? updatedAcc : a
+      );
+      accountsRef.current = nextAccounts;
+      setAccounts(nextAccounts);
+      saveAccountsDB(nextAccounts);
+
+      if (targetAcc.username.toLowerCase() === playerRef.current.username.toLowerCase()) {
+        playerRef.current = resetState;
+        setPlayer(resetState);
+      }
+
+      await updateAccountInSupabase(updatedAcc);
+      broadcastSyncEvent({
+        type: 'player:grant_all_badges',
+        username: targetAcc.username,
+        badges: resetState.unlockedBadges,
+      });
+
+      const msg =
+        langRef.current === 'de'
+          ? `Nicht-Staff-Badges für ${targetAcc.username} zurückgesetzt.`
+          : `Reset non-staff badges for ${targetAcc.username}.`;
+      return { ok: true, message: msg };
+    },
+    [broadcastSyncEvent]
+  );
+
   const handleUpsertCatalogPage = useCallback(
     async (params: {
       id?: number;
@@ -2594,8 +2785,12 @@ export default function App() {
         lang={lang}
         theme={theme}
         onToggleTheme={handleToggleTheme}
+        onRedeemVoucher={handleRedeemVoucher}
         onViewMyPage={(uname) => {
           setViewingPageUsername(uname);
+          setMyPageSource(
+            uname.toLowerCase() === player.username.toLowerCase() ? 'own' : 'ingame'
+          );
           setCmsTab('mypage');
           setScreen('cms');
         }}
@@ -2665,13 +2860,33 @@ export default function App() {
     );
   }
 
+  if (cmsTab === 'beta' && Number(player.rank) >= 3) {
+    return (
+      <PixlBetaApp
+        player={player}
+        onExitBeta={() => {
+          if (typeof window !== 'undefined' && window.location.hash === '#/beta') {
+            window.history.replaceState(
+              null,
+              '',
+              window.location.pathname + window.location.search
+            );
+          }
+          setCmsTab('me');
+        }}
+        lang={lang}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#bce0fd] flex flex-col">
       <CmsHeader
         activeTab={cmsTab}
         onSelectTab={(tab) => {
-          if (tab === 'mypage' && !viewingPageUsername) {
+          if (tab === 'mypage') {
             setViewingPageUsername(player.username);
+            setMyPageSource('own');
           }
           setCmsTab(tab);
         }}
@@ -2710,7 +2925,11 @@ export default function App() {
               setCmsTab('wardrobe');
             }}
             onViewMyPage={(uname) => {
-              setViewingPageUsername(uname || player.username);
+              const target = uname || player.username;
+              setViewingPageUsername(target);
+              setMyPageSource(
+                target.toLowerCase() === player.username.toLowerCase() ? 'own' : 'friend'
+              );
               setCmsTab('mypage');
             }}
             onEquipBadge={handleEquipBadge}
@@ -2726,11 +2945,19 @@ export default function App() {
           <MyPageTab
             currentPlayer={player}
             viewingUsername={viewingPageUsername || player.username}
+            myPageSource={myPageSource}
             accounts={accounts}
             directory={directory}
             rooms={rooms}
+            customBadges={customBadges}
             lang={lang}
-            onSelectUsername={(uname) => setViewingPageUsername(uname)}
+            onSelectUsername={(uname, source) => {
+              setViewingPageUsername(uname);
+              setMyPageSource(
+                source ??
+                  (uname.toLowerCase() === player.username.toLowerCase() ? 'own' : 'friend')
+              );
+            }}
             onEnterRoom={(roomId) => handleEnterHotel(roomId)}
             onToggleFriend={(targetId) => {
               handleToggleFriend(targetId);
@@ -2832,18 +3059,12 @@ export default function App() {
             onDeleteRoom={handleDeleteRoom}
             onMintAndAwardBadge={handleMintAndAwardBadge}
             onAwardExistingBadge={handleAwardExistingBadge}
+            onGrantAllBadgesToUser={handleGrantAllBadgesToUser}
+            onResetNonStaffBadges={handleResetNonStaffBadges}
             onUpsertCatalogPage={handleUpsertCatalogPage}
             onUpsertCatalogItem={handleUpsertCatalogItem}
             onDeleteCatalogItem={handleDeleteCatalogItem}
             onSendHotelAlert={handleSendHotelAlert}
-          />
-        )}
-
-        {cmsTab === 'beta' && Number(player.rank) >= 3 && (
-          <PixlBetaApp
-            player={player}
-            onExitBeta={() => setCmsTab('me')}
-            lang={lang}
           />
         )}
         </div>

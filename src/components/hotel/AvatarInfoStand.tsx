@@ -85,7 +85,7 @@ export function AvatarInfoStand({
   };
 
   const pillBtnClass =
-    'bg-white text-black border border-black rounded-full font-bold text-[11px] px-3 py-1 hover:bg-[#f3f4f6] active:translate-y-[1px] cursor-pointer text-center shadow-[0_1px_0_#000000] disabled:opacity-55 disabled:cursor-default';
+    'bg-white text-black border border-black rounded-[2px] font-bold text-[11px] px-3 py-1 hover:bg-[#e5e7eb] active:translate-y-[1px] cursor-pointer text-center shadow-[inset_0_1px_0_#ffffff,0_1px_0_#000000] disabled:opacity-55 disabled:cursor-default';
 
   return (
     <aside

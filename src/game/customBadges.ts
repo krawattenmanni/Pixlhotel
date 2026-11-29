@@ -112,8 +112,28 @@ export function customBadgeToBadgeDef(custom: CustomBadgeDef): BadgeDef {
   };
 }
 
+export const OFFICIAL_STAFF_BADGE_DEF: BadgeDef = {
+  id: 'STAFF',
+  code: 'STAFF',
+  name: 'Official PIXL Staff',
+  description: 'Official PIXL Hotel Staff Team Crest awarded to Event Team, Moderators, and Hotel Management.',
+  unlockHint: 'Join the PIXL Hotel Staff Team (Rank 3+).',
+  category: 'Staff & VIP',
+  palette: {
+    bg: '#dc2626',
+    border: '#7f1d1d',
+    accent: '#fde047',
+  },
+};
+
 export function getAllBadgeDefs(customBadges: CustomBadgeDef[] = []): BadgeDef[] {
-  return [...BADGE_CATALOGUE, ...customBadges.map(customBadgeToBadgeDef)];
+  const hasCustomStaff = customBadges.some(
+    (b) => b.id.toUpperCase() === 'STAFF' || b.code.toUpperCase() === 'STAFF'
+  );
+  const baseList = hasCustomStaff
+    ? BADGE_CATALOGUE
+    : [...BADGE_CATALOGUE, OFFICIAL_STAFF_BADGE_DEF];
+  return [...baseList, ...customBadges.map(customBadgeToBadgeDef)];
 }
 
 const LEGACY_BADGE_CODE_TO_ID: Record<string, string> = {
@@ -171,15 +191,17 @@ export function findBadgeDefById(
   badgeId: string,
   customBadges: CustomBadgeDef[] = []
 ): BadgeDef | undefined {
+  const customFound = customBadges.find(
+    (b) => b.id === badgeId || b.code.toUpperCase() === badgeId.trim().toUpperCase()
+  );
+  if (customFound) return customBadgeToBadgeDef(customFound);
   const canonical = resolveCanonicalBadgeId(badgeId);
   const staticFound = BADGE_CATALOGUE.find(
     (b) => b.id === canonical || b.id === badgeId || b.code.toUpperCase() === badgeId.trim().toUpperCase()
   );
   if (staticFound) return staticFound;
-  const customFound = customBadges.find(
-    (b) => b.id === badgeId || b.code.toUpperCase() === badgeId.trim().toUpperCase()
-  );
-  return customFound ? customBadgeToBadgeDef(customFound) : undefined;
+  if (badgeId.trim().toUpperCase() === 'STAFF') return OFFICIAL_STAFF_BADGE_DEF;
+  return undefined;
 }
 
 export interface MintBadgeInput {

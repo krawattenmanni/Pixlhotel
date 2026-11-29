@@ -155,6 +155,8 @@ export function syncBadgesWithPlayer(player: PlayerState, extraBadgeId?: string)
   if (player.hcDays > 0) badges.add('badge_hc');
   if (player.hcDays >= 30) badges.add('PC2');
   if (player.rank >= 2) badges.add('badge_vip');
+  if (player.rank === 3) badges.add('badge_evt');
+  if (player.rank >= 3) badges.add('STAFF');
   if (player.rank >= 4) badges.add('badge_mod');
   if (player.rank === 5 || player.role === 'admin') badges.add('badge_admin');
   if (player.redeemedVouchers.length > 0) badges.add('badge_voucher');
@@ -174,14 +176,17 @@ export function syncBadgesWithPlayer(player: PlayerState, extraBadgeId?: string)
 
   const nextList = Array.from(badges);
   const normalizedEquippedId = player.equippedBadgeId ? mapLegacyClubId(player.equippedBadgeId) : '';
-  const currentEquipped =
-    Array.isArray(player.equippedBadges) && player.equippedBadges.length > 0
-      ? player.equippedBadges.map(mapLegacyClubId).filter((id) => nextList.includes(id)).slice(0, 5)
-      : normalizedEquippedId && nextList.includes(normalizedEquippedId)
-      ? [normalizedEquippedId]
-      : [nextList[0] ?? 'badge_checkin'];
+  const hasExplicitEquippedArray = Array.isArray(player.equippedBadges);
+  const currentEquipped = hasExplicitEquippedArray
+    ? player.equippedBadges!
+        .map(mapLegacyClubId)
+        .filter((id) => Boolean(id) && nextList.includes(id))
+        .slice(0, 5)
+    : normalizedEquippedId && nextList.includes(normalizedEquippedId)
+    ? [normalizedEquippedId]
+    : [nextList[0] ?? 'badge_checkin'];
 
-  const primaryEquipped = currentEquipped[0] ?? (normalizedEquippedId || 'badge_checkin');
+  const primaryEquipped = currentEquipped[0] ?? '';
 
   const sameUnlocked =
     nextList.length === player.unlockedBadges.length &&

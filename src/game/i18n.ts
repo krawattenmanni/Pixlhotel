@@ -12,6 +12,7 @@ export type AppTheme = 'light' | 'dark';
 
 const LANG_STORAGE_KEY = 'pixlhotel_lang';
 const THEME_STORAGE_KEY = 'pixlhotel_theme';
+const DUNKEL_STORAGE_KEY = 'pixlhotel_dunkel_hotel';
 
 const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
   en: {
@@ -31,15 +32,29 @@ const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     welcome_user: 'Welcome',
     view_my_page: 'View My Page',
     no_badges_equipped: 'No badges currently equipped',
-    mypage_edit: 'Edit My Page',
-    mypage_save: 'Save Page',
+    mypage_created_on: 'Created on:',
+    mypage_back_own: '← Back to My Page',
+    mypage_ask_friend: 'Ask to be a Friend',
+    mypage_friend_pending: 'Friend Request Sent',
+    mypage_already_friends: 'Friends ✓',
+    mypage_friend_added: 'Friends ✓',
+    mypage_edit: 'Edit',
+    mypage_save: 'Save Changes',
     mypage_cancel: 'Cancel',
+    mypage_add_tag: 'Add tag',
+    mypage_equipped_badges: 'Equipped Badges',
+    mypage_post_guestbook: 'Post Message',
+    mypage_sign_guestbook: 'Post Message',
+    mypage_enter_room: 'Enter room',
     mypage_add_note: '+ Sticky Note',
     mypage_add_sticker: '+ Sticker',
     mypage_change_bg: 'Background',
     mypage_guestbook_title: 'Guestbook',
     mypage_guestbook_placeholder: 'Leave a message on this PIXL Home page...',
-    mypage_guestbook_sign: 'Sign Guestbook',
+    mypage_guestbook_sign: 'Post Message',
+    room_settings_btn: 'Room Settings',
+    chatlog_btn: 'Chatlog',
+    chat_history_title: 'Room Chat History',
     call_for_help_title: 'Call for Help — PIXL Support Ticket',
     call_for_help_btn: 'Call for Help / Create Ticket',
     cfh_category: 'Issue Category',
@@ -97,8 +112,8 @@ const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     mt_durchsage_from: 'Broadcast by',
     mt_durchsage_sent: 'Hotel-wide PIXL Management Durchsage sent!',
     mt_reply_caution: 'Reply / Caution',
-    theme_dark: '🌙 Dark',
-    theme_light: '☀️ Light',
+    theme_dark: '🌙 Dark Hotel',
+    theme_light: '☀️ Light Hotel',
     shop_search_placeholder: 'Click to search...',
     footer_copyright: '© 2026 PIXL Hotel · Developed by KrawattenManni',
     legal_impressum: 'Impressum',
@@ -136,6 +151,25 @@ const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     delete_btn: 'Delete',
     confirm_prompt: 'Confirm?',
     room_deleted: 'Room was deleted.',
+    hk_grant_all_badges_title: 'Admin: Grant All Badges at Once',
+    hk_grant_all_title: 'Admin: Grant All Badges at Once',
+    hk_grant_all_target_label: 'Target PIXL Player',
+    hk_grant_all_me_option: 'Me ({username})',
+    hk_grant_all_total_count: '{count} Badges Available',
+    hk_grant_all_give_btn: 'Give All Badges to Player',
+    hk_grant_all_btn: 'Give All Badges to Player',
+    hk_grant_all_reset_btn: 'Reset Non-Staff Badges',
+    hk_reset_badges_btn: 'Reset Non-Staff Badges',
+    hk_grant_all_success: '✓ Granted all {count} badges to {username}!',
+    hk_grant_all_reset_success: '✓ Reset non-staff badges for {username}!',
+    mypage_header_title: 'PIXL Home Page',
+    mypage_header_sub: 'Customize your 2008 PIXL Home with widgets, sticky notes & stickers',
+    mypage_friends_tab_btn: 'My Friends ({count})',
+    mypage_restricted_title: 'Private PIXL Home Page',
+    mypage_my_friends_tab: 'My Friends ({count})',
+    mypage_my_friends_label: 'My Friends',
+    mypage_visit_page: 'Visit My Page',
+    mypage_no_friends_yet: 'No friends yet — meet players in rooms to add them!',
   },
   de: {
     nav_me: 'Ich',
@@ -154,15 +188,29 @@ const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     welcome_user: 'Willkommen',
     view_my_page: 'Meine Seite ansehen',
     no_badges_equipped: 'Aktuell keine Badges getragen',
-    mypage_edit: 'Seite bearbeiten',
-    mypage_save: 'Speichern',
+    mypage_created_on: 'Erstellt am:',
+    mypage_back_own: '← Zurück zu meiner Seite',
+    mypage_ask_friend: 'Als Freund hinzufügen',
+    mypage_friend_pending: 'Anfrage gesendet',
+    mypage_already_friends: 'Befreundet ✓',
+    mypage_friend_added: 'Befreundet ✓',
+    mypage_edit: 'Bearbeiten',
+    mypage_save: 'Änderungen speichern',
     mypage_cancel: 'Abbrechen',
+    mypage_add_tag: 'Tag hinzufügen',
+    mypage_equipped_badges: 'Ausgerüstete Badges',
+    mypage_post_guestbook: 'Eintrag posten',
+    mypage_sign_guestbook: 'Eintrag posten',
+    mypage_enter_room: 'Raum betreten',
     mypage_add_note: '+ Notizzettel',
     mypage_add_sticker: '+ Sticker',
     mypage_change_bg: 'Hintergrund',
     mypage_guestbook_title: 'Gästebuch',
     mypage_guestbook_placeholder: 'Hinterlasse einen Gästebucheintrag auf dieser PIXL Seite...',
-    mypage_guestbook_sign: 'Eintragen',
+    mypage_guestbook_sign: 'Eintrag posten',
+    room_settings_btn: 'Raum-Einstellungen',
+    chatlog_btn: 'Chat-Verlauf',
+    chat_history_title: 'Raum Chat-Verlauf',
     call_for_help_title: 'Hilferuf — PIXL Support-Ticket',
     call_for_help_btn: 'Hilferuf / Ticket erstellen',
     cfh_category: 'Kategorie',
@@ -220,8 +268,8 @@ const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     mt_durchsage_from: 'Durchsage von',
     mt_durchsage_sent: 'Hotelweite PIXL Management Durchsage gesendet!',
     mt_reply_caution: 'Antwort / Verwarnung',
-    theme_dark: '🌙 Dunkel',
-    theme_light: '☀️ Hell',
+    theme_dark: '🌙 Dunkel Hotel',
+    theme_light: '☀️ Tag Hotel',
     shop_search_placeholder: 'Klicken zum Suchen...',
     footer_copyright: '© 2026 PIXL Hotel · Entwickelt von KrawattenManni',
     legal_impressum: 'Impressum',
@@ -259,6 +307,25 @@ const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     delete_btn: 'Löschen',
     confirm_prompt: 'Sicher?',
     room_deleted: 'Der Raum wurde gelöscht.',
+    hk_grant_all_badges_title: 'Admin: Alle Badges auf einmal vergeben',
+    hk_grant_all_title: 'Admin: Alle Badges auf einmal vergeben',
+    hk_grant_all_target_label: 'Ziel-Spieler',
+    hk_grant_all_me_option: 'Ich ({username})',
+    hk_grant_all_total_count: '{count} Badges verfügbar',
+    hk_grant_all_give_btn: 'Alle Badges vergeben',
+    hk_grant_all_btn: 'Alle Badges vergeben',
+    hk_grant_all_reset_btn: 'Nicht-Staff Badges zurücksetzen',
+    hk_reset_badges_btn: 'Nicht-Staff Badges zurücksetzen',
+    hk_grant_all_success: '✓ Alle {count} Badges an {username} vergeben!',
+    hk_grant_all_reset_success: '✓ Nicht-Staff Badges für {username} zurückgesetzt!',
+    mypage_header_title: 'PIXL Home Seite',
+    mypage_header_sub: 'Gestalte deine 2008 PIXL Home mit Widgets, Notizzetteln & Stickern',
+    mypage_friends_tab_btn: 'Meine Freunde ({count})',
+    mypage_restricted_title: 'Private PIXL Home Seite',
+    mypage_my_friends_tab: 'Meine Freunde ({count})',
+    mypage_my_friends_label: 'Meine Freunde',
+    mypage_visit_page: 'Seite besuchen',
+    mypage_no_friends_yet: 'Noch keine Freunde — triff Spieler in Räumen, um sie hinzuzufügen!',
   },
 };
 
@@ -300,8 +367,14 @@ export function saveLanguagePreference(lang: LanguageCode): void {
 export function loadSavedTheme(): AppTheme {
   if (typeof window === 'undefined') return 'light';
   try {
+    const dunkelRaw = window.localStorage.getItem(DUNKEL_STORAGE_KEY);
     const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-    const theme: AppTheme = saved === 'dark' ? 'dark' : 'light';
+    const isDark =
+      dunkelRaw === 'true' ||
+      dunkelRaw === '1' ||
+      dunkelRaw === 'dark' ||
+      (dunkelRaw === null && saved === 'dark');
+    const theme: AppTheme = isDark ? 'dark' : 'light';
     if (typeof document !== 'undefined') {
       document.documentElement.classList.toggle('theme-dark', theme === 'dark');
     }
@@ -316,6 +389,7 @@ export function saveThemePreference(theme: AppTheme): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    window.localStorage.setItem(DUNKEL_STORAGE_KEY, theme === 'dark' ? 'true' : 'false');
   } catch {
     // ignore storage errors
   }

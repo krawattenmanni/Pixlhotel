@@ -256,8 +256,35 @@ export function PixelBadgeSprite({
     if (!ctx) return;
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, size, size);
-    const sprite = getBadgeSprite(badgeId, unlocked, customBadges);
+
+    const upper = badgeId.trim().toUpperCase();
+    const matchedCustom = customBadges.find(
+      (b) => b.id === badgeId || b.code.toUpperCase() === upper
+    );
+    const resolvedId = matchedCustom
+      ? matchedCustom.id
+      : upper === 'STAFF'
+      ? 'badge_admin'
+      : badgeId;
+
+    const sprite = getBadgeSprite(resolvedId, unlocked, customBadges);
     ctx.drawImage(sprite, 0, 0, size, size);
+
+    // If rendering the official 'STAFF' badge (and no custom pixel grid overrode it), draw crisp STAFF ribbon
+    if (!matchedCustom && upper === 'STAFF') {
+      const ribbonH = Math.max(8, Math.round(size * 0.24));
+      const ribbonY = size - ribbonH - 1;
+      ctx.fillStyle = unlocked ? '#7f1d1d' : '#334155';
+      ctx.fillRect(2, ribbonY, size - 4, ribbonH);
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(2.5, ribbonY + 0.5, size - 5, ribbonH - 1);
+      ctx.fillStyle = unlocked ? '#fde047' : '#cbd5e1';
+      ctx.font = `bold ${Math.max(7, Math.round(size * 0.2))}px monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('STAFF', size / 2, ribbonY + ribbonH / 2 + 0.5);
+    }
   }, [badgeId, unlocked, size, customBadges]);
 
   return (

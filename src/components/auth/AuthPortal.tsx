@@ -154,37 +154,77 @@ export function AuthPortal({
     }
   };
 
+  const isDark = theme === 'dark';
+
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-hidden habbo-bg-sky flex flex-col justify-between">
       {/* Classic HoloCMS Frontpage Sky Header + Skyline Silhouette */}
-      <header className="relative overflow-hidden border-b border-[#000000] bg-gradient-to-b from-[#6ec2f7] via-[#9bd6fb] to-[#bce0fd] pt-4 pb-8">
+      <header
+        data-testid="auth-header-banner"
+        className={`relative overflow-hidden border-b border-[#000000] pt-4 pb-8 ${
+          isDark
+            ? 'bg-gradient-to-b from-[#09111e] via-[#0f1d32] to-[#132238]'
+            : 'bg-gradient-to-b from-[#6ec2f7] via-[#9bd6fb] to-[#bce0fd]'
+        }`}
+      >
         <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-90" aria-hidden="true">
-          <svg className="absolute left-6 top-2 h-9 w-36" viewBox="0 0 120 32" shapeRendering="crispEdges">
-            <rect x="20" y="8" width="60" height="16" fill="#ffffff" />
-            <rect x="8" y="14" width="84" height="12" fill="#ffffff" />
-            <rect x="32" y="2" width="32" height="10" fill="#ffffff" />
-          </svg>
-          <svg className="absolute right-12 top-3 h-10 w-40" viewBox="0 0 140 32" shapeRendering="crispEdges">
-            <rect x="30" y="6" width="72" height="16" fill="#ffffff" />
-            <rect x="14" y="13" width="104" height="13" fill="#ffffff" />
-          </svg>
+          {isDark ? (
+            <svg className="absolute inset-0 h-full w-full" viewBox="0 0 800 80" shapeRendering="crispEdges">
+              {/* Crescent Moon */}
+              <rect x="64" y="10" width="14" height="18" fill="#fde047" />
+              <rect x="60" y="14" width="22" height="10" fill="#fde047" />
+              <rect x="70" y="12" width="10" height="14" fill="#09111e" />
+              {/* Pixel Stars */}
+              <rect x="28" y="16" width="3" height="3" fill="#ffffff" />
+              <rect x="148" y="12" width="3" height="3" fill="#fef08a" />
+              <rect x="260" y="20" width="3" height="3" fill="#38bdf8" />
+              <rect x="390" y="10" width="4" height="4" fill="#ffffff" />
+              <rect x="520" y="16" width="3" height="3" fill="#fde047" />
+              <rect x="680" y="12" width="4" height="4" fill="#ffffff" />
+              <rect x="752" y="22" width="3" height="3" fill="#bae6fd" />
+            </svg>
+          ) : (
+            <>
+              <svg className="absolute left-6 top-2 h-9 w-36" viewBox="0 0 120 32" shapeRendering="crispEdges">
+                <rect x="20" y="8" width="60" height="16" fill="#ffffff" />
+                <rect x="8" y="14" width="84" height="12" fill="#ffffff" />
+                <rect x="32" y="2" width="32" height="10" fill="#ffffff" />
+              </svg>
+              <svg className="absolute right-12 top-3 h-10 w-40" viewBox="0 0 140 32" shapeRendering="crispEdges">
+                <rect x="30" y="6" width="72" height="16" fill="#ffffff" />
+                <rect x="14" y="13" width="104" height="13" fill="#ffffff" />
+              </svg>
+            </>
+          )}
           {/* Pixel Hotel Skyline Silhouette along bottom */}
           <svg
-            className="absolute bottom-0 left-0 h-8 w-full opacity-35"
+            className={`absolute bottom-0 left-0 h-8 w-full ${isDark ? 'opacity-90' : 'opacity-35'}`}
             viewBox="0 0 800 32"
             preserveAspectRatio="none"
             shapeRendering="crispEdges"
           >
-            <rect x="0" y="22" width="800" height="10" fill="#1d4e78" />
-            <rect x="20" y="10" width="34" height="22" fill="#1d4e78" />
-            <rect x="74" y="6" width="44" height="26" fill="#2b6ca3" />
-            <rect x="140" y="14" width="28" height="18" fill="#1d4e78" />
-            <rect x="210" y="4" width="52" height="28" fill="#1d4e78" />
-            <rect x="310" y="11" width="38" height="21" fill="#2b6ca3" />
-            <rect x="420" y="7" width="48" height="25" fill="#1d4e78" />
-            <rect x="520" y="13" width="36" height="19" fill="#2b6ca3" />
-            <rect x="610" y="5" width="56" height="27" fill="#1d4e78" />
-            <rect x="710" y="12" width="40" height="20" fill="#2b6ca3" />
+            <rect x="0" y="22" width="800" height="10" fill={isDark ? '#0b1626' : '#1d4e78'} />
+            <rect x="20" y="10" width="34" height="22" fill={isDark ? '#112236' : '#1d4e78'} />
+            <rect x="74" y="6" width="44" height="26" fill={isDark ? '#182f49' : '#2b6ca3'} />
+            <rect x="140" y="14" width="28" height="18" fill={isDark ? '#112236' : '#1d4e78'} />
+            <rect x="210" y="4" width="52" height="28" fill={isDark ? '#162a42' : '#1d4e78'} />
+            <rect x="310" y="11" width="38" height="21" fill={isDark ? '#182f49' : '#2b6ca3'} />
+            <rect x="420" y="7" width="48" height="25" fill={isDark ? '#162a42' : '#1d4e78'} />
+            <rect x="520" y="13" width="36" height="19" fill={isDark ? '#182f49' : '#2b6ca3'} />
+            <rect x="610" y="5" width="56" height="27" fill={isDark ? '#162a42' : '#1d4e78'} />
+            <rect x="710" y="12" width="40" height="20" fill={isDark ? '#182f49' : '#2b6ca3'} />
+            {isDark && (
+              <>
+                <rect x="82" y="10" width="5" height="5" fill="#fde047" />
+                <rect x="96" y="16" width="5" height="5" fill="#38bdf8" />
+                <rect x="220" y="10" width="6" height="5" fill="#fde047" />
+                <rect x="236" y="16" width="6" height="5" fill="#fde047" />
+                <rect x="432" y="12" width="5" height="5" fill="#38bdf8" />
+                <rect x="446" y="18" width="5" height="5" fill="#fde047" />
+                <rect x="622" y="10" width="6" height="5" fill="#fde047" />
+                <rect x="638" y="16" width="6" height="5" fill="#38bdf8" />
+              </>
+            )}
           </svg>
         </div>
 
@@ -205,16 +245,18 @@ export function AuthPortal({
               </span>
             </div>
             <div>
-              <h1 className="font-pixel text-sm sm:text-base text-[#0f3454]">
+              <h1 className={`font-pixel text-sm sm:text-base ${isDark ? 'text-[#f1f5f9]' : 'text-[#0f3454]'}`}>
                 Make friends, build rooms, collect rares!
               </h1>
               <div className="mt-1 flex flex-wrap items-center gap-2">
-                <p className="text-[11px] font-bold text-[#1d4e78]">
+                <p className={`text-[11px] font-bold ${isDark ? 'text-sky-300' : 'text-[#1d4e78]'}`}>
                   Welcome to PIXL Hotel — check in now!
                 </p>
                 <span
                   data-testid="auth-online-count-label"
-                  className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#000000] bg-white px-2 py-0.5 text-[10px] font-bold text-[#0f3454]"
+                  className={`inline-flex items-center gap-1.5 rounded-[3px] border border-[#000000] px-2 py-0.5 text-[10px] font-bold ${
+                    isDark ? 'bg-[#141d2b] text-[#f1f5f9]' : 'bg-white text-[#0f3454]'
+                  }`}
                 >
                   <span className="inline-block h-2 w-2 rounded-[1px] border border-[#14532d] bg-[#22c55e]" />
                   {formatOnlineCountLabel(onlineCount)}

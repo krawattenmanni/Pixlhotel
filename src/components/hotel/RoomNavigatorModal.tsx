@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { DoorOpen, PlusCircle, Trash2, Users, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Crown, DoorOpen, Lock, PlusCircle, Trash2, Users, X } from 'lucide-react';
+import { HABBO_2008_FLOORPLAN_MODELS, type FloorplanModelDef } from '../../game/data';
 import { t } from '../../game/i18n';
 import { canDeleteRoom } from '../../game/moderation';
 import { getRoomThumbnailImage } from '../../game/pixelSprites';
@@ -24,15 +25,79 @@ interface RoomNavigatorModalProps {
   onClose: () => void;
 }
 
-const ROOM_MODELS = [
-  { id: 'model_c', label: 'Oak Parquet & Navy' },
-  { id: 'model_a', label: 'Classic Marble Lounge' },
-  { id: 'model_b', label: 'Rooftop Night Sky' },
-  { id: 'model_lido', label: 'The Lido Pool Deck' },
-  { id: 'model_rooftop', label: 'Rooftop Pool & Orange Hotel' },
-  { id: 'model_park', label: 'Peaceful Park Lawn' },
-  { id: 'model_tatami', label: 'Zen Tatami & Brick' },
-];
+const floorplanPreviewCache = new Map<string, string>();
+
+function getFloorplanPreviewUrl(model: FloorplanModelDef): string {
+  const cached = floorplanPreviewCache.get(model.id);
+  if (cached) return cached;
+  if (typeof document === 'undefined') return '';
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 112;
+  canvas.height = 70;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#5c4b37';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Subtle dark outer vignette border
+  ctx.strokeStyle = '#2d2318';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, canvas.width - 2, canvas.height - 2);
+
+  const rows = model.layout.length;
+  const cols = model.layout[0]?.length ?? 1;
+  const maxSpan = Math.max(rows, cols, 8);
+  const tileW = Math.max(4, Math.floor(80 / maxSpan));
+  const tileH = Math.max(2, Math.floor(tileW / 2));
+
+  const centerX = Math.floor(canvas.width / 2) + Math.floor(((rows - cols) * (tileW / 2)) / 2);
+  const startY = Math.floor((canvas.height - (rows + cols) * (tileH / 2)) / 2) + 6;
+
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const ch = model.layout[y]?.[x] ?? 'x';
+      if (ch === 'x') continue;
+      const elev = Math.max(0, model.heightmap?.[y]?.[x] ?? 0);
+      const sx = Math.round(centerX + (x - y) * (tileW / 2));
+      const sy = Math.round(startY + (x + y) * (tileH / 2) - elev * 4);
+
+      const isElevated = elev > 0;
+      const isDoor = model.doorPos.x === x && model.doorPos.y === y;
+
+      // Isometric diamond slab
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + tileW / 2, sy + tileH / 2);
+      ctx.lineTo(sx, sy + tileH);
+      ctx.lineTo(sx - tileW / 2, sy + tileH / 2);
+      ctx.closePath();
+
+      ctx.fillStyle = isDoor
+        ? '#fef08a'
+        : isElevated
+        ? '#eab308'
+        : (x + y) % 2 === 0
+        ? '#d6a354'
+        : '#c28e42';
+      ctx.fill();
+
+      // Slab thickness
+      ctx.fillStyle = isElevated ? '#854d0e' : '#6b4c28';
+      ctx.fillRect(Math.round(sx - tileW / 2), Math.round(sy + tileH / 2), Math.max(1, Math.round(tileW)), 2);
+
+      ctx.strokeStyle = '#3f2b14';
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+    }
+  }
+
+  const url = canvas.toDataURL('image/png');
+  floorplanPreviewCache.set(model.id, url);
+  return url;
+}
 
 export function RoomNavigatorModal({
   rooms,
@@ -50,10 +115,20 @@ export function RoomNavigatorModal({
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [caption, setCaption] = useState('');
   const [description, setDescription] = useState('');
-  const [modelName, setModelName] = useState('model_c');
+  const [modelName, setModelName] = useState('model_a');
   const [creating, setCreating] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [confirmDeleteRoomId, setConfirmDeleteRoomId] = useState<string | null>(null);
+
+  const hasPcAccess =
+    (player?.hcDays ?? 0) > 0 || Number(player?.rank ?? 1) >= 3;
+
+  const selectedModelDef = useMemo(
+    () =>
+      HABBO_2008_FLOORPLAN_MODELS.find((m) => m.id === modelName) ??
+      HABBO_2008_FLOORPLAN_MODELS[0],
+    [modelName]
+  );
 
   useEffect(() => {
     if (!confirmDeleteRoomId) return;
@@ -70,6 +145,10 @@ export function RoomNavigatorModal({
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!onCreateRoom || !caption.trim()) return;
+    if (selectedModelDef?.pcOnly && !hasPcAccess) {
+      setFeedback('This multi-level floorplan requires PIXL Club (PC) membership!');
+      return;
+    }
     setCreating(true);
     setFeedback(null);
     const res = await onCreateRoom({
@@ -165,60 +244,105 @@ export function RoomNavigatorModal({
         )}
 
         {showCreateForm ? (
-          <form onSubmit={handleCreateSubmit} className="p-4 space-y-3 overflow-y-auto bg-[#ececec]">
-            <div className="border border-[#999999] bg-[#ffffff] p-2.5 text-[11px] text-[#374151] rounded-[2px]">
-              Create your own private suite saved in the PostgreSQL{' '}
-              <strong className="font-mono-num">rooms</strong> table.
+          <form onSubmit={handleCreateSubmit} className="p-3.5 space-y-3 overflow-y-auto bg-[#ececec]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label htmlFor="nav-room-caption" className="block text-[11px] font-bold text-[#111827]">
+                  Room Name
+                </label>
+                <input
+                  id="nav-room-caption"
+                  data-testid="nav-room-caption-input"
+                  type="text"
+                  required
+                  maxLength={48}
+                  value={caption}
+                  onChange={(e) => setCaption(e.target.value)}
+                  placeholder={`${playerUsername}'s Trading Lounge`}
+                  className="mt-1 w-full border border-[#6b7280] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111827] focus:border-[#2b6ca3] focus:outline-none rounded-[2px]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="nav-room-desc" className="block text-[11px] font-bold text-[#111827]">
+                  Description
+                </label>
+                <input
+                  id="nav-room-desc"
+                  type="text"
+                  maxLength={120}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Come trade rares and hang out!"
+                  className="mt-1 w-full border border-[#6b7280] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111827] focus:border-[#2b6ca3] focus:outline-none rounded-[2px]"
+                />
+              </div>
             </div>
 
             <div>
-              <label htmlFor="nav-room-caption" className="block text-[11px] font-bold text-[#111827]">
-                Room Name
-              </label>
-              <input
-                id="nav-room-caption"
-                data-testid="nav-room-caption-input"
-                type="text"
-                required
-                maxLength={48}
-                value={caption}
-                onChange={(e) => setCaption(e.target.value)}
-                placeholder={`${playerUsername}'s Trading Lounge`}
-                className="mt-1 w-full border border-[#6b7280] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111827] focus:border-[#2b6ca3] focus:outline-none rounded-[2px]"
-              />
-            </div>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-[11px] font-bold text-[#111827]">
+                  Choose 2008 Floorplan Model ({selectedModelDef.code}: {selectedModelDef.tilesCount} tiles)
+                </span>
+                <span className="text-[10px] font-bold text-[#6b7280]">
+                  Models A–F Free · Models G–L Multi-Level [PC]
+                </span>
+              </div>
 
-            <div>
-              <label htmlFor="nav-room-desc" className="block text-[11px] font-bold text-[#111827]">
-                Description
-              </label>
-              <input
-                id="nav-room-desc"
-                type="text"
-                maxLength={120}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Come trade rares and hang out!"
-                className="mt-1 w-full border border-[#6b7280] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#111827] focus:border-[#2b6ca3] focus:outline-none rounded-[2px]"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="nav-room-model" className="block text-[11px] font-bold text-[#111827]">
-                Room Model &amp; Style
-              </label>
-              <select
-                id="nav-room-model"
-                value={modelName}
-                onChange={(e) => setModelName(e.target.value)}
-                className="mt-1 w-full border border-[#6b7280] bg-white px-2.5 py-1.5 text-xs font-bold text-[#111827] focus:border-[#2b6ca3] focus:outline-none rounded-[2px]"
+              <div
+                data-testid="floorplan-model-grid"
+                className="grid grid-cols-3 sm:grid-cols-4 gap-2"
               >
-                {ROOM_MODELS.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.label} ({m.id})
-                  </option>
-                ))}
-              </select>
+                {HABBO_2008_FLOORPLAN_MODELS.map((model) => {
+                  const isSelected = model.id === modelName;
+                  const locked = model.pcOnly && !hasPcAccess;
+                  const previewUrl = getFloorplanPreviewUrl(model);
+
+                  return (
+                    <button
+                      key={model.id}
+                      type="button"
+                      data-testid={`floorplan-card-${model.id}`}
+                      onClick={() => {
+                        setModelName(model.id);
+                        setFeedback(null);
+                      }}
+                      className={`relative flex flex-col items-center border p-1.5 text-left transition cursor-pointer rounded-[2px] ${
+                        isSelected
+                          ? 'border-[#000000] bg-[#fef08a] ring-2 ring-[#eab308]'
+                          : locked
+                          ? 'border-[#9ca3af] bg-[#d4d4d4] opacity-80'
+                          : 'border-[#6b533b] bg-[#e5d5c0] hover:bg-[#f3e8d8]'
+                      }`}
+                    >
+                      {model.pcOnly && (
+                        <span className="absolute right-1 top-1 z-10 inline-flex items-center gap-0.5 border border-black bg-[#eab308] px-1 py-0.2 font-pixel text-[7px] font-bold text-black">
+                          <Crown className="h-2.5 w-2.5" /> PC
+                        </span>
+                      )}
+                      {locked && (
+                        <span className="absolute left-1 top-1 z-10 inline-flex items-center border border-black bg-[#1f2937] p-0.5 text-white">
+                          <Lock className="h-2.5 w-2.5" />
+                        </span>
+                      )}
+                      {previewUrl && (
+                        <img
+                          src={previewUrl}
+                          alt={model.name}
+                          className="pixelated h-[52px] w-full border border-[#3f2b14] object-cover"
+                          draggable={false}
+                        />
+                      )}
+                      <div className="mt-1 flex w-full items-center justify-between text-[10px] font-bold text-[#111827]">
+                        <span className="truncate">{model.code}</span>
+                        <span className="font-mono-num text-[9px] text-[#4b5563]">
+                          {model.tilesCount}t
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {feedback && (
@@ -233,7 +357,7 @@ export function RoomNavigatorModal({
               data-testid="nav-create-room-submit"
               className="habbo-btn-green w-full py-2 font-pixel text-xs cursor-pointer disabled:opacity-50"
             >
-              {creating ? 'Creating Room...' : 'Create & Enter Room'}
+              {creating ? 'Creating Room...' : `Create & Enter (${selectedModelDef.code})`}
             </button>
           </form>
         ) : (

@@ -13,11 +13,13 @@ export type BetaSpeechStyle =
 
 export type BetaAvatarEmote =
   | 'stand'
+  | 'idle'
   | 'wave'
   | 'dance'
   | 'laugh'
   | 'thumbs_up'
   | 'blow_kiss'
+  | 'respect'
   | 'sleep'
   | 'sit'
   | 'lay';
@@ -30,6 +32,9 @@ export type BetaMoodlightPreset =
   | 'cozy_warm';
 
 export type BetaCameraFilter = 'normal' | 'vibrant' | 'cyberpunk' | 'vintage' | 'bw';
+
+export type BetaFloorTheme = 'light_oak' | 'emerald_grass' | 'slate_marble';
+export type BetaWallTheme = 'emerald_green' | 'terracotta_orange' | 'royal_navy';
 
 export interface BetaMoodlightConfig {
   preset: BetaMoodlightPreset;
@@ -45,7 +50,13 @@ export interface BetaCurrencyWallet {
   bcLimit: number;
 }
 
-export type BetaFurniCategory = 'modern' | 'rares' | 'bc_blocks' | 'wired' | 'pets_bots';
+export type BetaFurniCategory =
+  | 'modern'
+  | 'outdoor_park'
+  | 'rares'
+  | 'bc_blocks'
+  | 'wired'
+  | 'pets_bots';
 
 export type BetaWiredKind =
   | 'trigger_keyword'
@@ -55,6 +66,32 @@ export type BetaWiredKind =
   | 'effect_toggle_furni'
   | 'effect_whisper'
   | 'effect_give_points';
+
+export type BetaFurniShape =
+  | 'green_sofa'
+  | 'tv_console'
+  | 'lime_fridge'
+  | 'globe_lamp'
+  | 'potted_palm'
+  | 'hedge_planter'
+  | 'gazebo'
+  | 'picnic_table'
+  | 'streetlamp'
+  | 'picnic_blanket'
+  | 'block'
+  | 'stairs'
+  | 'glass_wall'
+  | 'neon_strip'
+  | 'sofa'
+  | 'throne'
+  | 'dj_deck'
+  | 'dragon_holo'
+  | 'jacuzzi'
+  | 'palm_neon'
+  | 'wired_trigger'
+  | 'wired_effect'
+  | 'column'
+  | 'arcade';
 
 export interface BetaFurniDef {
   id: string;
@@ -68,25 +105,12 @@ export interface BetaFurniDef {
   sittable?: boolean;
   layable?: boolean;
   walkable?: boolean;
+  isWallMount?: boolean;
   stackHeight: number;
   primaryColor: string;
   secondaryColor: string;
   accentColor: string;
-  shape:
-    | 'block'
-    | 'stairs'
-    | 'glass_wall'
-    | 'neon_strip'
-    | 'sofa'
-    | 'throne'
-    | 'dj_deck'
-    | 'dragon_holo'
-    | 'jacuzzi'
-    | 'palm_neon'
-    | 'wired_trigger'
-    | 'wired_effect'
-    | 'column'
-    | 'arcade';
+  shape: BetaFurniShape;
   wiredKind?: BetaWiredKind;
 }
 
@@ -147,6 +171,8 @@ export interface BetaRoom {
   rows: number;
   floorColor: string;
   wallColor: string;
+  floorTheme?: BetaFloorTheme;
+  wallTheme?: BetaWallTheme;
   tileMask: boolean[][];
   moodlight: BetaMoodlightConfig;
   placedFurni: BetaPlacedFurni[];
@@ -230,49 +256,49 @@ export const BETA_SPEECH_STYLES: {
     id: 'classic_white',
     label: 'Classic White',
     bg: '#ffffff',
-    border: '#0f172a',
-    text: '#0f172a',
-    accent: '#00a8e8',
+    border: '#111827',
+    text: '#111827',
+    accent: '#0284c7',
   },
   {
     id: 'cyan_neon',
     label: 'Cyan Neon',
-    bg: '#082f49',
-    border: '#00f5d4',
-    text: '#e0f2fe',
-    accent: '#00f5d4',
+    bg: '#ecfeff',
+    border: '#0891b2',
+    text: '#0f172a',
+    accent: '#0284c7',
   },
   {
     id: 'gold_vip',
     label: 'Gold VIP',
-    bg: '#422006',
-    border: '#facc15',
-    text: '#fef08a',
-    accent: '#facc15',
+    bg: '#fef9c3',
+    border: '#ca8a04',
+    text: '#422006',
+    accent: '#b45309',
   },
   {
     id: 'dark_slate',
     label: 'Dark Slate',
-    bg: '#0f172a',
+    bg: '#1e293b',
     border: '#64748b',
     text: '#f8fafc',
-    accent: '#94a3b8',
+    accent: '#38bdf8',
   },
   {
     id: 'pink_heart',
     label: 'Pink Heart',
-    bg: '#500724',
-    border: '#f472b6',
-    text: '#fce7f3',
-    accent: '#f472b6',
+    bg: '#fdf2f8',
+    border: '#db2777',
+    text: '#500724',
+    accent: '#db2777',
   },
   {
     id: 'staff_red',
     label: 'Staff Red',
-    bg: '#450a0a',
-    border: '#f87171',
-    text: '#fee2e2',
-    accent: '#ef4444',
+    bg: '#fef2f2',
+    border: '#dc2626',
+    text: '#450a0a',
+    accent: '#dc2626',
   },
 ];
 
@@ -291,35 +317,207 @@ export const BETA_MOODLIGHT_PRESETS: {
   {
     id: 'sunset_amber',
     label: 'Sunset Amber',
-    overlayRgba: 'rgba(245, 158, 11, 0.34)',
+    overlayRgba: 'rgba(245, 158, 11, 0.22)',
     borderHex: '#f59e0b',
   },
   {
     id: 'cyber_cyan',
     label: 'Cyber Cyan',
-    overlayRgba: 'rgba(0, 168, 232, 0.36)',
+    overlayRgba: 'rgba(0, 168, 232, 0.20)',
     borderHex: '#00a8e8',
   },
   {
     id: 'midnight_club',
     label: 'Midnight Club',
-    overlayRgba: 'rgba(88, 28, 135, 0.45)',
+    overlayRgba: 'rgba(88, 28, 135, 0.30)',
     borderHex: '#a855f7',
   },
   {
     id: 'cozy_warm',
     label: 'Cozy Warm',
-    overlayRgba: 'rgba(225, 29, 72, 0.28)',
+    overlayRgba: 'rgba(225, 29, 72, 0.18)',
     borderHex: '#f43f5e',
   },
 ];
 
 export const BETA_FURNI_CATALOG: BetaFurniDef[] = [
-  // Builders Club (BC) Architectural Blocks
+  // Authentic Modern Habbo Studio & Lounge Furniture
+  {
+    id: 'beta_green_sofa',
+    name: 'Lime-Green Club Sofa',
+    description:
+      'Plush 2-seat emerald & lime leather Habbo sofa with stitched cushions, armrests, and yellow throw pillows.',
+    category: 'modern',
+    costCredits: 25,
+    costDuckets: 40,
+    costDiamonds: 0,
+    isBcFree: true,
+    sittable: true,
+    stackHeight: 0.6,
+    primaryColor: '#4ade80',
+    secondaryColor: '#16a34a',
+    accentColor: '#facc15',
+    shape: 'green_sofa',
+  },
+  {
+    id: 'beta_tv_console',
+    name: 'Modern Media Console & Flatscreen TV',
+    description:
+      'Sleek white lowboard credenza with a dark widescreen LED TV, twin speakers, and potted bonsai.',
+    category: 'modern',
+    costCredits: 45,
+    costDuckets: 80,
+    costDiamonds: 0,
+    isBcFree: true,
+    stackHeight: 1.1,
+    primaryColor: '#f8fafc',
+    secondaryColor: '#0f172a',
+    accentColor: '#38bdf8',
+    shape: 'tv_console',
+  },
+  {
+    id: 'beta_lime_fridge',
+    name: 'Glowing Retro Mini-Fridge',
+    description:
+      'Rounded lime-green & chrome Habbo fridge with glowing glass door, chilled soda cans, and top emblem.',
+    category: 'modern',
+    costCredits: 35,
+    costDuckets: 60,
+    costDiamonds: 0,
+    isBcFree: true,
+    stackHeight: 1.2,
+    primaryColor: '#84cc16',
+    secondaryColor: '#4d7c0f',
+    accentColor: '#bae6fd',
+    shape: 'lime_fridge',
+  },
+  {
+    id: 'beta_globe_lamp',
+    name: 'Hanging Globe Ceiling Lamp',
+    description:
+      'Suspended frosted white glass sphere casting a warm ambient Habbo room glow.',
+    category: 'modern',
+    costCredits: 20,
+    costDuckets: 30,
+    costDiamonds: 0,
+    isBcFree: true,
+    isWallMount: true,
+    stackHeight: 0.8,
+    primaryColor: '#fef9c3',
+    secondaryColor: '#fde047',
+    accentColor: '#f59e0b',
+    shape: 'globe_lamp',
+  },
+  {
+    id: 'beta_palm',
+    name: 'Potted Tropical Palm Tree',
+    description:
+      'Sculpted ceramic planter with lush layered tropical palm fronds.',
+    category: 'modern',
+    costCredits: 22,
+    costDuckets: 35,
+    costDiamonds: 0,
+    isBcFree: true,
+    stackHeight: 1.4,
+    primaryColor: '#22c55e',
+    secondaryColor: '#15803d',
+    accentColor: '#d97706',
+    shape: 'potted_palm',
+  },
+  {
+    id: 'beta_planter',
+    name: 'Stone Hedge & Snake Plant Divider',
+    description:
+      'Architectural stone planter box filled with manicured green bushes and bright blossoms.',
+    category: 'modern',
+    costCredits: 18,
+    costDuckets: 25,
+    costDiamonds: 0,
+    isBcFree: true,
+    stackHeight: 0.9,
+    primaryColor: '#16a34a',
+    secondaryColor: '#cbd5e1',
+    accentColor: '#f43f5e',
+    shape: 'hedge_planter',
+  },
+
+  // Outdoor Park Set-Pieces
+  {
+    id: 'beta_gazebo',
+    name: 'Red-Roof Garden Gazebo',
+    description:
+      'Grand white timber garden pavilion with a red-tiled peaked roof and raised deck floor.',
+    category: 'outdoor_park',
+    costCredits: 90,
+    costDuckets: 120,
+    costDiamonds: 5,
+    isBcFree: true,
+    sittable: true,
+    walkable: true,
+    stackHeight: 0.3,
+    primaryColor: '#dc2626',
+    secondaryColor: '#ffffff',
+    accentColor: '#fde047',
+    shape: 'gazebo',
+  },
+  {
+    id: 'beta_picnic_table',
+    name: 'Oak Park Picnic Table',
+    description:
+      'Sturdy timber A-frame picnic table with attached benches for outdoor gatherings.',
+    category: 'outdoor_park',
+    costCredits: 30,
+    costDuckets: 50,
+    costDiamonds: 0,
+    isBcFree: true,
+    sittable: true,
+    stackHeight: 0.6,
+    primaryColor: '#d97706',
+    secondaryColor: '#92400e',
+    accentColor: '#fef3c7',
+    shape: 'picnic_table',
+  },
+  {
+    id: 'beta_streetlamp',
+    name: 'Cast-Iron Park Streetlamp',
+    description:
+      'Classic black wrought-iron park lamppost with a warm glowing glass lantern.',
+    category: 'outdoor_park',
+    costCredits: 28,
+    costDuckets: 40,
+    costDiamonds: 0,
+    isBcFree: true,
+    stackHeight: 1.6,
+    primaryColor: '#1e293b',
+    secondaryColor: '#0f172a',
+    accentColor: '#fde047',
+    shape: 'streetlamp',
+  },
+  {
+    id: 'beta_picnic_blanket',
+    name: 'Checkered Picnic Blanket & Basket',
+    description:
+      'Red-and-white checkered meadow blanket with a woven picnic hamper.',
+    category: 'outdoor_park',
+    costCredits: 24,
+    costDuckets: 45,
+    costDiamonds: 0,
+    isBcFree: true,
+    sittable: true,
+    layable: true,
+    walkable: true,
+    stackHeight: 0.15,
+    primaryColor: '#ef4444',
+    secondaryColor: '#ffffff',
+    accentColor: '#b45309',
+    shape: 'picnic_blanket',
+  },
+
+  // Builders Club (BC) Architectural Elements
   {
     id: 'bc_cyber_block',
-    name: 'BC Architectural Block',
-    description: 'Stackable modern slate building block for elevated floors and stages.',
+    name: 'BC Architectural Oak Platform',
+    description: 'Stackable modern timber-and-stone platform slab for split-level stages.',
     category: 'bc_blocks',
     costCredits: 5,
     costDuckets: 0,
@@ -327,15 +525,15 @@ export const BETA_FURNI_CATALOG: BetaFurniDef[] = [
     isBcFree: true,
     walkable: true,
     stackHeight: 0.5,
-    primaryColor: '#334155',
-    secondaryColor: '#1e293b',
-    accentColor: '#38bdf8',
+    primaryColor: '#d6c7b2',
+    secondaryColor: '#8c857b',
+    accentColor: '#f8fafc',
     shape: 'block',
   },
   {
     id: 'bc_marble_stairs',
-    name: 'BC Marble Stairs',
-    description: 'Sleek illuminated architectural staircase block for split-level terraces.',
+    name: 'BC Architectural Stairs',
+    description: 'Three-step isometric marble staircase with brushed chrome rails.',
     category: 'bc_blocks',
     costCredits: 8,
     costDuckets: 0,
@@ -343,30 +541,30 @@ export const BETA_FURNI_CATALOG: BetaFurniDef[] = [
     isBcFree: true,
     walkable: true,
     stackHeight: 0.5,
-    primaryColor: '#e2e8f0',
+    primaryColor: '#f1f5f9',
     secondaryColor: '#94a3b8',
     accentColor: '#00a8e8',
     shape: 'stairs',
   },
   {
     id: 'bc_glass_divider',
-    name: 'BC Frosted Glass Divider',
-    description: 'Tempered cyan-tinted architectural glass partition with LED frame.',
+    name: 'BC Framed Glass Partition',
+    description: 'Tempered architectural glass room divider with dark steel frame.',
     category: 'bc_blocks',
     costCredits: 10,
     costDuckets: 0,
     costDiamonds: 0,
     isBcFree: true,
     stackHeight: 1.2,
-    primaryColor: '#38bdf8',
+    primaryColor: '#bae6fd',
     secondaryColor: '#0284c7',
-    accentColor: '#e0f2fe',
+    accentColor: '#f8fafc',
     shape: 'glass_wall',
   },
   {
     id: 'bc_neon_strip_cyan',
-    name: 'BC Cyan Neon Floor Strip',
-    description: 'Walkable LED floor strip that pulses when toggled.',
+    name: 'BC Illuminated LED Floor Tile',
+    description: 'Walkable glass floor tile with embedded cyan lighting.',
     category: 'bc_blocks',
     costCredits: 6,
     costDuckets: 0,
@@ -381,8 +579,8 @@ export const BETA_FURNI_CATALOG: BetaFurniDef[] = [
   },
   {
     id: 'bc_neon_strip_pink',
-    name: 'BC Magenta Neon Floor Strip',
-    description: 'Walkable magenta synthwave light strip for dancefloors.',
+    name: 'BC Rose LED Floor Tile',
+    description: 'Walkable glass floor tile with embedded rose-pink lighting.',
     category: 'bc_blocks',
     costCredits: 6,
     costDuckets: 0,
@@ -397,25 +595,25 @@ export const BETA_FURNI_CATALOG: BetaFurniDef[] = [
   },
   {
     id: 'bc_holo_column',
-    name: 'BC Holo Pillar',
-    description: 'Modern architectural support pillar with holographic rings.',
+    name: 'BC Marble & Brass Pillar',
+    description: 'Classical fluted architectural column with gold capital and base.',
     category: 'bc_blocks',
     costCredits: 12,
     costDuckets: 0,
     costDiamonds: 0,
     isBcFree: true,
     stackHeight: 1.8,
-    primaryColor: '#1e293b',
-    secondaryColor: '#0f172a',
-    accentColor: '#22d3ee',
+    primaryColor: '#f8fafc',
+    secondaryColor: '#cbd5e1',
+    accentColor: '#eab308',
     shape: 'column',
   },
 
-  // Modern Furni & Diamond Rares
+  // Rares & Signature Items
   {
     id: 'beta_infinity_sofa',
-    name: 'Cyber Velvet Lounge Sofa',
-    description: 'Plush modern Habbo lounge seat with under-glow LED trim.',
+    name: 'Emerald VIP Club Sofa',
+    description: 'Plush tufted club sofa with golden trim and bolster cushions.',
     category: 'modern',
     costCredits: 25,
     costDuckets: 50,
@@ -423,15 +621,15 @@ export const BETA_FURNI_CATALOG: BetaFurniDef[] = [
     isBcFree: true,
     sittable: true,
     stackHeight: 0.6,
-    primaryColor: '#0284c7',
-    secondaryColor: '#0369a1',
-    accentColor: '#38bdf8',
-    shape: 'sofa',
+    primaryColor: '#22c55e',
+    secondaryColor: '#15803d',
+    accentColor: '#facc15',
+    shape: 'green_sofa',
   },
   {
     id: 'beta_diamond_throne',
     name: 'Diamond Sovereign Throne',
-    description: 'Ultra-rare modern PIXL Beta sovereign throne crafted with pure diamonds.',
+    description: 'Ultra-rare PIXL Beta sovereign throne upholstered in crimson velvet and gold.',
     category: 'rares',
     costCredits: 250,
     costDuckets: 0,
@@ -440,14 +638,14 @@ export const BETA_FURNI_CATALOG: BetaFurniDef[] = [
     sittable: true,
     stackHeight: 1.0,
     primaryColor: '#eab308',
-    secondaryColor: '#a16207',
+    secondaryColor: '#dc2626',
     accentColor: '#38bdf8',
     shape: 'throne',
   },
   {
     id: 'beta_holo_dragon',
     name: 'Holo-Fire Dragon Lamp',
-    description: 'Next-gen holographic dragon lamp that projects volumetric plasma flames.',
+    description: 'Sculpted rare dragon lamp on a brass pedestal breathing animated fire.',
     category: 'rares',
     costCredits: 180,
     costDuckets: 0,
@@ -461,23 +659,23 @@ export const BETA_FURNI_CATALOG: BetaFurniDef[] = [
   },
   {
     id: 'beta_cyber_dj_deck',
-    name: 'Nexus Laser DJ Console',
-    description: 'Interactive turntable & equalizer console. Double-click to toggle laser show!',
+    name: 'Nexus Studio Turntable & Mixing Desk',
+    description: 'Dual vinyl turntables, LED equalizer rack, and studio monitors.',
     category: 'modern',
     costCredits: 65,
     costDuckets: 120,
     costDiamonds: 0,
     isBcFree: true,
     stackHeight: 0.9,
-    primaryColor: '#4f46e5',
-    secondaryColor: '#312e81',
+    primaryColor: '#334155',
+    secondaryColor: '#0f172a',
     accentColor: '#22d3ee',
     shape: 'dj_deck',
   },
   {
     id: 'beta_jacuzzi_spa',
-    name: 'Skyline Jacuzzi Spa',
-    description: 'Heated rooftop hydro-spa with bubbling water jets.',
+    name: 'Tiled Hydro-Spa Jacuzzi',
+    description: 'Mosaic-tiled bubbling hot tub with warm wooden steps.',
     category: 'modern',
     costCredits: 80,
     costDuckets: 150,
@@ -486,30 +684,30 @@ export const BETA_FURNI_CATALOG: BetaFurniDef[] = [
     sittable: true,
     layable: true,
     stackHeight: 0.4,
-    primaryColor: '#0ea5e9',
-    secondaryColor: '#0369a1',
+    primaryColor: '#38bdf8',
+    secondaryColor: '#0284c7',
     accentColor: '#bae6fd',
     shape: 'jacuzzi',
   },
   {
     id: 'beta_neon_palm',
-    name: 'Synthwave Neon Palm',
-    description: 'Illuminated cyber-palm tree with glowing fronds.',
+    name: 'Potted Royal Palm',
+    description: 'Tall indoor tropical palm tree in a glazed terracotta pot.',
     category: 'modern',
     costCredits: 35,
     costDuckets: 60,
     costDiamonds: 0,
     isBcFree: true,
     stackHeight: 1.5,
-    primaryColor: '#10b981',
-    secondaryColor: '#047857',
-    accentColor: '#34d399',
-    shape: 'palm_neon',
+    primaryColor: '#22c55e',
+    secondaryColor: '#15803d',
+    accentColor: '#d97706',
+    shape: 'potted_palm',
   },
   {
     id: 'beta_arcade_cabinet',
-    name: 'PIXL 2088 Arcade Machine',
-    description: 'Playable retro-futuristic arcade cabinet with animated CRT screen.',
+    name: 'Retro-Pixel Arcade Cabinet',
+    description: 'Playable upright arcade cabinet with glowing marquee and joystick deck.',
     category: 'modern',
     costCredits: 55,
     costDuckets: 90,
@@ -534,9 +732,9 @@ export const BETA_FURNI_CATALOG: BetaFurniDef[] = [
     isBcFree: true,
     walkable: true,
     stackHeight: 0.45,
-    primaryColor: '#d97706',
-    secondaryColor: '#92400e',
-    accentColor: '#fde047',
+    primaryColor: '#475569',
+    secondaryColor: '#1e293b',
+    accentColor: '#f59e0b',
     shape: 'wired_trigger',
     wiredKind: 'trigger_keyword',
   },
@@ -551,9 +749,9 @@ export const BETA_FURNI_CATALOG: BetaFurniDef[] = [
     isBcFree: true,
     walkable: true,
     stackHeight: 0.45,
-    primaryColor: '#ea580c',
-    secondaryColor: '#9a3412',
-    accentColor: '#fed7aa',
+    primaryColor: '#475569',
+    secondaryColor: '#1e293b',
+    accentColor: '#f97316',
     shape: 'wired_trigger',
     wiredKind: 'trigger_walk_on',
   },
@@ -568,9 +766,9 @@ export const BETA_FURNI_CATALOG: BetaFurniDef[] = [
     isBcFree: true,
     walkable: true,
     stackHeight: 0.45,
-    primaryColor: '#eab308',
-    secondaryColor: '#854d0e',
-    accentColor: '#fef08a',
+    primaryColor: '#475569',
+    secondaryColor: '#1e293b',
+    accentColor: '#eab308',
     shape: 'wired_trigger',
     wiredKind: 'trigger_timer_5s',
   },
@@ -585,8 +783,8 @@ export const BETA_FURNI_CATALOG: BetaFurniDef[] = [
     isBcFree: true,
     walkable: true,
     stackHeight: 0.45,
-    primaryColor: '#0284c7',
-    secondaryColor: '#075985',
+    primaryColor: '#334155',
+    secondaryColor: '#0f172a',
     accentColor: '#38bdf8',
     shape: 'wired_effect',
     wiredKind: 'effect_teleport',
@@ -602,9 +800,9 @@ export const BETA_FURNI_CATALOG: BetaFurniDef[] = [
     isBcFree: true,
     walkable: true,
     stackHeight: 0.45,
-    primaryColor: '#2563eb',
-    secondaryColor: '#1e40af',
-    accentColor: '#93c5fd',
+    primaryColor: '#334155',
+    secondaryColor: '#0f172a',
+    accentColor: '#22d3ee',
     shape: 'wired_effect',
     wiredKind: 'effect_toggle_furni',
   },
@@ -619,9 +817,9 @@ export const BETA_FURNI_CATALOG: BetaFurniDef[] = [
     isBcFree: true,
     walkable: true,
     stackHeight: 0.45,
-    primaryColor: '#7c3aed',
-    secondaryColor: '#5b21b6',
-    accentColor: '#c4b5fd',
+    primaryColor: '#334155',
+    secondaryColor: '#0f172a',
+    accentColor: '#a855f7',
     shape: 'wired_effect',
     wiredKind: 'effect_whisper',
   },
@@ -636,9 +834,9 @@ export const BETA_FURNI_CATALOG: BetaFurniDef[] = [
     isBcFree: true,
     walkable: true,
     stackHeight: 0.45,
-    primaryColor: '#16a34a',
-    secondaryColor: '#166534',
-    accentColor: '#86efac',
+    primaryColor: '#334155',
+    secondaryColor: '#0f172a',
+    accentColor: '#4ade80',
     shape: 'wired_effect',
     wiredKind: 'effect_give_points',
   },
@@ -666,28 +864,30 @@ export function createRectTileMask(cols: number, rows: number): boolean[][] {
 export const INITIAL_BETA_ROOMS: BetaRoom[] = [
   {
     id: 'beta_nexus_plaza',
-    name: 'PIXL Beta Nexus Plaza',
+    name: 'PIXL Beta Modern Studio Lounge',
     owner: 'Krawattenmanni',
     description:
-      'Official Modern PIXL Beta atrium featuring Holo-Dragon lamps, Diamond Thrones, interactive Wired automation, and live bots!',
+      'Authentic Modern Habbo studio with light-oak plank floors, deep emerald walls, Lime-Green Club Sofas, widescreen TV console, glowing retro mini-fridge, and WIRED automation!',
     category: 'Official Beta',
     cols: 10,
     rows: 10,
-    floorColor: '#132337',
-    wallColor: '#1c324c',
+    floorColor: '#d6c7b2',
+    wallColor: '#0c6b37',
+    floorTheme: 'light_oak',
+    wallTheme: 'emerald_green',
     tileMask: createRectTileMask(10, 10),
-    moodlight: { preset: 'cyber_cyan', brightness: 88 },
-    rating: 142,
+    moodlight: { preset: 'off', brightness: 100 },
+    rating: 184,
     placedFurni: [
       {
-        uid: 'bf-1',
-        furniId: 'beta_cyber_dj_deck',
+        uid: 'bf-tv',
+        furniId: 'beta_tv_console',
         x: 2,
         y: 1,
         z: 0,
         dir: 0,
         state: 1,
-        isBcItem: false,
+        isBcItem: true,
         owner: 'Krawattenmanni',
       },
       {
@@ -703,13 +903,13 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
       },
       {
         uid: 'bf-3',
-        furniId: 'beta_diamond_throne',
-        x: 5,
+        furniId: 'beta_lime_fridge',
+        x: 6,
         y: 1,
         z: 0,
         dir: 0,
-        state: 0,
-        isBcItem: false,
+        state: 1,
+        isBcItem: true,
         owner: 'Krawattenmanni',
       },
       {
@@ -725,18 +925,18 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
       },
       {
         uid: 'bf-5',
-        furniId: 'beta_holo_dragon',
-        x: 6,
+        furniId: 'beta_palm',
+        x: 0,
         y: 1,
         z: 0,
         dir: 0,
         state: 1,
-        isBcItem: false,
+        isBcItem: true,
         owner: 'Krawattenmanni',
       },
       {
         uid: 'bf-6',
-        furniId: 'beta_infinity_sofa',
+        furniId: 'beta_green_sofa',
         x: 2,
         y: 4,
         z: 0,
@@ -747,7 +947,7 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
       },
       {
         uid: 'bf-7',
-        furniId: 'beta_infinity_sofa',
+        furniId: 'beta_green_sofa',
         x: 3,
         y: 4,
         z: 0,
@@ -758,7 +958,7 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
       },
       {
         uid: 'bf-8',
-        furniId: 'beta_jacuzzi_spa',
+        furniId: 'beta_planter',
         x: 7,
         y: 3,
         z: 0,
@@ -769,9 +969,9 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
       },
       {
         uid: 'bf-9',
-        furniId: 'beta_neon_palm',
-        x: 8,
-        y: 1,
+        furniId: 'beta_globe_lamp',
+        x: 5,
+        y: 0,
         z: 0,
         dir: 0,
         state: 1,
@@ -789,12 +989,12 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
         isBcItem: true,
         owner: 'Krawattenmanni',
       },
-      // Pre-wired Keyword & Walk-on Automation inside Nexus Plaza
+      // Pre-wired Keyword & Walk-on Automation inside Studio Lounge
       {
         uid: 'wired-trg-1',
         furniId: 'wired_trg_keyword',
-        x: 1,
-        y: 8,
+        x: 8,
+        y: 1,
         z: 0,
         dir: 0,
         state: 1,
@@ -808,8 +1008,8 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
       {
         uid: 'wired-trg-2',
         furniId: 'wired_trg_walk_on',
-        x: 2,
-        y: 8,
+        x: 8,
+        y: 2,
         z: 0,
         dir: 0,
         state: 1,
@@ -823,8 +1023,8 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
       {
         uid: 'wired-eff-1',
         furniId: 'wired_eff_teleport',
-        x: 1,
-        y: 9,
+        x: 9,
+        y: 1,
         z: 0,
         dir: 0,
         state: 1,
@@ -837,8 +1037,8 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
       {
         uid: 'wired-eff-2',
         furniId: 'wired_eff_whisper',
-        x: 2,
-        y: 9,
+        x: 9,
+        y: 2,
         z: 0,
         dir: 0,
         state: 1,
@@ -851,8 +1051,8 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
       {
         uid: 'wired-eff-3',
         furniId: 'wired_eff_toggle_furni',
-        x: 3,
-        y: 9,
+        x: 9,
+        y: 3,
         z: 0,
         dir: 0,
         state: 1,
@@ -865,8 +1065,8 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
       {
         uid: 'wired-eff-4',
         furniId: 'wired_eff_give_points',
-        x: 4,
-        y: 9,
+        x: 9,
+        y: 4,
         z: 0,
         dir: 0,
         state: 1,
@@ -911,8 +1111,8 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
         dir: 0,
         look: {
           ...DEFAULT_LOOK,
-          shirtColor: '#00a8e8',
-          hairColor: '#38bdf8',
+          shirtColor: '#22c55e',
+          hairColor: '#78350f',
           accessory: 'headphones',
         },
         triggerKeyword: 'hello',
@@ -921,19 +1121,131 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
     ],
   },
   {
-    id: 'beta_bc_skyline',
-    name: 'Builders Club Skyline Penthouse',
+    id: 'beta_outdoor_park',
+    name: 'Emerald Botanical Gazebo Park',
     owner: 'Krawattenmanni',
     description:
-      '1000-Block Builders Club architectural showcase with split-level marble stairs, glass partitions, and sunset moodlight.',
+      'Lush emerald grass lawn with a red-roofed white garden gazebo, oak picnic tables, cast-iron park streetlamps, and checkered picnic blankets.',
+    category: 'Official Beta',
+    cols: 10,
+    rows: 10,
+    floorColor: '#4d8c2a',
+    wallColor: '#f58220',
+    floorTheme: 'emerald_grass',
+    wallTheme: 'terracotta_orange',
+    tileMask: createRectTileMask(10, 10),
+    moodlight: { preset: 'off', brightness: 100 },
+    rating: 156,
+    placedFurni: [
+      {
+        uid: 'pk-1',
+        furniId: 'beta_gazebo',
+        x: 2,
+        y: 2,
+        z: 0,
+        dir: 0,
+        state: 1,
+        isBcItem: true,
+        owner: 'Krawattenmanni',
+      },
+      {
+        uid: 'pk-2',
+        furniId: 'beta_picnic_table',
+        x: 5,
+        y: 3,
+        z: 0,
+        dir: 0,
+        state: 0,
+        isBcItem: true,
+        owner: 'Krawattenmanni',
+      },
+      {
+        uid: 'pk-3',
+        furniId: 'beta_picnic_blanket',
+        x: 3,
+        y: 6,
+        z: 0,
+        dir: 0,
+        state: 0,
+        isBcItem: true,
+        owner: 'Krawattenmanni',
+      },
+      {
+        uid: 'pk-4',
+        furniId: 'beta_streetlamp',
+        x: 1,
+        y: 1,
+        z: 0,
+        dir: 0,
+        state: 1,
+        isBcItem: true,
+        owner: 'Krawattenmanni',
+      },
+      {
+        uid: 'pk-5',
+        furniId: 'beta_streetlamp',
+        x: 7,
+        y: 1,
+        z: 0,
+        dir: 0,
+        state: 1,
+        isBcItem: true,
+        owner: 'Krawattenmanni',
+      },
+      {
+        uid: 'pk-6',
+        furniId: 'beta_planter',
+        x: 8,
+        y: 4,
+        z: 0,
+        dir: 0,
+        state: 1,
+        isBcItem: true,
+        owner: 'Krawattenmanni',
+      },
+      {
+        uid: 'pk-7',
+        furniId: 'beta_palm',
+        x: 8,
+        y: 2,
+        z: 0,
+        dir: 0,
+        state: 1,
+        isBcItem: true,
+        owner: 'Krawattenmanni',
+      },
+    ],
+    pets: [
+      {
+        id: 'bpet-pk1',
+        name: 'PixelCorgi',
+        species: 'golden_corgi',
+        x: 4,
+        y: 6,
+        dir: 0,
+        pose: 'stand',
+        mood: 'Guard of the picnic basket!',
+        energy: 100,
+      },
+    ],
+    bots: [],
+  },
+  {
+    id: 'beta_bc_skyline',
+    name: 'Builders Club Terrace Penthouse',
+    owner: 'Krawattenmanni',
+    description:
+      '1000-Block Builders Club architectural showcase with split-level marble stairs, terracotta walls, lime sofas, and jacuzzi spa.',
     category: 'BC Showcase',
     cols: 10,
     rows: 10,
-    floorColor: '#1e293b',
-    wallColor: '#0f172a',
+    floorColor: '#d6c7b2',
+    wallColor: '#f58220',
+    floorTheme: 'light_oak',
+    wallTheme: 'terracotta_orange',
     tileMask: createRectTileMask(10, 10),
-    moodlight: { preset: 'sunset_amber', brightness: 85 },
-    rating: 98,
+    moodlight: { preset: 'off', brightness: 100 },
+    rating: 128,
     placedFurni: [
       {
         uid: 'bc-1',
@@ -948,7 +1260,7 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
       },
       {
         uid: 'bc-2',
-        furniId: 'bc_cyber_block',
+        furniId: 'bc_marble_stairs',
         x: 3,
         y: 2,
         z: 0,
@@ -959,8 +1271,8 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
       },
       {
         uid: 'bc-3',
-        furniId: 'bc_marble_stairs',
-        x: 4,
+        furniId: 'beta_green_sofa',
+        x: 5,
         y: 2,
         z: 0,
         dir: 0,
@@ -970,12 +1282,12 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
       },
       {
         uid: 'bc-4',
-        furniId: 'bc_glass_divider',
-        x: 5,
-        y: 2,
+        furniId: 'beta_lime_fridge',
+        x: 7,
+        y: 1,
         z: 0,
         dir: 0,
-        state: 0,
+        state: 1,
         isBcItem: true,
         owner: 'Krawattenmanni',
       },
@@ -992,17 +1304,6 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
       },
       {
         uid: 'bc-6',
-        furniId: 'bc_holo_column',
-        x: 8,
-        y: 1,
-        z: 0,
-        dir: 0,
-        state: 1,
-        isBcItem: true,
-        owner: 'Krawattenmanni',
-      },
-      {
-        uid: 'bc-7',
         furniId: 'beta_jacuzzi_spa',
         x: 6,
         y: 5,
@@ -1013,8 +1314,8 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
         owner: 'Krawattenmanni',
       },
       {
-        uid: 'bc-8',
-        furniId: 'beta_arcade_cabinet',
+        uid: 'bc-7',
+        furniId: 'beta_tv_console',
         x: 2,
         y: 6,
         z: 0,
@@ -1048,10 +1349,12 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
     category: 'Wired Games',
     cols: 10,
     rows: 10,
-    floorColor: '#0f172a',
-    wallColor: '#1e1b4b',
+    floorColor: '#d6c7b2',
+    wallColor: '#0c6b37',
+    floorTheme: 'light_oak',
+    wallTheme: 'emerald_green',
     tileMask: createRectTileMask(10, 10),
-    moodlight: { preset: 'midnight_club', brightness: 82 },
+    moodlight: { preset: 'off', brightness: 100 },
     rating: 116,
     placedFurni: [
       {
@@ -1213,10 +1516,24 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
 
 export const INITIAL_BETA_QUESTS: BetaQuest[] = [
   {
+    id: 'bq-architect',
+    code: 'ACH_BETA_ARCHITECT',
+    title: 'Place a furniture',
+    description: 'Place architectural blocks or furniture using Builders Club (BC) or Inventory.',
+    category: 'Architect',
+    progress: 2,
+    target: 3,
+    rewardCredits: 200,
+    rewardDuckets: 200,
+    rewardDiamonds: 10,
+    winWinPoints: 250,
+    claimed: false,
+  },
+  {
     id: 'bq-explorer',
     code: 'ACH_BETA_EXPLORER',
     title: 'Room Explorer',
-    description: 'Visit different modern PIXL Beta rooms via the Left Rail Navigator.',
+    description: 'Visit different modern PIXL Beta rooms via the Room Navigator.',
     category: 'Explorer',
     progress: 1,
     target: 2,
@@ -1230,7 +1547,7 @@ export const INITIAL_BETA_QUESTS: BetaQuest[] = [
     id: 'bq-social',
     code: 'ACH_BETA_SOCIAL',
     title: 'Social Butterfly',
-    description: 'Send messages or use custom Speech Bubble styles & Emotes in a Beta room.',
+    description: 'Send messages, hold up a Sign (0–10), or use Avatar Actions in a Beta room.',
     category: 'Social',
     progress: 1,
     target: 2,
@@ -1238,20 +1555,6 @@ export const INITIAL_BETA_QUESTS: BetaQuest[] = [
     rewardDuckets: 150,
     rewardDiamonds: 5,
     winWinPoints: 100,
-    claimed: false,
-  },
-  {
-    id: 'bq-architect',
-    code: 'ACH_BETA_ARCHITECT',
-    title: 'Master Architect (BC)',
-    description: 'Place architectural blocks or furniture using Builders Club (BC) Free Building Mode.',
-    category: 'Architect',
-    progress: 1,
-    target: 2,
-    rewardCredits: 200,
-    rewardDuckets: 200,
-    rewardDiamonds: 10,
-    winWinPoints: 250,
     claimed: false,
   },
   {
@@ -1288,9 +1591,9 @@ export const INITIAL_BETA_PHOTOS: BetaCommunityPhoto[] = [
   {
     id: 'bphoto-1',
     roomId: 'beta_nexus_plaza',
-    roomName: 'PIXL Beta Nexus Plaza',
+    roomName: 'PIXL Beta Modern Studio Lounge',
     photographer: 'Krawattenmanni',
-    caption: 'Testing the new Holo-Dragon Lamps and Diamond Thrones in PIXL Beta!',
+    caption: 'Testing the new Lime-Green Club Sofas, TV Console, and Retro Fridge in PIXL Beta!',
     filter: 'cyberpunk',
     timestamp: '10 mins ago',
     likes: 24,
@@ -1300,10 +1603,10 @@ export const INITIAL_BETA_PHOTOS: BetaCommunityPhoto[] = [
   },
   {
     id: 'bphoto-2',
-    roomId: 'beta_bc_skyline',
-    roomName: 'Builders Club Skyline Penthouse',
+    roomId: 'beta_outdoor_park',
+    roomName: 'Emerald Botanical Gazebo Park',
     photographer: 'HotelManager_Kai',
-    caption: 'Built a split-level rooftop jacuzzi terrace with 0 Credits using Builders Club!',
+    caption: 'Picnic under the red-roofed garden gazebo with PixelCorgi!',
     filter: 'vibrant',
     timestamp: '28 mins ago',
     likes: 19,
@@ -1347,20 +1650,20 @@ export const INITIAL_BETA_MARKETPLACE: BetaMarketListing[] = [
   },
   {
     id: 'bmkt-3',
-    furniId: 'beta_cyber_dj_deck',
+    furniId: 'beta_tv_console',
     seller: 'DJ_Frank',
-    priceCredits: 55,
-    avgPriceCredits: 64,
-    priceHistory: [70, 68, 62, 65, 60, 55],
+    priceCredits: 42,
+    avgPriceCredits: 48,
+    priceHistory: [55, 50, 48, 52, 45, 42],
     listedAt: '1h ago',
   },
   {
     id: 'bmkt-4',
-    furniId: 'beta_jacuzzi_spa',
+    furniId: 'beta_gazebo',
     seller: 'EV-Bumble',
-    priceCredits: 72,
-    avgPriceCredits: 79,
-    priceHistory: [85, 80, 78, 82, 75, 72],
+    priceCredits: 85,
+    avgPriceCredits: 92,
+    priceHistory: [98, 95, 90, 92, 88, 85],
     listedAt: '2h ago',
   },
 ];
@@ -1368,16 +1671,16 @@ export const INITIAL_BETA_MARKETPLACE: BetaMarketListing[] = [
 export const INITIAL_BETA_NEWS: BetaNewsItem[] = [
   {
     id: 'bnews-1',
-    title: 'Welcome to PIXL Beta: Modern Unity/HTML5 Client & Builders Club 1000!',
+    title: 'Welcome to PIXL Beta (#/beta): Standalone Modern Habbo Client & Studio Architecture!',
     tag: 'STAFF BETAPREVIEW',
     date: 'Nov 2026',
     author: 'KrawattenManni',
     summary:
-      'Staff members (Rank 3+) now have exclusive access to the modern PIXL Beta Web Portal and full-viewport HTML5 Client with WIRED automation and Builders Club.',
+      'Staff members (Rank 3+) now have exclusive access to the standalone #/beta portal and modern circular-dock client with sculpted isometric rooms, detailed pets, and WIRED automation.',
     body: [
-      'Welcome to PIXL Beta! This next-generation sandbox runs alongside our classic 2008 Shockwave Hotel with 100% isolation so you can test modern architecture, WIRED circuits, and high-DPI rooms without affecting classic gameplay.',
-      'Toggle Builders Club (BC) Free Building Mode inside the client to place up to 1,000 architectural blocks, marble stairs, glass dividers, and neon strips free of charge.',
-      'Double-click any WIRED Trigger or Effect box in your room to link chat keywords, walk-on pads, and 5-second timers to instant teleporters, furni state toggles, whispers, and Ducket rewards!',
+      'Welcome to the standalone PIXL Beta portal (#/beta)! This modern Habbo website and HTML5 client runs in complete isolation from the classic 2008 Shockwave Hotel.',
+      'Explore light-oak plank studios and emerald-grass parks with thick architectural walls, framed sky windows, Lime-Green Club Sofas, widescreen TV consoles, glowing retro mini-fridges, and garden gazebos.',
+      'Use the bottom-left circular dock to open the Avatar Actions menu (including numbered Signs 0–10), switch between 6 Saved Outfit slots, or double-click any metallic WIRED box to configure automated room circuits!',
     ],
     accentFrom: '#00a8e8',
     accentTo: '#1d4ed8',
@@ -1389,9 +1692,9 @@ export const INITIAL_BETA_NEWS: BetaNewsItem[] = [
     date: 'Nov 2026',
     author: 'HotelManager_Kai',
     summary:
-      'Build automated games, secret doors, and cyberpunk atmosphere with the new Floorplan & Moodlight Room Dimmer editor.',
+      'Build automated games, secret doors, and custom floorplans with the Floorplan & Moodlight Room Dimmer editor.',
     body: [
-      'Open Room Settings in the top-right client bar to switch between Sunset Amber, Cyber Cyan, Midnight Club, and Cozy Warm moodlight presets with a live brightness slider.',
+      'Open Room & Dimmer in the top-center floating wallet pill to switch between light-oak wood planks, lush emerald grass, deep emerald walls, and warm terracotta walls.',
       'You can also reshape your room floorplan tile-by-tile and save up to 6 custom wardrobe outfits for instant 1-click switching during events!',
     ],
     accentFrom: '#7c3aed',
@@ -1406,7 +1709,7 @@ export const INITIAL_BETA_NEWS: BetaNewsItem[] = [
     summary:
       'Snap filtered room photos directly to the Community Feed and trade Diamond Rares on the Player Marketplace with live price history.',
     body: [
-      'Open the Beta Camera from the Left Icon Rail, choose from 5 post-processing filters (Normal, Vibrant, Cyberpunk, Vintage, B&W), and publish your shot straight to the Beta Web Portal.',
+      'Open the Beta Camera from the top-left client controls, choose from 5 post-processing filters (Normal, Vibrant, Cyberpunk, Vintage, B&W), and publish your shot straight to the Beta Web Portal.',
       'Visit the Marketplace tab to inspect historical average prices or list items from your Beta Inventory for Credits.',
     ],
     accentFrom: '#10b981',
@@ -1546,7 +1849,6 @@ export function evaluateRoomWiredEvent(
     };
   }
 
-  // Collect all linked effects (or all effects in room if linkedEffectUids is empty)
   const allEffects = placedFurni.filter(
     (f) => findBetaFurniDef(f.furniId).shape === 'wired_effect'
   );
