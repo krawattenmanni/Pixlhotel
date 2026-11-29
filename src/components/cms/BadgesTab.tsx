@@ -232,12 +232,10 @@ export const BadgesTab: React.FC<BadgesTabProps> = ({
                       : 'bg-slate-100/90 border-slate-300/80 hover:border-slate-400'
                   }`}
                 >
-                  {/* 40x40 Shaped Pixel Badge Canvas */}
+                  {/* 40x40 Shaped Pixel Badge Canvas on Transparent Background */}
                   <div
-                    className={`w-12 h-12 rounded border flex items-center justify-center shrink-0 relative ${
-                      isUnlocked
-                        ? 'bg-[#eef2f6] border-slate-300 shadow-inner'
-                        : 'bg-slate-200/80 border-slate-300 opacity-60 grayscale'
+                    className={`w-12 h-12 rounded flex items-center justify-center shrink-0 relative bg-transparent ${
+                      isUnlocked ? '' : 'opacity-65 grayscale'
                     }`}
                   >
                     <PixelBadgeSprite

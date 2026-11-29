@@ -326,7 +326,7 @@ export function CatalogueModal({
           </div>
 
           {/* Main Notebook Page Content Body */}
-          <div className="flex-1 overflow-y-auto p-2.5 space-y-2.5">
+          <div className="flex-1 min-h-0 flex flex-col overflow-y-auto p-2 space-y-2">
             {selectedTab === 'frontpage' && !searchQuery.trim() ? (
               /* === 2008 CATALOGUE FRONTPAGE TAB === */
               <div className="space-y-3" data-testid="catalogue-frontpage">
@@ -473,8 +473,8 @@ export function CatalogueModal({
               </div>
             ) : selectedTab === 'pets' && !searchQuery.trim() ? (
               /* === ADOPT A PET NOTEBOOK PAGE === */
-              <div className="space-y-2.5">
-                <div className="border border-black bg-gradient-to-r from-[#5bb52c] to-[#3d8b18] px-2.5 py-1.5 text-white">
+              <div className="flex-1 min-h-0 flex flex-col space-y-2">
+                <div className="shrink-0 border border-black bg-gradient-to-r from-[#5bb52c] to-[#3d8b18] px-2.5 py-1.5 text-white">
                   <h2 className="font-pixel text-xs">Adopt a PIXL Pet</h2>
                   <p className="text-[10px] text-white/95">
                     Golden Terriers, Tabby Kittens &amp; Baby Dragons roam your room!
@@ -483,7 +483,7 @@ export function CatalogueModal({
 
                 {/* Selected Pet Stage */}
                 <div
-                  className={`flex items-center gap-2.5 border border-black p-2 ${
+                  className={`shrink-0 flex items-center gap-2.5 border border-black p-2 ${
                     darkClient ? 'bg-[#0f172a]' : 'bg-[#f8fafc]'
                   }`}
                 >
@@ -512,7 +512,7 @@ export function CatalogueModal({
                 </div>
 
                 {/* 3-Column Pet Grid */}
-                <div className="grid grid-cols-3 gap-1.5 border border-black bg-[#d4d4d4] p-1.5">
+                <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-3 gap-1.5 content-start border border-black bg-[#d4d4d4] p-1.5">
                   {PET_CATALOGUE.map((pet) => {
                     const active = selectedSpecies === pet.species;
                     return (
@@ -533,7 +533,7 @@ export function CatalogueModal({
                         }}
                         className={`flex flex-col items-center justify-between border p-1.5 text-center cursor-pointer ${
                           active
-                            ? 'border-2 border-[#2563eb] bg-white'
+                            ? 'border-2 border-[#2b6cb0] bg-[#e8f3ff]'
                             : 'border-black bg-[#f3f4f6] hover:bg-white'
                         }`}
                       >
@@ -551,10 +551,10 @@ export function CatalogueModal({
               </div>
             ) : (
               /* === FURNITURE / RARE / SEARCH NOTEBOOK PAGE === */
-              <div className="space-y-2">
+              <div className="flex-1 min-h-0 flex flex-col space-y-1.5">
                 {/* Category Header */}
                 <div
-                  className={`border border-black bg-gradient-to-r ${meta.headerBg} px-2.5 py-1.5 text-white`}
+                  className={`shrink-0 border border-black bg-gradient-to-r ${meta.headerBg} px-2.5 py-1 text-white`}
                 >
                   <div className="flex items-center justify-between gap-1">
                     <h2 className="font-pixel text-xs leading-tight">
@@ -566,7 +566,7 @@ export function CatalogueModal({
                       {pageItems.length} items
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[10px] text-white/95 leading-tight">
+                  <p className="mt-0.5 text-[10px] text-white/95 leading-tight truncate">
                     {meta.banner}
                   </p>
                 </div>
@@ -574,16 +574,16 @@ export function CatalogueModal({
                 {/* Selected Item Stage (2x Sprite, Name, Description, LTD pill, 1x/2x/5x, Price) */}
                 {selectedEntry && (
                   <div
-                    className={`border border-black p-2 ${
+                    className={`shrink-0 border border-black p-1.5 ${
                       darkClient ? 'bg-[#0f172a]' : 'bg-[#f8fafc]'
                     }`}
                   >
-                    <div className="flex items-start gap-2.5">
-                      <div className="relative flex h-16 w-16 shrink-0 items-center justify-center border border-black bg-[#1d4e78]">
+                    <div className="flex items-start gap-2">
+                      <div className="relative flex h-14 w-14 shrink-0 items-center justify-center border border-black bg-[#1d4e78]">
                         <FurniPreviewImg
                           itemType={selectedEntry.furniId}
                           alt={selectedEntry.catalogName}
-                          size={56}
+                          size={50}
                         />
                         {(selectedEntry.isLtd || selectedEntry.isRare) && (
                           <span
@@ -596,7 +596,7 @@ export function CatalogueModal({
                         )}
                       </div>
 
-                      <div className="min-w-0 flex-1 space-y-1">
+                      <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="flex flex-wrap items-center justify-between gap-1">
                           <h3 className="truncate text-xs font-bold">
                             {selectedEntry.catalogName}
@@ -608,7 +608,7 @@ export function CatalogueModal({
                           </span>
                         </div>
 
-                        <p className="text-[10px] opacity-85 leading-tight">
+                        <p className="text-[10px] opacity-85 leading-tight line-clamp-2">
                           {selectedEntry.description}
                         </p>
 
@@ -652,45 +652,50 @@ export function CatalogueModal({
                   </div>
                 )}
 
-                {/* 3-Column Pixel Item Grid (grid-cols-3 gap-1.5) */}
-                <div className="grid max-h-48 grid-cols-3 gap-1.5 overflow-y-auto border border-black bg-[#d4d4d4] p-1.5">
+                {/* High-Density 2008 Pixel Item Grid (grid-cols-3 sm:grid-cols-4 gap-1 p-1, 12-15 items visible) */}
+                <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-3 sm:grid-cols-4 gap-1 content-start border border-black bg-[#d4d4d4] p-1">
                   {pageItems.map((item) => {
                     const active = selectedEntry?.furniId === item.furniId;
+                    const badgeLabel = item.isLtd
+                      ? 'LTD'
+                      : item.isRare
+                        ? 'RARE'
+                        : item.hcOnly
+                          ? 'PC'
+                          : null;
                     return (
                       <button
                         key={`${item.pageId}-${item.furniId}-${item.dbId ?? ''}`}
                         type="button"
                         data-testid={`cat-item-${item.furniId}`}
+                        title={item.catalogName}
+                        aria-label={item.catalogName}
                         onClick={() => {
                           setSelectedFurniId(item.furniId);
                           setQuantity(1);
                           setFeedback(null);
                         }}
-                        className={`relative flex flex-col items-center justify-between border p-1 text-center cursor-pointer ${
+                        className={`relative flex h-[56px] items-center justify-center p-0.5 text-center cursor-pointer ${
                           active
-                            ? 'border-2 border-[#2563eb] bg-white shadow-[inset_0_0_0_1px_#2563eb]'
-                            : 'border-[#7a7a7a] bg-[#f3f4f6] hover:bg-white'
+                            ? 'border-2 border-[#fc6204] bg-[#e8f3ff] shadow-[inset_0_0_0_1px_#2b6cb0]'
+                            : 'border border-[#7a7a7a] bg-[#f3f4f6] hover:bg-white'
                         }`}
                       >
-                        {(item.isLtd || item.isRare) && (
+                        {badgeLabel && (
                           <span
-                            className={`absolute top-0.5 left-0.5 border border-black px-1 py-0.2 font-pixel text-[6px] leading-none text-white ${
-                              item.isLtd ? 'bg-[#7c3aed]' : 'bg-[#b91c1c]'
+                            className={`absolute top-0.5 left-0.5 z-10 border border-black px-0.5 font-pixel text-[6px] leading-tight ${
+                              badgeLabel === 'LTD'
+                                ? 'bg-[#7c3aed] text-white'
+                                : badgeLabel === 'RARE'
+                                  ? 'bg-[#b91c1c] text-white'
+                                  : 'bg-[#eab308] text-black'
                             }`}
                           >
-                            {item.isLtd ? 'LTD' : 'RARE'}
+                            {badgeLabel}
                           </span>
                         )}
-                        {item.hcOnly && (
-                          <span className="absolute top-0.5 right-0.5 border border-black bg-[#eab308] px-1 py-0.2 font-pixel text-[6px] leading-none text-black">
-                            PC
-                          </span>
-                        )}
-                        <FurniPreviewImg itemType={item.furniId} alt={item.catalogName} size={40} />
-                        <span className="mt-0.5 w-full truncate text-[9px] font-bold text-black">
-                          {item.catalogName}
-                        </span>
-                        <span className="font-mono-num text-[9px] font-bold text-[#b45309]">
+                        <FurniPreviewImg itemType={item.furniId} alt={item.catalogName} size={44} />
+                        <span className="absolute bottom-0.5 right-0.5 z-10 border border-black/40 bg-white/90 px-0.5 font-mono-num text-[8px] font-bold leading-none text-[#b45309]">
                           {item.costCredits > 0 ? `${item.costCredits}c` : ''}
                           {item.costCredits > 0 && item.costDuckets > 0 ? '+' : ''}
                           {item.costDuckets > 0 ? `${item.costDuckets}d` : ''}

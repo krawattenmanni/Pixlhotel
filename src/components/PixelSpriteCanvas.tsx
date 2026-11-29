@@ -22,6 +22,8 @@ interface AvatarCanvasProps {
   pose?: AvatarPose;
   frame?: number;
   scale?: number;
+  width?: number;
+  height?: number;
   swimming?: boolean;
   swimwearColor?: string;
   className?: string;
@@ -33,13 +35,17 @@ export function PixelAvatarCanvas({
   pose = 'stand',
   frame = 0,
   scale = 2,
+  width,
+  height,
   swimming = false,
   swimwearColor = '#0ea5e9',
   className = '',
 }: AvatarCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const w = 52 * scale;
-  const h = 76 * scale;
+  const drawW = Math.round(52 * scale);
+  const drawH = Math.round(76 * scale);
+  const w = width ?? drawW;
+  const h = height ?? drawH;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -49,8 +55,10 @@ export function PixelAvatarCanvas({
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, w, h);
     const sprite = getAvatarSprite(look, dir, pose, frame, swimming, swimwearColor);
-    ctx.drawImage(sprite, 0, 0, w, h);
-  }, [look, dir, pose, frame, scale, swimming, swimwearColor, w, h]);
+    const offsetX = Math.round((w - drawW) / 2);
+    const offsetY = Math.max(0, h - drawH);
+    ctx.drawImage(sprite, offsetX, offsetY, drawW, drawH);
+  }, [look, dir, pose, frame, scale, swimming, swimwearColor, w, h, drawW, drawH]);
 
   return (
     <canvas
@@ -199,101 +207,9 @@ export function PixelPetCanvas({
   );
 }
 
-export function PixelBadge({
-  code,
-  label,
-}: {
-  code: 'PC' | 'HC' | 'ADM' | 'MOD' | 'EVT' | 'VIP' | 'USR' | string;
-  label?: string;
-}) {
-  const colors =
-    code === 'ADM'
-      ? { bg: '#9e1b1b', border: '#000000', text: '#fef08a' }
-      : code === 'MOD'
-      ? { bg: '#1d4ed8', border: '#000000', text: '#ffffff' }
-      : code === 'EVT'
-      ? { bg: '#7c3aed', border: '#000000', text: '#fde047' }
-      : code === 'VIP'
-      ? { bg: '#0d9488', border: '#000000', text: '#ffffff' }
-      : code === 'USR'
-      ? { bg: '#64748b', border: '#000000', text: '#ffffff' }
-      : { bg: '#eab308', border: '#000000', text: '#1c1917' };
+export {
+  drawCustomShapedBadge40,
+  PixelBadge,
+  PixelBadgeSprite,
+} from './PixelBadgeSprite';
 
-  return (
-    <span
-      title={label ?? code}
-      className="inline-flex items-center justify-center px-1.5 py-0.5 font-pixel text-[9px] leading-none rounded-[2px] border select-none whitespace-nowrap"
-      style={{
-        backgroundColor: colors.bg,
-        borderColor: colors.border,
-        color: colors.text,
-      }}
-    >
-      {code}
-    </span>
-  );
-}
-
-export function PixelBadgeSprite({
-  badgeId,
-  unlocked = true,
-  size = 40,
-  customBadges = [],
-  className = '',
-}: {
-  badgeId: string;
-  unlocked?: boolean;
-  size?: number;
-  customBadges?: CustomBadgeDef[];
-  className?: string;
-}) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, size, size);
-
-    const upper = badgeId.trim().toUpperCase();
-    const matchedCustom = customBadges.find(
-      (b) => b.id === badgeId || b.code.toUpperCase() === upper
-    );
-    const resolvedId = matchedCustom
-      ? matchedCustom.id
-      : upper === 'STAFF'
-      ? 'badge_admin'
-      : badgeId;
-
-    const sprite = getBadgeSprite(resolvedId, unlocked, customBadges);
-    ctx.drawImage(sprite, 0, 0, size, size);
-
-    // If rendering the official 'STAFF' badge (and no custom pixel grid overrode it), draw crisp STAFF ribbon
-    if (!matchedCustom && upper === 'STAFF') {
-      const ribbonH = Math.max(8, Math.round(size * 0.24));
-      const ribbonY = size - ribbonH - 1;
-      ctx.fillStyle = unlocked ? '#7f1d1d' : '#334155';
-      ctx.fillRect(2, ribbonY, size - 4, ribbonH);
-      ctx.strokeStyle = '#000000';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(2.5, ribbonY + 0.5, size - 5, ribbonH - 1);
-      ctx.fillStyle = unlocked ? '#fde047' : '#cbd5e1';
-      ctx.font = `bold ${Math.max(7, Math.round(size * 0.2))}px monospace`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('STAFF', size / 2, ribbonY + ribbonH / 2 + 0.5);
-    }
-  }, [badgeId, unlocked, size, customBadges]);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      width={size}
-      height={size}
-      className={`pixelated ${className}`}
-      style={{ width: size, height: size }}
-    />
-  );
-}

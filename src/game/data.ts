@@ -54,6 +54,95 @@ export const DEFAULT_LOOK: LookConfig = {
   accessory: 'headphones',
 };
 
+export const AVATAR_LOOK_PRESETS: { id: string; name: string; look: LookConfig }[] = [
+  {
+    id: 'preset_classic_blue',
+    name: '2008 Lido Striker',
+    look: DEFAULT_LOOK,
+  },
+  {
+    id: 'preset_crimson_vip',
+    name: 'Crimson Club VIP',
+    look: {
+      skinColor: '#ffdfc4',
+      hairStyle: 'bob',
+      hairColor: '#f2c94c',
+      expression: 'happy',
+      shirtStyle: 'leather_jacket',
+      shirtColor: '#c83232',
+      pantsColor: '#232024',
+      shoesColor: '#f3efe0',
+      accessory: 'sunglasses',
+    },
+  },
+  {
+    id: 'preset_emerald_skater',
+    name: 'Rooftop Skater',
+    look: {
+      skinColor: '#e0ac69',
+      hairStyle: 'spiky',
+      hairColor: '#232024',
+      expression: 'cool',
+      shirtStyle: 'stripes',
+      shirtColor: '#1e9d54',
+      pantsColor: '#343a40',
+      shoesColor: '#e6a817',
+      accessory: 'cap',
+    },
+  },
+  {
+    id: 'preset_royal_gold',
+    name: 'Throne Collector',
+    look: {
+      skinColor: '#f5cba7',
+      hairStyle: 'curls',
+      hairColor: '#d9622b',
+      expression: 'wink',
+      shirtStyle: 'suit',
+      shirtColor: '#343a40',
+      pantsColor: '#232024',
+      shoesColor: '#232024',
+      accessory: 'crown',
+    },
+  },
+  {
+    id: 'preset_bubblegum_pop',
+    name: 'Neon Banzai Star',
+    look: {
+      skinColor: '#ffdfc4',
+      hairStyle: 'ponytail',
+      hairColor: '#eb6fa8',
+      expression: 'happy',
+      shirtStyle: 'hoodie',
+      shirtColor: '#7c3aed',
+      pantsColor: '#343a40',
+      shoesColor: '#f3efe0',
+      accessory: 'headphones',
+    },
+  },
+  {
+    id: 'preset_oriental_zen',
+    name: 'Tea Room Master',
+    look: {
+      skinColor: '#c68642',
+      hairStyle: 'quiff',
+      hairColor: '#cbd5e1',
+      expression: 'cool',
+      shirtStyle: 'track_jacket',
+      shirtColor: '#0d9488',
+      pantsColor: '#232024',
+      shoesColor: '#343a40',
+      accessory: 'sunglasses',
+    },
+  },
+];
+
+export const PROMO_VOUCHERS: { code: string; rewardLabel: string }[] = [
+  { code: 'PIXL2026', rewardLabel: '+250 Credits' },
+  { code: 'FREEHC', rewardLabel: '+14d PIXL Club' },
+  { code: 'DRAGON', rewardLabel: 'Fire Dragon Lamp' },
+];
+
 export const CATALOG_PAGES_SEED: CatalogPageRow[] = [
   { id: 1, parent_id: -1, caption: 'PIXL Club', icon_image: 1, visible: true, min_rank: 1, order_num: 1 },
   { id: 2, parent_id: -1, caption: 'Rares & Dragons', icon_image: 2, visible: true, min_rank: 1, order_num: 2 },
@@ -869,7 +958,7 @@ export const FURNI_CATALOGUE: FurniItemDef[] = [
   { id: 'emerald_pillow', name: 'Emerald Silk Pillow', description: 'Lush green velvet floor cushion with gold tassels.', category: 'rares', catalogSection: 'Rares & Dragons', costCredits: 65, costDuckets: 0, walkable: false, sittable: true, seatHeight: 6, isRare: true, width: 1, depth: 1 },
   { id: 'white_lace_pillow', name: 'Snow White Pillow', description: 'Pristine royal silk cushion with golden corner tassels.', category: 'rares', catalogSection: 'Rares & Dragons', costCredits: 70, costDuckets: 0, walkable: false, sittable: true, seatHeight: 6, isRare: true, width: 1, depth: 1 },
   { id: 'dino_egg', name: 'Prehistoric Dino Egg', description: 'Spotted emerald fossil egg that cracks when clicked.', category: 'rares', catalogSection: 'Rares & Dragons', costCredits: 140, costDuckets: 0, walkable: false, sittable: false, isRare: true, animated: true, stackable: true, width: 1, depth: 1 },
-  { id: 'habbo_cola_machine', name: 'Habbo Cola Machine', description: 'Classic red pixel vending machine dispensing fizzy Cola.', category: 'rares', catalogSection: 'Rares & Dragons', costCredits: 90, costDuckets: 0, walkable: false, sittable: false, isRare: true, animated: true, width: 1, depth: 1 },
+  { id: 'habbo_cola_machine', name: 'PIXL Cola Machine', description: 'Classic red pixel vending machine dispensing fizzy PIXL Cola.', category: 'rares', catalogSection: 'Rares & Dragons', costCredits: 90, costDuckets: 0, walkable: false, sittable: false, isRare: true, animated: true, width: 1, depth: 1 },
   { id: 'smoke_machine', name: 'Sci-Fi Smoke Machine', description: 'Industrial fog generator puffing animated pixel clouds.', category: 'rares', catalogSection: 'Rares & Dragons', costCredits: 80, costDuckets: 0, walkable: false, sittable: false, isRare: true, animated: true, width: 1, depth: 1 },
   // Mode & Industrial additions (8)
   { id: 'mode_armchair', name: 'Mode Steel Armchair', description: 'Sheet-metal industrial armchair with crimson pad.', category: 'seating', catalogSection: 'Mode & Industrial', costCredits: 8, costDuckets: 40, walkable: false, sittable: true, seatHeight: 9, width: 1, depth: 1 },
@@ -916,7 +1005,7 @@ export const FURNI_CATALOGUE: FurniItemDef[] = [
   // Trophies & Wall Decor additions (5)
   { id: 'trophy_silver', name: 'Silver Champion Cup', description: 'Polished silver chalice with custom engraving plate.', category: 'decor', catalogSection: 'Trophies & Wall Decor', costCredits: 30, costDuckets: 0, walkable: false, sittable: false, stackable: true, engravable: true, width: 1, depth: 1 },
   { id: 'trophy_bronze', name: 'Bronze Competitor Cup', description: 'Classic bronze trophy with custom engraving plate.', category: 'decor', catalogSection: 'Trophies & Wall Decor', costCredits: 20, costDuckets: 80, walkable: false, sittable: false, stackable: true, engravable: true, width: 1, depth: 1 },
-  { id: 'trophy_duck', name: 'Golden Duck Award', description: 'Iconic solid-gold Habbo duck on mahogany plinth.', category: 'decor', catalogSection: 'Trophies & Wall Decor', costCredits: 40, costDuckets: 0, walkable: false, sittable: false, stackable: true, engravable: true, width: 1, depth: 1 },
+  { id: 'trophy_duck', name: 'Golden Duck Award', description: 'Iconic solid-gold PIXL duck on mahogany plinth.', category: 'decor', catalogSection: 'Trophies & Wall Decor', costCredits: 40, costDuckets: 0, walkable: false, sittable: false, stackable: true, engravable: true, width: 1, depth: 1 },
   { id: 'neon_habbo_sign', name: 'Neon PIXL Hotel Sign', description: 'Glowing pink neon wall sign for club rooms.', category: 'lighting', catalogSection: 'Trophies & Wall Decor', costCredits: 22, costDuckets: 95, walkable: false, sittable: false, animated: true, isWallItem: true, width: 1, depth: 1 },
   { id: 'gold_record_disc', name: 'Framed Gold Vinyl Record', description: 'Certified Platinum Trax record in a display frame.', category: 'decor', catalogSection: 'Trophies & Wall Decor', costCredits: 18, costDuckets: 80, walkable: false, sittable: false, isWallItem: true, width: 1, depth: 1 },
   // Rugs & Floor Mats additions (5)
@@ -925,12 +1014,12 @@ export const FURNI_CATALOGUE: FurniItemDef[] = [
   { id: 'rug_emerald_diamond', name: 'Emerald Diamond Rug', description: 'Plush green casino carpet with diamond border.', category: 'rugs', catalogSection: 'Rugs & Floor Mats', costCredits: 12, costDuckets: 55, walkable: true, sittable: false, width: 1, depth: 1 },
   { id: 'rug_pink_faux_fur', name: 'Pink Faux-Fur Rug', description: 'Fluffy bubblegum pink floor rug for VIP suites.', category: 'rugs', catalogSection: 'Rugs & Floor Mats', costCredits: 12, costDuckets: 55, walkable: true, sittable: false, width: 1, depth: 1 },
   { id: 'rug_neon_cyber', name: 'Cyber Grid Floor Tile', description: 'Glowing indigo & cyan grid mat for arcade rooms.', category: 'rugs', catalogSection: 'Rugs & Floor Mats', costCredits: 15, costDuckets: 70, walkable: true, sittable: false, width: 1, depth: 1 },
-  // Iconic 2008 Habbo Classics additions
+  // Iconic 2008 PIXL Classics additions
   { id: 'hc_armchair', name: 'PIXL Club Armchair', description: 'Plump emerald-green leather PIXL Club armchair with rolled wooden armrests.', category: 'seating', catalogSection: 'PIXL Club', costCredits: 18, costDuckets: 0, hcOnly: true, walkable: false, sittable: true, seatHeight: 10, width: 1, depth: 1, isRare: true },
-  { id: 'holoboy', name: 'Holoboy Projector', description: 'Classic 2008 Habbo rare cyan hologram projector statue on chrome emitter base.', category: 'rares', catalogSection: 'Rares & Dragons', costCredits: 110, costDuckets: 0, walkable: false, sittable: false, isRare: true, animated: true, width: 1, depth: 1 },
-  { id: 'hologirl', name: 'Hologirl Projector', description: 'Classic 2008 Habbo rare pink hologram projector statue on chrome emitter base.', category: 'rares', catalogSection: 'Rares & Dragons', costCredits: 110, costDuckets: 0, walkable: false, sittable: false, isRare: true, animated: true, width: 1, depth: 1 },
+  { id: 'holoboy', name: 'Holoboy Projector', description: 'Classic 2008 PIXL rare cyan hologram projector statue on chrome emitter base.', category: 'rares', catalogSection: 'Rares & Dragons', costCredits: 110, costDuckets: 0, walkable: false, sittable: false, isRare: true, animated: true, width: 1, depth: 1 },
+  { id: 'hologirl', name: 'Hologirl Projector', description: 'Classic 2008 PIXL rare pink hologram projector statue on chrome emitter base.', category: 'rares', catalogSection: 'Rares & Dragons', costCredits: 110, costDuckets: 0, walkable: false, sittable: false, isRare: true, animated: true, width: 1, depth: 1 },
   { id: 'samovar', name: 'Russian Samovar', description: 'Ornate antique brass tea urn that steams warmly when clicked.', category: 'rares', catalogSection: 'Rares & Dragons', costCredits: 75, costDuckets: 0, walkable: false, sittable: false, isRare: true, animated: true, stackable: true, width: 1, depth: 1 },
-  { id: 'yukka_plant', name: 'Yukka Plant', description: 'Classic potted Habbo Yukka tree with lush layered sword-leaf clusters.', category: 'plants', catalogSection: 'Beach, Tiki & Nature', costCredits: 6, costDuckets: 45, walkable: false, sittable: false, width: 1, depth: 1 },
+  { id: 'yukka_plant', name: 'Yukka Plant', description: 'Classic potted PIXL Yukka tree with lush layered sword-leaf clusters.', category: 'plants', catalogSection: 'Beach, Tiki & Nature', costCredits: 6, costDuckets: 45, walkable: false, sittable: false, width: 1, depth: 1 },
   { id: 'pineapple_plant', name: 'Pineapple Plant', description: 'Tropical spiky rosette plant in a terracotta pot.', category: 'plants', catalogSection: 'Beach, Tiki & Nature', costCredits: 6, costDuckets: 45, walkable: false, sittable: false, width: 1, depth: 1 },
   { id: 'lodge_bear_rug', name: 'Polar Bear Rug', description: 'Fluffy white faux polar bear cabin rug. Walkable!', category: 'rugs', catalogSection: 'Area & Lodge', costCredits: 14, costDuckets: 65, walkable: true, sittable: false, width: 1, depth: 1 },
   {
@@ -2297,7 +2386,7 @@ export const INITIAL_NEWS: NewsArticle[] = [
     bannerPalette: 'gold',
     body: [
       'Explore all 6 official Public Rooms including The Lido, Welcome Lounge, Club Mammoth, The Chromide Club, Peaceful Park, and Battle Banzai Arena.',
-      'Open the Shop anytime to browse 52 retro furniture pieces organized into 7 classic Habbo Catalogue sections!',
+      'Open the Shop anytime to browse 52 retro furniture pieces organized into 7 classic PIXL Catalogue sections!',
     ],
   },
 ];
@@ -2466,8 +2555,8 @@ export const BADGE_CATALOGUE: BadgeDef[] = [
     id: 'ACH_FRIEND1',
     code: 'ACH_FRIEND1',
     name: 'True Friend I',
-    description: 'Twin smiling Habbo pixel heads inside a golden friendship ring.',
-    unlockHint: 'Add at least 1 friend to your yellow Habbo Console.',
+    description: 'Twin smiling PIXL pixel heads inside a golden friendship ring.',
+    unlockHint: 'Add at least 1 friend to your yellow PIXL Console.',
     category: 'Achievements',
     shape: 'friends_crest',
     primaryColor: '#ffd400',
@@ -2506,7 +2595,7 @@ export const BADGE_CATALOGUE: BadgeDef[] = [
     code: 'ACH_MOTTO',
     name: 'Poetic Quill',
     description: 'Parchment scroll & golden feather quill for expressive mottos.',
-    unlockHint: 'Update and save your custom Habbo motto on the Me page.',
+    unlockHint: 'Update and save your custom PIXL motto on the Me page.',
     category: 'Achievements',
     shape: 'scroll_quill',
     primaryColor: '#fef3c7',
@@ -2926,9 +3015,9 @@ export const BADGE_CATALOGUE: BadgeDef[] = [
   {
     id: 'HWN08',
     code: 'HWN08',
-    name: 'Habboween Pumpkin 2008',
+    name: 'PIXLween Pumpkin 2008',
     description: 'Glowing carved jack-o’-lantern with sinister pixel grin.',
-    unlockHint: 'Awarded during October Habboween ghost hunts.',
+    unlockHint: 'Awarded during October PIXLween ghost hunts.',
     category: 'Events & Seasonal',
     shape: 'pumpkin',
     primaryColor: '#f97316',
@@ -3082,7 +3171,7 @@ export const BADGE_CATALOGUE: BadgeDef[] = [
   {
     id: 'COLA1',
     code: 'COLA1',
-    name: 'Habbo Cola Addict',
+    name: 'PIXL Cola Addict',
     description: 'Fizzing crimson pixel soda bottle with ice bubbles.',
     unlockHint: 'Grab a drink from an Iced Mini Fridge or type :cola in chat.',
     category: 'Events & Seasonal',

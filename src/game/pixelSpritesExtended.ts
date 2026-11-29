@@ -1001,20 +1001,30 @@ export function drawExtendedFurniSprite(
 
   // --- PIXL CLUB (PC) & VIP EXCLUSIVES ---
   if (furniId === 'hc_armchair') {
-    // Plush crimson velvet PIXL Club armchair with mahogany side panels & gold studs
-    drawSelOutRect(ctx, cx - 14, cy - 4, 4, 4, '#451a03');
-    drawSelOutRect(ctx, cx + 10, cy - 4, 4, 4, '#451a03');
-    drawSelOutIsoBox(ctx, cx, cy, 10, 8, 16, 8, '#991b1b');
-    drawSelOutIsoBox(ctx, cx, cy, 14, 5, 13, 6, '#dc2626', 0, 0, true);
-    // Tufted crimson backrest
-    drawSelOutIsoBox(ctx, cx, cy, 28, 14, 10, 5, '#ef4444', -6, -3, true);
-    px(ctx, cx - 8, cy - 23, 2, 2, '#991b1b');
-    px(ctx, cx - 3, cy - 21, 2, 2, '#991b1b');
-    // Curved oak armrests with gold trim studs
-    drawSelOutIsoBox(ctx, cx, cy, 18, 9, 5, 3, '#b45309', -11, 2);
-    drawSelOutIsoBox(ctx, cx, cy, 18, 9, 5, 3, '#b45309', 11, -2);
-    px(ctx, cx - 12, cy - 13, 2, 2, '#facc15');
-    px(ctx, cx + 10, cy - 17, 2, 2, '#facc15');
+    // 2008 PC Club Armchair: dark mahogany wood base with grain pixels, turned legs, tufted crimson velvet & rolled armrests with spiral end-caps
+    drawSelOutRect(ctx, cx - 17, cy - 3, 4, 4, '#5c240a', '#b45309', '#270e02');
+    drawSelOutRect(ctx, cx + 13, cy - 3, 4, 4, '#5c240a', '#b45309', '#270e02');
+    drawSelOutRect(ctx, cx - 2, cy + 5, 4, 4, '#5c240a', '#b45309', '#270e02');
+    drawSelOutIsoBox(ctx, cx, cy, 8, 6, 17, 8, '#78350f', 0, 0, true);
+    px(ctx, cx - 13, cy - 4, 10, 1, '#b45309');
+    px(ctx, cx + 3, cy - 4, 10, 1, '#451a03');
+    // Plump crimson velvet seat cushion with stitched crease
+    drawSelOutIsoBox(ctx, cx, cy, 15, 7, 13, 6, '#dc2626', 0, 0, true);
+    px(ctx, cx - 8, cy - 11, 14, 1, '#fca5a5');
+    // Stepped curved tufted crimson backrest
+    drawSelOutIsoBox(ctx, cx, cy, 27, 12, 12, 6, '#b91c1c', -5, -3, true);
+    drawSelOutIsoBox(ctx, cx, cy, 32, 6, 10, 5, '#ef4444', -6, -3, true);
+    for (const [bx, by] of [[-7, -23], [-2, -21], [3, -23], [-4, -26]]) {
+      px(ctx, cx + bx, cy + by, 2, 2, '#450a0a');
+      px(ctx, cx + bx, cy + by - 1, 1, 1, '#fca5a5');
+    }
+    // Rolled cylindrical velvet armrests with golden spiral end-cap pixels
+    drawSelOutIsoBox(ctx, cx, cy, 20, 9, 5, 3, '#b91c1c', -12, 3, true);
+    drawSelOutIsoBox(ctx, cx, cy, 20, 9, 5, 3, '#b91c1c', 12, -3, true);
+    drawSelOutRect(ctx, cx - 15, cy - 13, 5, 5, '#eab308', '#fef9c3', '#78350f');
+    px(ctx, cx - 13, cy - 11, 2, 2, '#92400e');
+    drawSelOutRect(ctx, cx + 10, cy - 19, 5, 5, '#eab308', '#fef9c3', '#78350f');
+    px(ctx, cx + 12, cy - 17, 2, 2, '#92400e');
     return true;
   }
 
@@ -1023,56 +1033,71 @@ export function drawExtendedFurniSprite(
     const holoMain = isGirl ? '#f472b6' : '#38bdf8';
     const holoHi = isGirl ? '#fbcfe8' : '#e0f2fe';
     const holoLo = isGirl ? '#db2777' : '#0284c7';
-    // Octagonal brushed bronze/steel emitter pedestal
-    drawSelOutIsoBox(ctx, cx, cy, 8, 7, 15, 7, '#64748b');
-    drawSelOutIsoBox(ctx, cx, cy, 11, 3, 11, 5, '#94a3b8');
-    fillIsoDiamond(ctx, cx, cy - 11, 8, 4, state === 1 ? holoHi : holoLo, '#ffffff');
-    // Rotating translucent scanline hologram figure above pedestal
+    // 2008 Dark metallic pixel projector base with glowing emitter lens ring & indicator LEDs
+    drawSelOutIsoBox(ctx, cx, cy, 7, 6, 16, 8, '#334155');
+    drawSelOutIsoBox(ctx, cx, cy, 11, 4, 13, 6, '#475569');
+    px(ctx, cx - 9, cy - 4, 2, 2, '#22c55e');
+    px(ctx, cx - 4, cy - 2, 2, 2, holoMain);
+    px(ctx, cx + 5, cy - 3, 2, 2, '#facc15');
+    fillIsoDiamond(ctx, cx, cy - 11, 10, 5, state === 1 ? holoHi : holoLo, '#ffffff', '#1e293b');
+    // Pixel-dithered hologram projection cone & sculpted classic figure silhouette
     const bob = frame % 2 === 0 ? 0 : -1;
     const hBase = cy - 15 + bob;
-    // Legs & pedestal beam
-    px(ctx, cx - 4, hBase - 6, 8, 6, holoLo);
-    px(ctx, cx - 3, hBase - 14, 6, 8, holoMain);
-    // Torso & arms
-    px(ctx, cx - 6, hBase - 24, 12, 10, holoMain);
-    px(ctx, cx - 4, hBase - 23, 8, 8, holoHi);
+    // Dithered beam projection rays from base
+    ditherIsoFace(ctx, cx - 6, hBase - 5, 12, 6, holoMain, holoLo);
+    // Sculpted pixel-stepped hologram legs, waist, torso, arms & classic hair
+    px(ctx, cx - 3, hBase - 14, 2, 9, holoMain);
+    px(ctx, cx + 1, hBase - 14, 2, 9, holoMain);
+    drawSelOutRect(ctx, cx - 6, hBase - 25, 12, 11, holoMain, holoHi, holoLo);
+    ditherIsoFace(ctx, cx - 4, hBase - 24, 8, 9, holoHi, holoMain);
     if (isGirl) {
-      // Flared holo skirt
-      px(ctx, cx - 6, hBase - 15, 12, 4, holoHi);
+      // Flared pixel-stepped dress skirt
+      px(ctx, cx - 7, hBase - 16, 14, 4, holoHi);
+      px(ctx, cx - 5, hBase - 15, 10, 2, '#ffffff');
     }
-    // Head
-    px(ctx, cx - 5, hBase - 34, 10, 9, holoHi);
-    px(ctx, cx - 3, hBase - 32, 6, 5, '#ffffff');
+    // Classic hologram head with pixel eyes & hair silhouette
+    drawSelOutRect(ctx, cx - 5, hBase - 35, 10, 10, holoHi, '#ffffff', holoLo);
+    px(ctx, cx - 3, hBase - 31, 2, 2, holoLo);
+    px(ctx, cx + 1, hBase - 31, 2, 2, holoLo);
+    px(ctx, cx - 5, hBase - 36, 10, 3, '#ffffff');
     if (isGirl) {
-      px(ctx, cx - 6, hBase - 31, 2, 7, holoMain);
-      px(ctx, cx + 4, hBase - 31, 2, 7, holoMain);
+      px(ctx, cx - 7, hBase - 33, 2, 8, holoHi);
+      px(ctx, cx + 5, hBase - 33, 2, 8, holoHi);
     }
-    // Horizontal hologram scanlines
-    for (let sy = hBase - 33; sy <= hBase - 8; sy += 3) {
+    // Horizontal dithered scanlines
+    for (let sy = hBase - 34; sy <= hBase - 7; sy += 3) {
       px(ctx, cx - 5, sy, 10, 1, holoLo);
     }
     return true;
   }
 
   if (furniId === 'samovar') {
-    // Ornate Russian Brass Samovar Tea Urn
-    drawSelOutIsoBox(ctx, cx, cy, 7, 6, 12, 6, '#b45309');
-    drawSelOutIsoBox(ctx, cx, cy, 11, 4, 8, 4, '#d97706');
-    // Sculpted brass urn belly with specular vertical highlight
-    drawSelOutRect(ctx, cx - 9, cy - 34, 18, 22, '#eab308', '#fef08a', '#92400e');
-    drawSelOutRect(ctx, cx - 11, cy - 30, 22, 14, '#f59e0b', '#fef08a', '#92400e');
-    px(ctx, cx - 5, cy - 32, 3, 18, '#fef9c3');
-    // Curved side handles & spout
-    drawSelOutRect(ctx, cx - 14, cy - 29, 3, 9, '#ca8a04', '#fef08a', '#78350f');
-    drawSelOutRect(ctx, cx + 11, cy - 29, 3, 9, '#ca8a04', '#fef08a', '#78350f');
-    px(ctx, cx - 2, cy - 18, 4, 4, '#92400e');
-    // Crowned chimney & tiny teapot on top
-    drawSelOutRect(ctx, cx - 6, cy - 41, 12, 7, '#d97706', '#fef08a', '#78350f');
-    drawSelOutRect(ctx, cx - 4, cy - 47, 8, 6, '#facc15', '#ffffff', '#b45309');
+    // 2008 Russian Samovar: ornate bulbous brass tea urn with pixel side-handles, spigot tap & finial lid
+    drawSelOutIsoBox(ctx, cx, cy, 6, 5, 13, 6, '#92400e');
+    drawSelOutIsoBox(ctx, cx, cy, 10, 4, 9, 4, '#d97706');
+    // Pixel-stepped bulbous brass urn belly (stair-stepped width 14 -> 20 -> 24 -> 18)
+    drawSelOutRect(ctx, cx - 7, cy - 17, 14, 7, '#ca8a04', '#fef08a', '#78350f');
+    drawSelOutRect(ctx, cx - 10, cy - 31, 20, 14, '#eab308', '#fef08a', '#92400e');
+    drawSelOutRect(ctx, cx - 12, cy - 28, 24, 9, '#f59e0b', '#fef9c3', '#92400e');
+    // Vertical white/gold specular reflection bar & decorative band
+    px(ctx, cx - 6, cy - 30, 3, 16, '#fef9c3');
+    px(ctx, cx - 5, cy - 28, 1, 12, '#ffffff');
+    px(ctx, cx - 11, cy - 24, 22, 2, '#b45309');
+    // Ornate S-scroll pixel side-handles
+    drawSelOutRect(ctx, cx - 16, cy - 31, 4, 10, '#ca8a04', '#fef9c3', '#78350f');
+    px(ctx, cx - 14, cy - 29, 2, 6, '#451a03');
+    drawSelOutRect(ctx, cx + 12, cy - 31, 4, 10, '#ca8a04', '#fef9c3', '#78350f');
+    px(ctx, cx + 12, cy - 29, 2, 6, '#451a03');
+    // Front spigot tap & teacup on drip tray
+    drawSelOutRect(ctx, cx - 2, cy - 19, 4, 5, '#78350f', '#fef08a', '#451a03');
+    px(ctx, cx - 3, cy - 21, 6, 2, '#dc2626');
+    // Stepped crown lid, finial & tiny teapot perched on top
+    drawSelOutRect(ctx, cx - 8, cy - 37, 16, 6, '#d97706', '#fef08a', '#78350f');
+    drawSelOutRect(ctx, cx - 5, cy - 44, 10, 7, '#facc15', '#ffffff', '#92400e');
+    px(ctx, cx - 2, cy - 48, 4, 4, '#fef08a');
     if (state === 1) {
-      // Rising pixel steam puffs
-      px(ctx, cx - 2 + (frame % 2), cy - 53 - frame * 2, 3, 3, '#f8fafc');
-      px(ctx, cx + 1, cy - 58 - frame * 2, 4, 3, '#e2e8f0');
+      px(ctx, cx - 2 + (frame % 2), cy - 53 - frame * 2, 3, 3, '#ffffff');
+      px(ctx, cx + 1, cy - 58 - frame * 2, 4, 3, '#e0f2fe');
     }
     return true;
   }
@@ -1151,15 +1176,18 @@ export function drawExtendedFurniSprite(
   }
 
   if (furniId === 'plasto_table') {
-    // Classic 2008 Habbo Round Molded Plastic Table on central tulip pedestal
-    fillIsoDiamond(ctx, cx, cy, 11, 5, '#cbd5e1', '#ffffff', '#64748b');
-    drawSelOutRect(ctx, cx - 3, cy - 18, 6, 16, '#e2e8f0', '#ffffff', '#94a3b8');
-    // Thick glossy circular/octagonal table top
-    drawSelOutIsoBox(ctx, cx, cy, 21, 4, 24, 12, '#0ea5e9');
-    fillIsoDiamond(ctx, cx, cy - 21, 22, 11, '#38bdf8', '#e0f2fe', '#0284c7');
-    // Glossy white plastic specular reflection streak
-    px(ctx, cx - 10, cy - 25, 9, 2, '#ffffff');
-    px(ctx, cx - 6, cy - 23, 5, 1, '#bae6fd');
+    // 2008 Molded Round Plasto Bistro Table: trumpet pedestal foot, glossy beveled disc & bright specular sheen
+    fillIsoDiamond(ctx, cx, cy, 13, 6, '#e2e8f0', '#ffffff', '#64748b');
+    fillIsoDiamond(ctx, cx, cy - 2, 9, 4, '#f8fafc', '#ffffff', '#94a3b8');
+    drawSelOutRect(ctx, cx - 3, cy - 19, 6, 17, '#e2e8f0', '#ffffff', '#64748b');
+    // Pixel-stepped circular/octagonal molded plastic tabletop with underside bevel
+    fillIsoDiamond(ctx, cx, cy - 18, 25, 12, '#0284c7', '#38bdf8', '#0369a1');
+    drawSelOutIsoBox(ctx, cx, cy, 22, 4, 25, 12, '#0ea5e9');
+    fillIsoDiamond(ctx, cx, cy - 22, 23, 11, '#38bdf8', '#e0f2fe', '#0284c7', '#0ea5e9');
+    // High-contrast 2px white plastic specular sheen across tabletop
+    px(ctx, cx - 12, cy - 25, 10, 2, '#ffffff');
+    px(ctx, cx - 8, cy - 23, 6, 1, '#e0f2fe');
+    px(ctx, cx - 18, cy - 19, 4, 2, '#ffffff');
     return true;
   }
 
@@ -1252,81 +1280,129 @@ export function drawExtendedFurniSprite(
     return true;
   }
   if (furniId === 'blue_amber_lamp') {
-    // Ornate brass claw tripod base + glowing translucent egg-shaped blue amber globe
-    drawSelOutIsoBox(ctx, cx, cy, 8, 7, 15, 7, '#d97706');
-    drawSelOutRect(ctx, cx - 4, cy - 22, 8, 14, '#eab308', '#fef08a', '#92400e');
-    const c = state === 1 ? '#38bdf8' : '#0284c7';
-    const hi = state === 1 ? '#e0f2fe' : '#7dd3fc';
-    // Egg-shaped translucent globe
-    drawSelOutRect(ctx, cx - 9, cy - 48, 18, 26, c, hi, '#0369a1');
-    drawSelOutRect(ctx, cx - 12, cy - 43, 24, 16, c, hi, '#0369a1');
+    // 2008 Blue Amber Lamp: tiered brass pedestal with pixel ring bands + pixel-stepped domed sapphire glass bell & vertical white highlight
+    drawSelOutIsoBox(ctx, cx, cy, 6, 5, 16, 8, '#b45309');
+    drawSelOutIsoBox(ctx, cx, cy, 10, 4, 12, 6, '#eab308');
+    // Tiered brass stem with ring bands
+    drawSelOutRect(ctx, cx - 4, cy - 20, 8, 11, '#ca8a04', '#fef08a', '#78350f');
+    px(ctx, cx - 6, cy - 14, 12, 2, '#fef08a');
+    px(ctx, cx - 7, cy - 21, 14, 3, '#eab308');
+    // Pixel-stepped domed sapphire glass bell (stair-stepped rows)
+    const cMain = state === 1 ? '#38bdf8' : '#0284c7';
+    const cHi = state === 1 ? '#e0f2fe' : '#7dd3fc';
+    const cLo = '#0369a1';
+    drawSelOutRect(ctx, cx - 8, cy - 26, 16, 5, cMain, cHi, cLo);
+    drawSelOutRect(ctx, cx - 11, cy - 38, 22, 12, cMain, cHi, cLo);
+    drawSelOutRect(ctx, cx - 13, cy - 35, 26, 7, cMain, cHi, cLo);
+    drawSelOutRect(ctx, cx - 9, cy - 45, 18, 7, cMain, cHi, cLo);
+    drawSelOutRect(ctx, cx - 6, cy - 50, 12, 5, cMain, cHi, cLo);
     if (state === 1) {
-      px(ctx, cx - 5, cy - 41, 10, 12, '#bae6fd');
-      px(ctx, cx - 3, cy - 38, 6, 6, '#ffffff');
+      ditherIsoFace(ctx, cx - 7, cy - 42, 14, 14, '#7dd3fc', '#0ea5e9');
+      px(ctx, cx - 4, cy - 39, 8, 9, '#bae6fd');
+      px(ctx, cx - 2, cy - 36, 4, 5, '#ffffff');
     }
-    px(ctx, cx - 6, cy - 44, 3, 6, '#ffffff');
-    drawSelOutRect(ctx, cx - 3, cy - 53, 6, 5, '#eab308', '#fef08a', '#92400e');
+    // Vertical white glass specular highlight pixels
+    px(ctx, cx - 8, cy - 43, 2, 13, '#ffffff');
+    px(ctx, cx - 6, cy - 47, 2, 4, '#e0f2fe');
+    // Brass finial cap
+    drawSelOutRect(ctx, cx - 3, cy - 55, 6, 5, '#eab308', '#fef9c3', '#78350f');
     return true;
   }
   if (furniId === 'wardrobe_teleporter') {
-    // Classic 2008 PIXL Club Mahogany Wardrobe Teleporter with carved crown pediment & double doors
+    // 2008 Wardrobe Teleporter: ornate mahogany booth with divided pixel glass window panes, golden crown crest, brass handles & inner shadow depth
     drawSelOutIsoBox(ctx, cx, cy, 8, 7, 22, 11, '#451a03');
     drawSelOutIsoBox(ctx, cx, cy, 58, 50, 19, 9, '#78350f', 0, 0, true);
-    // Double mahogany doors with recessed panels & brass handles
+    // Deep inner shadow frame
+    drawSelOutRect(ctx, cx - 12, cy - 50, 24, 42, '#270e02', '#451a03', '#141414');
+    // Double mahogany doors with divided glass window panes & lower wood molding
     drawSelOutRect(ctx, cx - 11, cy - 49, 10, 40, '#92400e', '#b45309', '#451a03');
     drawSelOutRect(ctx, cx + 1, cy - 49, 10, 40, '#92400e', '#b45309', '#451a03');
-    drawSelOutRect(ctx, cx - 9, cy - 45, 6, 15, '#78350f', '#451a03', '#b45309');
-    drawSelOutRect(ctx, cx + 3, cy - 45, 6, 15, '#78350f', '#451a03', '#b45309');
-    drawSelOutRect(ctx, cx - 9, cy - 26, 6, 14, '#78350f', '#451a03', '#b45309');
-    drawSelOutRect(ctx, cx + 3, cy - 26, 6, 14, '#78350f', '#451a03', '#b45309');
-    // Brass handles
-    px(ctx, cx - 3, cy - 29, 2, 4, '#facc15');
-    px(ctx, cx + 1, cy - 29, 2, 4, '#facc15');
-    if (state === 1) {
-      // Open portal glow inside wardrobe
-      drawSelOutRect(ctx, cx - 7, cy - 46, 14, 34, '#38bdf8', '#e0f2fe', '#0284c7');
-      const shimmerY = cy - 42 + frame * 9;
-      px(ctx, cx - 5, shimmerY, 10, 5, '#fef08a');
-      px(ctx, cx - 3, shimmerY + 1, 6, 2, '#ffffff');
+    // Upper divided glass window panes (2x2 panes per door)
+    const paneCol = state === 1 ? '#38bdf8' : '#1e3a5f';
+    const paneHi = state === 1 ? '#e0f2fe' : '#60a5fa';
+    for (const dx of [-9, 3]) {
+      drawSelOutRect(ctx, cx + dx, cy - 46, 6, 17, paneCol, paneHi, '#0f172a');
+      px(ctx, cx + dx + 1, cy - 45, 1, 14, '#ffffff');
+      // Muntin grid dividers
+      px(ctx, cx + dx, cy - 38, 6, 2, '#78350f');
+      px(ctx, cx + dx + 2, cy - 46, 2, 17, '#78350f');
+      // Lower carved mahogany panel
+      drawSelOutRect(ctx, cx + dx, cy - 26, 6, 14, '#78350f', '#451a03', '#b45309');
     }
-    // Carved crown pediment with gold PC crest
-    drawSelOutIsoBox(ctx, cx, cy, 64, 6, 22, 11, '#92400e');
-    drawSelOutRect(ctx, cx - 4, cy - 63, 8, 5, '#eab308', '#fef08a', '#78350f');
+    // Ornate brass door handles
+    px(ctx, cx - 3, cy - 29, 2, 5, '#facc15');
+    px(ctx, cx - 3, cy - 29, 1, 2, '#ffffff');
+    px(ctx, cx + 1, cy - 29, 2, 5, '#facc15');
+    px(ctx, cx + 1, cy - 29, 1, 2, '#ffffff');
+    if (state === 1) {
+      drawSelOutRect(ctx, cx - 6, cy - 45, 12, 34, '#38bdf8', '#e0f2fe', '#0284c7');
+      const shimmerY = cy - 42 + frame * 9;
+      px(ctx, cx - 4, shimmerY, 8, 5, '#fef08a');
+      px(ctx, cx - 2, shimmerY + 1, 4, 2, '#ffffff');
+    }
+    // Stepped mahogany cornice & 3-point golden crown crest on top
+    drawSelOutIsoBox(ctx, cx, cy, 63, 5, 22, 11, '#92400e');
+    drawSelOutRect(ctx, cx - 6, cy - 66, 12, 5, '#eab308', '#fef9c3', '#78350f');
+    px(ctx, cx - 6, cy - 69, 2, 3, '#facc15');
+    px(ctx, cx - 1, cy - 70, 2, 4, '#fef08a');
+    px(ctx, cx + 4, cy - 69, 2, 3, '#facc15');
+    px(ctx, cx - 1, cy - 64, 2, 2, '#dc2626');
     return true;
   }
   if (furniId === 'emerald_pillow' || furniId === 'white_lace_pillow') {
     const isEm = furniId === 'emerald_pillow';
-    const base = isEm ? '#15803d' : '#e2e8f0';
+    const base = isEm ? '#15803d' : '#cbd5e1';
+    const mid = isEm ? '#16a34a' : '#e2e8f0';
     const top = isEm ? '#22c55e' : '#ffffff';
-    const lo = isEm ? '#14532d' : '#94a3b8';
-    // Plump tufted silk pillow with pinched diamond corners & central button dimple
-    drawSelOutIsoBox(ctx, cx, cy, 10, 8, 23, 11, base, 0, 0, true);
-    fillIsoDiamond(ctx, cx, cy - 10, 18, 9, top, '#ffffff', lo, isEm ? '#4ade80' : '#f8fafc');
-    // Central tufting dimple & diagonal crease lines
-    px(ctx, cx - 1, cy - 11, 3, 2, lo);
-    px(ctx, cx, cy - 11, 1, 1, '#facc15');
-    px(ctx, cx - 6, cy - 13, 4, 1, lo);
-    px(ctx, cx + 3, cy - 9, 4, 1, lo);
-    // Hanging gold corner tassels
-    px(ctx, cx - 23, cy - 7, 3, 5, '#eab308');
-    px(ctx, cx - 23, cy - 7, 2, 2, '#fef08a');
-    px(ctx, cx + 20, cy - 7, 3, 5, '#eab308');
-    px(ctx, cx + 20, cy - 7, 2, 2, '#fef08a');
-    px(ctx, cx - 1, cy + 2, 3, 5, '#eab308');
-    px(ctx, cx - 1, cy + 2, 2, 2, '#fef08a');
+    const lo = isEm ? '#14532d' : '#64748b';
+    // 2008 Silk Pillow: plump pixel-stepped cushion with pinched corner tassels, golden piping & central tufted button
+    drawSelOutIsoBox(ctx, cx, cy, 8, 6, 24, 12, base, 0, 0, true);
+    drawSelOutIsoBox(ctx, cx, cy, 12, 5, 21, 10, mid, 0, 0, true);
+    fillIsoDiamond(ctx, cx, cy - 12, 17, 8, top, '#ffffff', lo, isEm ? '#4ade80' : '#f8fafc');
+    // Golden braided trim along seam
+    px(ctx, cx - 18, cy - 6, 14, 1, '#facc15');
+    px(ctx, cx + 4, cy - 6, 14, 1, '#ca8a04');
+    // Central tufted dimple & radial fold lines
+    px(ctx, cx - 1, cy - 13, 3, 2, lo);
+    px(ctx, cx, cy - 13, 1, 1, '#facc15');
+    px(ctx, cx - 7, cy - 15, 5, 1, lo);
+    px(ctx, cx + 3, cy - 11, 5, 1, lo);
+    px(ctx, cx - 6, cy - 11, 4, 1, lo);
+    px(ctx, cx + 3, cy - 15, 4, 1, lo);
+    // Pinched golden corner tassels
+    px(ctx, cx - 25, cy - 8, 3, 6, '#eab308');
+    px(ctx, cx - 25, cy - 8, 2, 2, '#fef9c3');
+    px(ctx, cx + 22, cy - 8, 3, 6, '#eab308');
+    px(ctx, cx + 22, cy - 8, 2, 2, '#fef9c3');
+    px(ctx, cx - 1, cy + 2, 3, 6, '#eab308');
+    px(ctx, cx - 1, cy + 2, 2, 2, '#fef9c3');
+    px(ctx, cx - 1, cy - 23, 3, 3, '#eab308');
     return true;
   }
   if (furniId === 'dino_egg') {
-    drawSelOutIsoBox(ctx, cx, cy, 8, 7, 16, 8, '#92400e');
-    // Oval dinosaur egg silhouette
-    drawSelOutRect(ctx, cx - 8, cy - 44, 16, 34, '#16a34a', '#4ade80', '#14532d');
-    drawSelOutRect(ctx, cx - 11, cy - 38, 22, 22, '#22c55e', '#86efac', '#15803d');
-    px(ctx, cx - 6, cy - 38, 4, 4, '#facc15');
-    px(ctx, cx + 3, cy - 32, 5, 5, '#facc15');
-    px(ctx, cx - 4, cy - 24, 4, 4, '#fde047');
+    // 2008 Rare Dragon Egg: speckled oval pixel egg with stepped shadow bands nested in an ornate golden pixel cradle
+    drawSelOutIsoBox(ctx, cx, cy, 6, 5, 18, 9, '#92400e');
+    drawSelOutIsoBox(ctx, cx, cy, 10, 4, 15, 7, '#eab308');
+    // Golden claw prongs cradling the egg base
+    px(ctx, cx - 13, cy - 14, 3, 6, '#facc15');
+    px(ctx, cx + 10, cy - 14, 3, 6, '#ca8a04');
+    px(ctx, cx - 2, cy - 9, 4, 5, '#fef08a');
+    // Pixel-stepped oval egg silhouette (5 stepped tiers) with 3-tone shading
+    drawSelOutRect(ctx, cx - 7, cy - 18, 14, 6, '#15803d', '#4ade80', '#14532d');
+    drawSelOutRect(ctx, cx - 10, cy - 32, 20, 14, '#16a34a', '#4ade80', '#14532d');
+    drawSelOutRect(ctx, cx - 11, cy - 28, 22, 9, '#22c55e', '#86efac', '#15803d');
+    drawSelOutRect(ctx, cx - 8, cy - 40, 16, 8, '#22c55e', '#86efac', '#15803d');
+    drawSelOutRect(ctx, cx - 5, cy - 45, 10, 5, '#4ade80', '#bbf7d0', '#16a34a');
+    // Stepped shadow bands & golden/emerald speckles
+    ditherIsoFace(ctx, cx + 2, cy - 34, 7, 14, '#15803d', '#14532d');
+    px(ctx, cx - 6, cy - 41, 3, 4, '#ffffff');
+    px(ctx, cx - 7, cy - 35, 4, 4, '#facc15');
+    px(ctx, cx + 2, cy - 30, 5, 4, '#eab308');
+    px(ctx, cx - 4, cy - 23, 4, 4, '#fde047');
+    px(ctx, cx + 3, cy - 39, 3, 3, '#fde047');
     if (state === 1) {
-      px(ctx, cx - 8, cy - 30, 16, 2, '#14532d');
-      px(ctx, cx - 2, cy - 33, 4, 3, '#fef08a');
+      px(ctx, cx - 8, cy - 29, 16, 2, '#14532d');
+      px(ctx, cx - 2, cy - 32, 4, 3, '#fef9c3');
     }
     return true;
   }
@@ -1363,25 +1439,39 @@ export function drawExtendedFurniSprite(
     furniId === 'mode_bed' ||
     furniId === 'mode_coffee_table'
   ) {
-    // Mode line: brushed grey tubular steel frames (#8c96a4) + dark charcoal/crimson cushions
+    // 2008 Mode Set: brushed grey tubular steel frame bars (#94a3b8) with corner rivet pixels & dark charcoal cushions (#1e293b)
     if (furniId === 'mode_armchair' || furniId === 'mode_dining_chair') {
-      drawSelOutIsoBox(ctx, cx, cy, 10, 8, 16, 8, '#64748b');
-      drawSelOutIsoBox(ctx, cx, cy, 14, 4, 13, 6, '#dc2626', 0, 0, true);
-      drawSelOutIsoBox(ctx, cx, cy, 28, 14, 10, 5, '#475569', -5, -3);
-      drawSelOutIsoBox(ctx, cx, cy, 17, 7, 4, 2, '#94a3b8', -10, 2);
-      drawSelOutIsoBox(ctx, cx, cy, 17, 7, 4, 2, '#94a3b8', 10, -2);
+      drawSelOutRect(ctx, cx - 15, cy - 3, 3, 4, '#64748b', '#e2e8f0', '#334155');
+      drawSelOutRect(ctx, cx + 12, cy - 3, 3, 4, '#64748b', '#e2e8f0', '#334155');
+      drawSelOutIsoBox(ctx, cx, cy, 9, 6, 16, 8, '#94a3b8');
+      px(ctx, cx - 13, cy - 4, 2, 2, '#ffffff');
+      px(ctx, cx - 1, cy + 2, 2, 2, '#ffffff');
+      // Dark charcoal upholstery seat & backrest inside steel frame
+      drawSelOutIsoBox(ctx, cx, cy, 15, 6, 13, 6, '#1e293b', 0, 0, true);
+      px(ctx, cx - 8, cy - 11, 14, 1, '#64748b');
+      drawSelOutIsoBox(ctx, cx, cy, 29, 14, 12, 6, '#94a3b8', -5, -3);
+      drawSelOutIsoBox(ctx, cx, cy, 27, 12, 10, 5, '#334155', -4, -2, true);
+      drawSelOutIsoBox(ctx, cx, cy, 18, 8, 4, 2, '#cbd5e1', -11, 2);
+      drawSelOutIsoBox(ctx, cx, cy, 18, 8, 4, 2, '#cbd5e1', 11, -2);
+      px(ctx, cx - 12, cy - 12, 2, 2, '#ffffff');
+      px(ctx, cx + 10, cy - 16, 2, 2, '#ffffff');
     } else if (furniId === 'mode_bed') {
-      drawSelOutIsoBox(ctx, cx, cy, 11, 9, 28, 14, '#64748b');
-      drawSelOutIsoBox(ctx, cx, cy, 15, 4, 24, 12, '#dc2626', 0, 0, true);
-      drawSelOutIsoBox(ctx, cx, cy, 20, 4, 10, 5, '#f8fafc', -10, -5);
-      drawSelOutIsoBox(ctx, cx, cy, 32, 16, 12, 6, '#475569', -14, -7);
+      drawSelOutIsoBox(ctx, cx, cy, 11, 8, 28, 14, '#94a3b8');
+      px(ctx, cx - 23, cy - 4, 2, 2, '#ffffff');
+      px(ctx, cx + 21, cy - 4, 2, 2, '#ffffff');
+      drawSelOutIsoBox(ctx, cx, cy, 16, 5, 24, 12, '#1e293b', 0, 0, true);
+      drawSelOutIsoBox(ctx, cx, cy, 20, 4, 10, 5, '#e2e8f0', -10, -5);
+      drawSelOutIsoBox(ctx, cx, cy, 32, 16, 13, 6, '#94a3b8', -14, -7);
+      drawSelOutIsoBox(ctx, cx, cy, 30, 13, 11, 5, '#334155', -13, -6, true);
     } else if (
       furniId === 'mode_bookshelf' ||
       furniId === 'mode_fireplace' ||
       furniId === 'mode_minibar'
     ) {
-      drawSelOutIsoBox(ctx, cx, cy, 40, 38, 20, 10, '#475569');
-      drawSelOutRect(ctx, cx - 12, cy - 36, 24, 26, '#1e293b', '#64748b', '#09090b');
+      drawSelOutIsoBox(ctx, cx, cy, 40, 38, 20, 10, '#64748b');
+      px(ctx, cx - 18, cy - 34, 2, 2, '#ffffff');
+      px(ctx, cx + 16, cy - 34, 2, 2, '#ffffff');
+      drawSelOutRect(ctx, cx - 12, cy - 36, 24, 26, '#1e293b', '#94a3b8', '#09090b');
       if (furniId === 'mode_fireplace' && state === 1) {
         px(ctx, cx - 7, cy - 22, 14, 10, '#f97316');
         px(ctx, cx - 4, cy - 19, 8, 7, '#facc15');
@@ -1393,27 +1483,37 @@ export function drawExtendedFurniSprite(
         px(ctx, cx, cy - 21, 7, 8, '#a855f7');
       }
     } else {
-      drawSelOutIsoBox(ctx, cx, cy, 22, 20, 22, 11, '#64748b');
-      drawSelOutIsoBox(ctx, cx, cy, 25, 3, 24, 12, '#94a3b8');
+      drawSelOutIsoBox(ctx, cx, cy, 22, 20, 22, 11, '#64748b', 0, 0, true);
+      drawSelOutIsoBox(ctx, cx, cy, 25, 3, 24, 12, '#cbd5e1');
+      px(ctx, cx - 18, cy - 10, 2, 2, '#ffffff');
+      px(ctx, cx - 2, cy - 3, 2, 2, '#ffffff');
     }
     return true;
   }
   if (furniId.startsWith('pura_') || furniId === 'glass_divider' || furniId === 'bubble_lamp') {
-    // Pura line: rounded white modular blocks with crisp sky-blue (#38bdf8) cushions
+    // 2008 Pura Set: warm birch-wood pixel grain frames (#e7c697) with crisp white/sky-blue cushions & chrome legs
     if (furniId === 'pura_chair' || furniId === 'pura_egg_chair') {
-      drawSelOutIsoBox(ctx, cx, cy, 10, 8, 16, 8, '#f1f5f9');
-      drawSelOutIsoBox(ctx, cx, cy, 14, 4, 14, 7, '#38bdf8', 0, 0, true);
-      drawSelOutIsoBox(ctx, cx, cy, 27, 13, 10, 5, '#38bdf8', -5, -3);
+      drawSelOutRect(ctx, cx - 14, cy - 3, 3, 4, '#cbd5e1', '#ffffff', '#64748b');
+      drawSelOutRect(ctx, cx + 11, cy - 3, 3, 4, '#cbd5e1', '#ffffff', '#64748b');
+      drawSelOutIsoBox(ctx, cx, cy, 9, 6, 16, 8, '#e7c697', 0, 0, true);
+      drawSelOutIsoBox(ctx, cx, cy, 15, 6, 14, 7, '#38bdf8', 0, 0, true);
+      px(ctx, cx - 8, cy - 11, 14, 1, '#e0f2fe');
+      drawSelOutIsoBox(ctx, cx, cy, 28, 13, 11, 5, '#f8fafc', -5, -3, true);
+      drawSelOutIsoBox(ctx, cx, cy, 18, 8, 4, 2, '#e7c697', -11, 2);
+      drawSelOutIsoBox(ctx, cx, cy, 18, 8, 4, 2, '#e7c697', 11, -2);
     } else if (furniId === 'pura_bed') {
-      drawSelOutIsoBox(ctx, cx, cy, 11, 9, 28, 14, '#f1f5f9');
-      drawSelOutIsoBox(ctx, cx, cy, 15, 4, 24, 12, '#38bdf8', 0, 0, true);
-      drawSelOutIsoBox(ctx, cx, cy, 20, 5, 10, 5, '#ffffff', -10, -5);
+      drawSelOutRect(ctx, cx - 24, cy - 3, 3, 4, '#cbd5e1', '#ffffff', '#64748b');
+      drawSelOutRect(ctx, cx + 21, cy - 3, 3, 4, '#cbd5e1', '#ffffff', '#64748b');
+      drawSelOutIsoBox(ctx, cx, cy, 11, 8, 28, 14, '#e7c697', 0, 0, true);
+      drawSelOutIsoBox(ctx, cx, cy, 16, 5, 24, 12, '#38bdf8', 0, 0, true);
+      drawSelOutIsoBox(ctx, cx, cy, 21, 5, 10, 5, '#ffffff', -10, -5);
+      drawSelOutIsoBox(ctx, cx, cy, 31, 14, 12, 6, '#e7c697', -14, -7, true);
     } else if (furniId === 'pura_minibar' || furniId === 'pura_fridge') {
-      drawSelOutIsoBox(ctx, cx, cy, 36, 34, 18, 9, '#f1f5f9');
+      drawSelOutIsoBox(ctx, cx, cy, 36, 34, 18, 9, '#e7c697', 0, 0, true);
       drawSelOutRect(ctx, cx - 10, cy - 32, 20, 24, '#e0f2fe', '#ffffff', '#38bdf8');
       px(ctx, cx + 6, cy - 24, 2, 8, '#0284c7');
     } else if (furniId === 'pura_hydro_tub') {
-      drawSelOutIsoBox(ctx, cx, cy, 14, 12, 28, 14, '#f1f5f9');
+      drawSelOutIsoBox(ctx, cx, cy, 14, 12, 28, 14, '#e7c697', 0, 0, true);
       fillIsoDiamond(
         ctx,
         cx,
@@ -1429,13 +1529,13 @@ export function drawExtendedFurniSprite(
         px(ctx, cx + 3 - frame * 2, cy - 12, 4, 3, '#e0f2fe');
       }
     } else if (furniId === 'pura_bookshelf') {
-      drawSelOutIsoBox(ctx, cx, cy, 38, 36, 18, 9, '#f1f5f9');
-      drawSelOutRect(ctx, cx - 11, cy - 34, 22, 24, '#e0f2fe', '#ffffff', '#38bdf8');
+      drawSelOutIsoBox(ctx, cx, cy, 38, 36, 18, 9, '#e7c697', 0, 0, true);
+      drawSelOutRect(ctx, cx - 11, cy - 34, 22, 24, '#f8fafc', '#ffffff', '#cbd5e1');
       px(ctx, cx - 8, cy - 30, 5, 8, '#ec4899');
       px(ctx, cx - 1, cy - 30, 5, 8, '#38bdf8');
       px(ctx, cx + 5, cy - 30, 4, 8, '#facc15');
     } else if (furniId === 'bubble_lamp') {
-      drawSelOutIsoBox(ctx, cx, cy, 8, 7, 12, 6, '#cbd5e1');
+      drawSelOutIsoBox(ctx, cx, cy, 8, 7, 12, 6, '#e7c697', 0, 0, true);
       drawSelOutRect(
         ctx,
         cx - 6,
@@ -1450,33 +1550,45 @@ export function drawExtendedFurniSprite(
         px(ctx, cx - 2, cy - 20 - frame * 10, 4, 4, '#ffffff');
         px(ctx, cx, cy - 34 - frame * 5, 3, 3, '#bae6fd');
       }
-      drawSelOutIsoBox(ctx, cx, cy, 55, 4, 9, 4, '#cbd5e1');
+      drawSelOutIsoBox(ctx, cx, cy, 55, 4, 9, 4, '#e7c697');
     } else {
       drawSelOutIsoBox(ctx, cx, cy, 28, 26, 22, 11, '#bae6fd');
+      px(ctx, cx - 14, cy - 22, 2, 16, '#ffffff');
     }
     return true;
   }
   if (furniId.startsWith('area_') || furniId.startsWith('lodge_')) {
+    // 2008 Area & Lodge Sets: horizontal log-cabin wood planks with bark-edge pixels & woven rustic upholstery
     const isLodge = furniId.startsWith('lodge_');
     const wood = isLodge ? '#b45309' : '#c67d38';
+    const bark = '#451a03';
     if (furniId === 'area_sofa') {
       drawSelOutIsoBox(ctx, cx, cy, 11, 9, 24, 12, wood, 0, 0, true);
-      drawSelOutIsoBox(ctx, cx, cy, 15, 4, 20, 10, '#16a34a', 0, 0, true);
-      drawSelOutIsoBox(ctx, cx, cy, 28, 14, 11, 6, '#15803d', -10, -5, true);
-      drawSelOutIsoBox(ctx, cx, cy, 18, 8, 5, 3, wood, -16, 4);
-      drawSelOutIsoBox(ctx, cx, cy, 18, 8, 5, 3, wood, 16, -4);
+      px(ctx, cx - 18, cy - 5, 14, 1, bark);
+      px(ctx, cx + 4, cy - 5, 14, 1, bark);
+      drawSelOutIsoBox(ctx, cx, cy, 16, 5, 20, 10, '#16a34a', 0, 0, true);
+      px(ctx, cx - 12, cy - 13, 20, 1, '#86efac');
+      drawSelOutIsoBox(ctx, cx, cy, 29, 13, 11, 6, '#15803d', -10, -5, true);
+      drawSelOutIsoBox(ctx, cx, cy, 19, 9, 5, 3, wood, -16, 4, true);
+      drawSelOutIsoBox(ctx, cx, cy, 19, 9, 5, 3, wood, 16, -4, true);
     } else if (furniId === 'area_armchair') {
       drawSelOutIsoBox(ctx, cx, cy, 11, 9, 16, 8, wood, 0, 0, true);
-      drawSelOutIsoBox(ctx, cx, cy, 15, 4, 13, 6, '#16a34a', 0, 0, true);
-      drawSelOutIsoBox(ctx, cx, cy, 28, 14, 10, 5, '#15803d', -5, -3, true);
+      px(ctx, cx - 12, cy - 5, 10, 1, bark);
+      drawSelOutIsoBox(ctx, cx, cy, 16, 5, 13, 6, '#16a34a', 0, 0, true);
+      drawSelOutIsoBox(ctx, cx, cy, 29, 13, 10, 5, '#15803d', -5, -3, true);
+      drawSelOutIsoBox(ctx, cx, cy, 19, 8, 4, 2, wood, -11, 2, true);
+      drawSelOutIsoBox(ctx, cx, cy, 19, 8, 4, 2, wood, 11, -2, true);
     } else if (furniId === 'lodge_bed') {
       drawSelOutIsoBox(ctx, cx, cy, 12, 10, 28, 14, wood, 0, 0, true);
+      px(ctx, cx - 22, cy - 6, 18, 1, bark);
+      px(ctx, cx + 4, cy - 6, 18, 1, bark);
       drawSelOutIsoBox(ctx, cx, cy, 16, 4, 24, 12, '#b91c1c', 0, 0, true);
+      px(ctx, cx - 16, cy - 12, 28, 1, '#facc15');
       drawSelOutIsoBox(ctx, cx, cy, 20, 5, 10, 5, '#fef3c7', -10, -5);
-      drawSelOutIsoBox(ctx, cx, cy, 32, 16, 12, 6, wood, -14, -7);
+      drawSelOutIsoBox(ctx, cx, cy, 32, 16, 12, 6, wood, -14, -7, true);
     } else if (furniId === 'lodge_fireplace') {
       drawSelOutIsoBox(ctx, cx, cy, 42, 40, 22, 11, '#78716c', 0, 0, true);
-      drawSelOutIsoBox(ctx, cx, cy, 45, 4, 24, 12, wood);
+      drawSelOutIsoBox(ctx, cx, cy, 45, 4, 24, 12, wood, 0, 0, true);
       drawSelOutRect(ctx, cx - 10, cy - 26, 20, 20, '#1c1917', '#57534e', '#09090b');
       if (state === 1) {
         px(ctx, cx - 6, cy - 20 - (frame % 2) * 2, 12, 12, '#ea580c');
@@ -1496,12 +1608,15 @@ export function drawExtendedFurniSprite(
       furniId === 'area_sideboard'
     ) {
       drawSelOutIsoBox(ctx, cx, cy, 38, 36, 20, 10, wood, 0, 0, true);
+      px(ctx, cx - 16, cy - 10, 14, 1, bark);
       drawSelOutRect(ctx, cx - 11, cy - 34, 22, 24, '#451a03', wood, '#270e02');
       px(ctx, cx - 8, cy - 30, 5, 8, '#ef4444');
       px(ctx, cx - 1, cy - 30, 5, 8, '#facc15');
       px(ctx, cx + 5, cy - 30, 4, 8, '#22c55e');
     } else {
       drawSelOutIsoBox(ctx, cx, cy, 22, 20, 22, 11, wood, 0, 0, true);
+      px(ctx, cx - 18, cy - 10, 16, 1, bark);
+      px(ctx, cx + 2, cy - 10, 16, 1, bark);
     }
     return true;
   }
@@ -1516,35 +1631,85 @@ export function drawExtendedFurniSprite(
         ? '#f97316'
         : isPlasto
         ? '#0ea5e9'
-        : '#bae6fd';
+        : '#7dd3fc';
     if (furniId === 'iced_sofa') {
-      drawSelOutIsoBox(ctx, cx, cy, 11, 9, 24, 12, '#bae6fd');
-      drawSelOutIsoBox(ctx, cx, cy, 15, 4, 20, 10, '#ffffff', 0, 0, true);
-      drawSelOutIsoBox(ctx, cx, cy, 28, 14, 11, 6, '#7dd3fc', -10, -5);
+      // 2008 Translucent Iced Sofa: sky-blue/cyan pixel ice blocks with crisp 1px white frost corners & diagonal ice refraction pixels
+      drawSelOutIsoBox(ctx, cx, cy, 10, 8, 25, 12, '#7dd3fc');
+      // 1px white frost-edge corner highlights
+      px(ctx, cx - 22, cy - 9, 22, 1, '#ffffff');
+      px(ctx, cx, cy - 9, 22, 1, '#ffffff');
+      px(ctx, cx, cy - 9, 1, 9, '#ffffff');
+      // Diagonal ice refraction streaks on base
+      px(ctx, cx - 14, cy - 5, 4, 2, '#e0f2fe');
+      px(ctx, cx - 11, cy - 3, 4, 2, '#ffffff');
+      px(ctx, cx + 8, cy - 6, 4, 2, '#e0f2fe');
+      // Frosted snow-white seat cushions & translucent ice backrest + armrests
+      drawSelOutIsoBox(ctx, cx, cy, 16, 6, 11, 5, '#e0f2fe', -6, 3, true);
+      drawSelOutIsoBox(ctx, cx, cy, 16, 6, 11, 5, '#e0f2fe', 6, -3, true);
+      px(ctx, cx - 13, cy - 13, 10, 1, '#ffffff');
+      px(ctx, cx + 3, cy - 19, 10, 1, '#ffffff');
+      drawSelOutIsoBox(ctx, cx, cy, 29, 13, 21, 10, '#38bdf8', -6, -3);
+      px(ctx, cx - 20, cy - 22, 18, 1, '#ffffff');
+      px(ctx, cx - 9, cy - 21, 4, 2, '#e0f2fe');
+      px(ctx, cx - 6, cy - 19, 4, 2, '#ffffff');
+      drawSelOutIsoBox(ctx, cx, cy, 20, 10, 5, 3, '#bae6fd', -17, 6);
+      drawSelOutIsoBox(ctx, cx, cy, 20, 10, 5, 3, '#bae6fd', 17, -6);
+      px(ctx, cx - 19, cy - 13, 4, 1, '#ffffff');
+      px(ctx, cx + 15, cy - 25, 4, 1, '#ffffff');
+    } else if (furniId === 'iced_chair') {
+      // 2008 Translucent Iced Chair: cyan pixel ice block with crisp 1px white frost corners & diagonal ice refraction
+      drawSelOutIsoBox(ctx, cx, cy, 10, 8, 16, 8, '#7dd3fc');
+      px(ctx, cx - 14, cy - 9, 14, 1, '#ffffff');
+      px(ctx, cx, cy - 9, 14, 1, '#ffffff');
+      px(ctx, cx - 9, cy - 5, 3, 2, '#ffffff');
+      drawSelOutIsoBox(ctx, cx, cy, 15, 5, 13, 6, '#e0f2fe', 0, 0, true);
+      drawSelOutIsoBox(ctx, cx, cy, 28, 13, 11, 5, '#38bdf8', -5, -3);
+      px(ctx, cx - 12, cy - 24, 10, 1, '#ffffff');
+      px(ctx, cx - 6, cy - 20, 3, 2, '#ffffff');
+      drawSelOutIsoBox(ctx, cx, cy, 19, 9, 4, 2, '#bae6fd', -11, 2);
+      drawSelOutIsoBox(ctx, cx, cy, 19, 9, 4, 2, '#bae6fd', 11, -2);
     } else if (
-      furniId === 'iced_chair' ||
       furniId.startsWith('plasto_chair') ||
       furniId === 'plasto_pod'
     ) {
-      // Molded colorful Plasto Chair on central tulip pedestal stem
-      fillIsoDiamond(ctx, cx, cy, 9, 4, '#cbd5e1', '#ffffff', '#64748b');
-      drawSelOutRect(ctx, cx - 2, cy - 12, 4, 11, '#e2e8f0', '#ffffff', '#94a3b8');
+      // 2008 Molded Plasto Chair: central white trumpet stem + pixel-stepped rounded plastic seat & oval backrest with 2px white specular sheen
+      fillIsoDiamond(ctx, cx, cy, 10, 5, '#e2e8f0', '#ffffff', '#64748b');
+      drawSelOutRect(ctx, cx - 2, cy - 12, 4, 11, '#f8fafc', '#ffffff', '#94a3b8');
       drawSelOutIsoBox(ctx, cx, cy, 14, 4, 14, 7, col);
-      drawSelOutIsoBox(ctx, cx, cy, 27, 13, 9, 5, col, -5, -3);
-      px(ctx, cx - 7, cy - 24, 4, 2, '#ffffff');
+      fillIsoDiamond(ctx, cx, cy - 14, 13, 6, shadeHex(col, 15), '#ffffff', shadeHex(col, -20));
+      // Rounded molded plastic backrest with open frame gap & bright 2px white sheen
+      drawSelOutIsoBox(ctx, cx, cy, 28, 11, 10, 5, col, -5, -3);
+      px(ctx, cx - 10, cy - 23, 3, 5, '#ffffff');
+      px(ctx, cx - 8, cy - 25, 4, 2, '#ffffff');
     } else if (furniId === 'plasto_parasol') {
-      // Ribbed 8-segment octagonal parasol canopy with alternating sunlit/shaded panels
-      fillIsoDiamond(ctx, cx, cy, 12, 6, '#e2e8f0', '#ffffff', '#64748b');
-      drawSelOutRect(ctx, cx - 2, cy - 54, 4, 48, '#f8fafc', '#ffffff', '#94a3b8');
-      fillIsoDiamond(ctx, cx, cy - 52, 28, 14, '#ea580c', '#fdba74', '#9a3412');
-      fillIsoDiamond(ctx, cx, cy - 56, 22, 11, '#f97316', '#fed7aa', '#c2410c');
-      fillIsoDiamond(ctx, cx, cy - 60, 13, 6, '#fef08a', '#ffffff', '#eab308');
-      // Ribbed radial ribs & scalloped fringe valance
-      px(ctx, cx - 26, cy - 51, 52, 2, '#fef08a');
-      px(ctx, cx - 1, cy - 64, 2, 14, '#fef08a');
-      px(ctx, cx - 2, cy - 66, 4, 3, '#eab308');
+      // 2008 Plasto Parasol: pixel-stepped octagonal umbrella canopy with alternating orange-and-white wedges, notched fringe, wooden pole & round bistro base
+      fillIsoDiamond(ctx, cx, cy, 13, 6, '#e2e8f0', '#ffffff', '#64748b');
+      drawSelOutIsoBox(ctx, cx, cy, 6, 5, 10, 5, '#cbd5e1');
+      drawSelOutRect(ctx, cx - 2, cy - 54, 4, 49, '#b45309', '#f59e0b', '#78350f');
+      // Octagonal canopy with alternating vibrant orange & white pixel wedges
+      fillIsoDiamond(ctx, cx, cy - 51, 29, 14, '#ea580c', '#fdba74', '#9a3412');
+      fillIsoDiamond(ctx, cx - 9, cy - 51, 10, 5, '#ffffff', '#ffffff', '#cbd5e1');
+      fillIsoDiamond(ctx, cx + 9, cy - 51, 10, 5, '#f8fafc', '#ffffff', '#94a3b8');
+      fillIsoDiamond(ctx, cx, cy - 56, 20, 9, '#f97316', '#fed7aa', '#c2410c');
+      fillIsoDiamond(ctx, cx, cy - 56, 11, 5, '#ffffff', '#ffffff', '#cbd5e1');
+      fillIsoDiamond(ctx, cx, cy - 61, 10, 5, '#ea580c', '#fdba74', '#9a3412');
+      // Notched scalloped fringe edge pixels
+      for (let fx = -24; fx <= 22; fx += 6) {
+        const fy = cy - 48 + Math.round(Math.abs(fx) * 0.28);
+        px(ctx, cx + fx, fy, 4, 3, fx % 12 === 0 ? '#f97316' : '#ffffff');
+        px(ctx, cx + fx, fy + 2, 4, 1, '#fef08a');
+      }
+      drawSelOutRect(ctx, cx - 2, cy - 68, 4, 5, '#eab308', '#fef9c3', '#854d0e');
     } else {
-      drawSelOutIsoBox(ctx, cx, cy, 18, 16, 22, 11, col);
+      // Translucent Iced Bar / Corner counter with crisp 1px white frost corners & diagonal ice refraction
+      drawSelOutIsoBox(ctx, cx, cy, 22, 20, 22, 11, '#7dd3fc');
+      drawSelOutIsoBox(ctx, cx, cy, 25, 3, 23, 11, '#e0f2fe');
+      px(ctx, cx - 21, cy - 22, 21, 1, '#ffffff');
+      px(ctx, cx, cy - 22, 21, 1, '#ffffff');
+      px(ctx, cx, cy - 22, 1, 22, '#ffffff');
+      px(ctx, cx - 12, cy - 14, 4, 2, '#ffffff');
+      px(ctx, cx - 9, cy - 11, 4, 2, '#e0f2fe');
+      px(ctx, cx + 7, cy - 15, 4, 2, '#ffffff');
     }
     return true;
   }
@@ -1647,16 +1812,27 @@ export function drawExtendedFurniSprite(
       const c1 = isGold ? '#eab308' : isSlv ? '#cbd5e1' : '#d97706';
       const cHi = isGold ? '#fef9c3' : isSlv ? '#ffffff' : '#fde68a';
       const cLo = isGold ? '#854d0e' : isSlv ? '#475569' : '#78350f';
-      // Tiered marble/mahogany pedestal + engraved brass plaque
-      drawSelOutIsoBox(ctx, cx, cy, 13, 12, 14, 7, '#78350f');
-      px(ctx, cx - 5, cy - 8, 10, 4, '#fef08a');
-      px(ctx, cx - 4, cy - 7, 8, 1, '#78350f');
-      // Narrow stem + flared chalice cup + S-curved handles + diagonal specular streak
-      drawSelOutRect(ctx, cx - 3, cy - 28, 6, 15, c1, cHi, cLo);
-      drawSelOutRect(ctx, cx - 10, cy - 46, 20, 18, c1, cHi, cLo);
-      drawSelOutRect(ctx, cx - 14, cy - 43, 4, 10, c1, cHi, cLo);
-      drawSelOutRect(ctx, cx + 10, cy - 43, 4, 10, c1, cHi, cLo);
-      px(ctx, cx - 6, cy - 43, 3, 10, '#ffffff');
+      // 2008 Champion Trophy: dark-marble pedestal with gold nameplate plaque + sculpted pixel-stepped chalice cup & curved pixel handles
+      drawSelOutIsoBox(ctx, cx, cy, 6, 5, 16, 8, '#1e293b');
+      drawSelOutIsoBox(ctx, cx, cy, 15, 9, 13, 6, '#334155');
+      drawSelOutRect(ctx, cx - 6, cy - 11, 12, 5, '#eab308', '#fef9c3', '#78350f');
+      px(ctx, cx - 4, cy - 9, 8, 1, '#78350f');
+      // Narrow stem & collar ring
+      drawSelOutRect(ctx, cx - 3, cy - 26, 6, 11, c1, cHi, cLo);
+      px(ctx, cx - 5, cy - 22, 10, 2, cHi);
+      // Pixel-stepped flared chalice cup (12 -> 18 -> 22)
+      drawSelOutRect(ctx, cx - 6, cy - 32, 12, 6, c1, cHi, cLo);
+      drawSelOutRect(ctx, cx - 9, cy - 42, 18, 10, c1, cHi, cLo);
+      drawSelOutRect(ctx, cx - 11, cy - 49, 22, 7, c1, cHi, cLo);
+      px(ctx, cx - 10, cy - 49, 20, 2, '#ffffff');
+      // Curved pixel handles
+      px(ctx, cx - 15, cy - 47, 4, 2, cHi);
+      px(ctx, cx - 16, cy - 45, 2, 7, c1);
+      px(ctx, cx - 14, cy - 38, 5, 2, cLo);
+      px(ctx, cx + 11, cy - 47, 4, 2, c1);
+      px(ctx, cx + 14, cy - 45, 2, 7, cLo);
+      px(ctx, cx + 9, cy - 38, 5, 2, cLo);
+      px(ctx, cx - 7, cy - 47, 3, 13, '#ffffff');
     } else {
       // Angled 2:1 isometric wall poster/sign
       const inner =

@@ -463,6 +463,13 @@ const DE_BADGE_OVERRIDES: Record<
   },
 };
 
+function sanitizePixlText(text: string): string {
+  return text
+    .replace(/Habboween/gi, 'PIXLween')
+    .replace(/Habbos/g, 'PIXLs')
+    .replace(/Habbo/gi, 'PIXL');
+}
+
 export function getLocalizedBadgeMeta(
   badge: BadgeDef,
   lang: LanguageCode
@@ -470,20 +477,22 @@ export function getLocalizedBadgeMeta(
   if (lang === 'de') {
     const override = DE_BADGE_OVERRIDES[badge.id];
     return {
-      name: badge.nameDe || override?.name || badge.name,
-      description:
+      name: sanitizePixlText(badge.nameDe || override?.name || badge.name),
+      description: sanitizePixlText(
         badge.descriptionDe ||
-        override?.description ||
-        `${badge.description} (Offizielles [${badge.code}] Sammler-Badge)`,
-      unlockHint:
+          override?.description ||
+          `${badge.description} (Offizielles [${badge.code}] Sammler-Badge)`
+      ),
+      unlockHint: sanitizePixlText(
         badge.unlockHintDe ||
-        override?.unlockHint ||
-        `So erhältst du es: ${badge.unlockHint}`,
+          override?.unlockHint ||
+          `So erhältst du es: ${badge.unlockHint}`
+      ),
     };
   }
   return {
-    name: badge.name,
-    description: badge.description,
-    unlockHint: badge.unlockHint,
+    name: sanitizePixlText(badge.name),
+    description: sanitizePixlText(badge.description),
+    unlockHint: sanitizePixlText(badge.unlockHint),
   };
 }

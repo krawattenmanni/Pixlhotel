@@ -212,6 +212,10 @@ export default function App() {
   });
 
   const [cmsTab, setCmsTab] = useState<CmsTab>('me');
+  const [communitySubView, setCommunitySubView] = useState<
+    'community' | 'news' | 'rares' | 'leaderboard' | 'badges'
+  >('community');
+  const [selectedNewsArticleId, setSelectedNewsArticleId] = useState<string | null>(null);
   const [lang, setLang] = useState<LanguageCode>(() => loadSavedLanguage());
   const [theme, setTheme] = useState<AppTheme>(() => loadSavedTheme());
   const [legalModalTab, setLegalModalTab] = useState<LegalModalTab | null>(null);
@@ -2781,6 +2785,7 @@ export default function App() {
         customBadges={customBadges}
         catalogPages={catalogPages}
         catalogItems={catalogItems}
+        onlineCount={trueOnlineCount}
         muted={muted}
         lang={lang}
         theme={theme}
@@ -2880,7 +2885,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#bce0fd] flex flex-col">
+    <div className="holocms-page-bg min-h-screen w-full max-w-full overflow-x-hidden bg-[#e3e3db] flex flex-col">
       <CmsHeader
         activeTab={cmsTab}
         onSelectTab={(tab) => {
@@ -2888,7 +2893,14 @@ export default function App() {
             setViewingPageUsername(player.username);
             setMyPageSource('own');
           }
+          if (tab === 'community') {
+            setCommunitySubView('community');
+          }
           setCmsTab(tab);
+        }}
+        onOpenNews={() => {
+          setCommunitySubView('news');
+          setCmsTab('community');
         }}
         onEnterHotel={() => handleEnterHotel()}
         onlineCount={trueOnlineCount}
@@ -2905,16 +2917,21 @@ export default function App() {
         onToggleTheme={handleToggleTheme}
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-0 sm:px-6 pb-6">
-        <div className="border-x border-b border-[#000000] bg-[#ffffff] px-3 py-4 sm:px-5 sm:py-5 shadow-[0_3px_0_rgba(0,36,70,0.16)]">
+      <main id="container" className="w-full max-w-[930px] mx-auto flex-1 px-2 md:px-0 pb-6">
+        <div
+          id="content"
+          className="border-x border-b border-[#000000] bg-[#ffffff] px-2.5 py-3 sm:px-4 sm:py-4 shadow-[0_2px_0_rgba(0,0,0,0.14)]"
+        >
         {cmsTab === 'me' && (
           <MeDashboard
             player={player}
             rooms={rooms}
             roomOccupancyMap={roomOccupancyMap}
             friends={friendProfiles}
+            directory={directory}
             news={news}
             customBadges={customBadges}
+            openHelpTicketsCount={helpTickets.filter((tk) => tk.status !== 'resolved').length}
             lang={lang}
             theme={theme}
             onSaveMotto={handleSaveMotto}
@@ -2937,6 +2954,15 @@ export default function App() {
             onInspectPlayer={(profileId) => {
               setSelectedDirectoryPlayerId(profileId);
               setCmsTab('friends');
+            }}
+            onToggleFriend={handleToggleFriend}
+            onNavigateTab={(tab) => setCmsTab(tab)}
+            onOpenNewsArticle={(articleId) => {
+              if (articleId) {
+                setSelectedNewsArticleId(articleId);
+              }
+              setCommunitySubView('news');
+              setCmsTab('community');
             }}
           />
         )}
@@ -2990,7 +3016,24 @@ export default function App() {
             news={news}
             player={player}
             accounts={accounts}
+            directory={directory}
+            rooms={rooms}
+            roomOccupancyMap={roomOccupancyMap}
             customBadges={customBadges}
+            lang={lang}
+            theme={theme}
+            initialSubView={communitySubView}
+            initialArticleId={selectedNewsArticleId}
+            onSelectSubView={(sub) => setCommunitySubView(sub)}
+            onEnterRoom={(roomId) => handleEnterHotel(roomId)}
+            onViewMyPage={(uname) => {
+              setViewingPageUsername(uname);
+              setMyPageSource(
+                uname.toLowerCase() === player.username.toLowerCase() ? 'own' : 'friend'
+              );
+              setCmsTab('mypage');
+            }}
+            onToggleFriend={handleToggleFriend}
             onEquipBadge={handleEquipBadge}
           />
         )}
@@ -3080,7 +3123,7 @@ export default function App() {
             };
         return (
           <div
-            className="fixed top-3.5 right-3.5 z-[72] w-80 overflow-hidden border border-[#000000] bg-[#1e1e1e] text-white shadow-[0_6px_0_rgba(0,0,0,0.45)]"
+            className="fixed top-3.5 right-3 left-3 sm:left-auto z-[72] sm:w-80 max-w-full overflow-hidden border border-[#000000] bg-[#1e1e1e] text-white shadow-[0_6px_0_rgba(0,0,0,0.45)]"
             data-testid="badge-received-alert"
             role="status"
             aria-live="polite"
@@ -3275,6 +3318,7 @@ export default function App() {
         <PixlFooterBar
           lang={lang}
           theme={theme}
+          onToggleTheme={handleToggleTheme}
           onOpenLegal={(tab) => setLegalModalTab(tab)}
         />
       </footer>

@@ -61,7 +61,7 @@ export function InventoryDock({
 
   return (
     <div
-      className="pointer-events-auto fixed bottom-28 sm:bottom-14 left-3 z-30 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] max-h-[62vh] flex flex-col client-window overflow-hidden"
+      className="pointer-events-auto fixed bottom-28 sm:bottom-14 left-3 z-30 min-w-[290px] sm:min-w-[340px] w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] max-h-[62vh] flex flex-col client-window overflow-hidden"
       role="region"
       aria-label="Inventory and My Badges"
       data-testid="inventory-dock"

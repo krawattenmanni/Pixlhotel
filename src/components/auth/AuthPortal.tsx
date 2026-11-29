@@ -1,20 +1,18 @@
-import { useState } from 'react';
-import { Ban, Check, KeyRound, Moon, Sun, UserPlus } from 'lucide-react';
+import { AlertTriangle, Check, HelpCircle, Moon, Sparkles, Sun, Tag, UserPlus } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
 import { formatOnlineCountLabel } from '../../game/clientFeatures';
-import {
-  ADMIN_PLAYER_STATE,
-  BADGE_CATALOGUE,
-  CLOTHING_PALETTE,
-  HAIR_PALETTE,
-} from '../../game/data';
+import { AVATAR_LOOK_PRESETS } from '../../game/data';
+import { habboAudio } from '../../game/habboAudio';
 import { t, type AppTheme } from '../../game/i18n';
-import type { HairStyle, LanguageCode, LookConfig } from '../../game/types';
-import {
-  FEMALE_STARTER_PRESETS,
-  MALE_STARTER_PRESETS,
-} from '../../game/wardrobeOptions';
+import type { LanguageCode, LookConfig } from '../../game/types';
 import { LegalModal, PixlFooterBar, type LegalModalTab } from '../LegalModal';
-import { PixelAvatarCanvas, PixelBadgeSprite } from '../PixelSpriteCanvas';
+import { IconCoin } from '../PixelCmsIcons';
+import {
+  PixelAvatarCanvas,
+  PixelBadge,
+  PixelFurniCanvas,
+  PixelHeadCanvas,
+} from '../PixelSpriteCanvas';
 
 interface AuthPortalProps {
   onlineCount?: number;
@@ -26,7 +24,9 @@ interface AuthPortalProps {
     username: string,
     password: string,
     rememberMe?: boolean
-  ) => { ok: boolean; banned?: boolean; message: string } | Promise<{ ok: boolean; banned?: boolean; message: string }>;
+  ) =>
+    | { ok: boolean; message: string; banInfo?: { reason: string; addedBy: string } }
+    | Promise<{ ok: boolean; message: string; banInfo?: { reason: string; addedBy: string } }>;
   onRegister: (
     username: string,
     password: string,
@@ -39,770 +39,1031 @@ interface AuthPortalProps {
   onContinueAsGuest: () => void | Promise<void>;
 }
 
-const QUICK_HAIRS_M: { id: HairStyle; label: string }[] = [
-  { id: 'quiff', label: 'Quiff' },
-  { id: 'spiky', label: 'Spiky' },
-  { id: 'pompadour', label: 'Pompadour' },
-  { id: 'side_part', label: 'Side-Part' },
-  { id: 'mohawk', label: 'Mohawk' },
-];
-
-const QUICK_HAIRS_F: { id: HairStyle; label: string }[] = [
-  { id: 'long', label: 'Wavy Long' },
-  { id: 'ponytail', label: 'Ponytail' },
-  { id: 'pigtails', label: 'Pigtails' },
-  { id: 'bob', label: 'Sleek Bob' },
-  { id: 'princess_bun', label: 'Princess Bun' },
+const FRONTPAGE_HOTEL_TAGS: { tag: string; sizeClass: string; desc: string }[] = [
+  { tag: 'lido-pool', sizeClass: 'text-[13px] font-extrabold', desc: 'Dive off the high board & splash with friends at the Lido Deck!' },
+  { tag: 'dragon-lamps', sizeClass: 'text-[12px] font-bold', desc: 'Collect Fire, Jade, Gold, Silver & Frost Dragon Lamps!' },
+  { tag: 'thrones', sizeClass: 'text-[14px] font-extrabold', desc: 'The iconic red velvet & gold PIXL Throne!' },
+  { tag: 'pixl-club', sizeClass: 'text-[12px] font-bold', desc: 'Unlock exclusive PC hairstyles, dances & multi-floor room models!' },
+  { tag: 'battle-banzai', sizeClass: 'text-[11px] font-semibold', desc: 'Lock tiles in the neon Battle Banzai Arena!' },
+  { tag: 'rare-trading', sizeClass: 'text-[13px] font-bold', desc: 'Trade rares safely in the Rare Trading Floor!' },
+  { tag: 'rooftop-cafe', sizeClass: 'text-[11px] font-semibold', desc: 'Sunset drinks overlooking the 2008 pixel skyline!' },
+  { tag: 'welcome-lounge', sizeClass: 'text-[12px] font-bold', desc: 'Meet new PIXLs in the official Welcome Lounge!' },
+  { tag: 'pets', sizeClass: 'text-[11px] font-semibold', desc: 'Adopt Terriers, Kittens & Baby Dragons!' },
+  { tag: 'rollers', sizeClass: 'text-[11px] font-semibold', desc: 'Build mazes & obstacle courses with motorized rollers!' },
+  { tag: 'badges', sizeClass: 'text-[13px] font-extrabold', desc: 'Earn and display up to 5 custom 2008 pixel-art badges!' },
+  { tag: 'oriental-tea', sizeClass: 'text-[11px] font-semibold', desc: 'Relax by the koi pond in the Oriental Tea Room!' },
 ];
 
 export function AuthPortal({
-  onlineCount = 0,
+  onlineCount = 1,
   lang = 'en',
   onChangeLang,
   theme = 'light',
   onToggleTheme,
   onLogin,
   onRegister,
-  onContinueAsGuest,
 }: AuthPortalProps) {
-  const [legalModalTab, setLegalModalTab] = useState<LegalModalTab | null>(null);
-  const [loginName, setLoginName] = useState('');
+  const isDark = theme === 'dark';
+
+  // Login Form State (HoloCMS index.php #loginbox)
+  const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
+  const [showRememberBubble, setShowRememberBubble] = useState(false);
+  const [showForgotHelper, setShowForgotHelper] = useState(false);
+  const [loginBusy, setLoginBusy] = useState(false);
   const [loginFeedback, setLoginFeedback] = useState<{
     ok: boolean;
-    banned?: boolean;
     text: string;
+    banInfo?: { reason: string; addedBy: string };
   } | null>(null);
-  const [loggingIn, setLoggingIn] = useState(false);
 
-  const [regName, setRegName] = useState('');
-  const [regMail, setRegMail] = useState('');
-  const [regGender, setRegGender] = useState<'M' | 'F'>('M');
-  const [presetIdx, setPresetIdx] = useState(0);
+  // Registration Form State (HoloCMS inline register panel)
+  const [regHighlighted, setRegHighlighted] = useState(false);
+  const [regUsername, setRegUsername] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regConfirm, setRegConfirm] = useState('');
-  const [regMotto, setRegMotto] = useState('');
-  const [regLook, setRegLook] = useState<LookConfig>(() => ({
-    ...MALE_STARTER_PRESETS[0],
-    gender: 'M',
-  }));
+  const [regMail, setRegMail] = useState('');
+  const [regGender, setRegGender] = useState<'M' | 'F'>('M');
+  const [regMotto, setRegMotto] = useState('New in PIXL Hotel!');
+  const [selectedPresetIndex, setSelectedPresetIndex] = useState(0);
+  const [regBusy, setRegBusy] = useState(false);
   const [regFeedback, setRegFeedback] = useState<{ ok: boolean; text: string } | null>(null);
-  const [registering, setRegistering] = useState(false);
 
-  const handleSelectGender = (nextGender: 'M' | 'F') => {
-    setRegGender(nextGender);
-    setPresetIdx(0);
-    const presets = nextGender === 'F' ? FEMALE_STARTER_PRESETS : MALE_STARTER_PRESETS;
-    setRegLook({
-      ...presets[0],
-      gender: nextGender,
-      accessory: nextGender === 'F' ? 'none' : presets[0].accessory,
-    });
+  // Footer Tag Cloud & Legal Modal
+  const [selectedTagInfo, setSelectedTagInfo] = useState<{ tag: string; desc: string } | null>(null);
+  const [legalModalTab, setLegalModalTab] = useState<LegalModalTab | null>(null);
+
+  const regUsernameRef = useRef<HTMLInputElement | null>(null);
+  const regSectionRef = useRef<HTMLDivElement | null>(null);
+
+  const selectedLook = AVATAR_LOOK_PRESETS[selectedPresetIndex]?.look ?? AVATAR_LOOK_PRESETS[0].look;
+
+  const focusRegistrationForm = () => {
+    habboAudio.playUiClick();
+    setRegHighlighted(true);
+    regSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    setTimeout(() => {
+      regUsernameRef.current?.focus();
+    }, 80);
   };
 
-  const handleCyclePreset = () => {
-    const presets = regGender === 'F' ? FEMALE_STARTER_PRESETS : MALE_STARTER_PRESETS;
-    const nextIdx = (presetIdx + 1) % presets.length;
-    setPresetIdx(nextIdx);
-    const chosen = presets[nextIdx];
-    setRegLook({
-      ...chosen,
-      gender: regGender,
-      accessory:
-        regGender === 'F' &&
-        chosen.accessory !== 'none' &&
-        chosen.accessory !== 'tiara' &&
-        chosen.accessory !== 'sunglasses' &&
-        chosen.accessory !== 'flower_clip'
-          ? 'none'
-          : chosen.accessory,
-    });
-  };
-
-  const handleLoginSubmit = async (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setLoggingIn(true);
+    if (loginBusy) return;
+    setLoginBusy(true);
+    setLoginFeedback(null);
     try {
-      const res = await onLogin(loginName, loginPassword, rememberMe);
-      setLoginFeedback({ ok: res.ok, banned: res.banned, text: res.message });
+      const res = await onLogin(loginUsername, loginPassword, rememberMe);
+      setLoginFeedback({ ok: res.ok, text: res.message, banInfo: res.banInfo });
     } finally {
-      setLoggingIn(false);
+      setLoginBusy(false);
     }
   };
 
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
+  const handleRegisterSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setRegistering(true);
+    if (regBusy) return;
+    setRegBusy(true);
+    setRegFeedback(null);
     try {
-      const finalLook: LookConfig = {
-        ...regLook,
-        gender: regGender,
-      };
       const res = await onRegister(
-        regName,
+        regUsername,
         regPassword,
         regConfirm,
         regMotto,
-        finalLook,
+        selectedLook,
         regMail,
         regGender
       );
       setRegFeedback({ ok: res.ok, text: res.message });
     } finally {
-      setRegistering(false);
+      setRegBusy(false);
     }
   };
 
-  const isDark = theme === 'dark';
-
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden habbo-bg-sky flex flex-col justify-between">
-      {/* Classic HoloCMS Frontpage Sky Header + Skyline Silhouette */}
+    <div
+      id="frontpage-wrapper"
+      className={`holocms-page-bg min-h-screen w-full max-w-full overflow-x-hidden flex flex-col justify-between ${
+        isDark ? 'bg-[#0a0f18] text-[#f1f5f9]' : 'bg-[#e3e3db] text-[#000000]'
+      }`}
+    >
+      {/* ===================================================================== */}
+      {/* 1. TOP #header-container: #bce0ee SKY-BLUE BANNER + #pixls-online      */}
+      {/* ===================================================================== */}
       <header
+        id="header-container"
         data-testid="auth-header-banner"
-        className={`relative overflow-hidden border-b border-[#000000] pt-4 pb-8 ${
+        className={`relative w-full overflow-hidden border-b border-[#000000] ${
           isDark
-            ? 'bg-gradient-to-b from-[#09111e] via-[#0f1d32] to-[#132238]'
-            : 'bg-gradient-to-b from-[#6ec2f7] via-[#9bd6fb] to-[#bce0fd]'
+            ? 'bg-gradient-to-b from-[#09111e] via-[#102038] to-[#162944]'
+            : 'bg-[#bce0ee]'
         }`}
       >
-        <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-90" aria-hidden="true">
+        {/* Top HoloCMS Utility Strip (bg-[#0f172a] text-white px-3 py-1.5 — Dark Hotel toggle lives in bottom footer) */}
+        <div className="relative z-20 border-b border-[#000000] bg-[#0f172a] text-white">
+          <div className="mx-auto flex w-full max-w-[930px] items-center justify-between gap-2 px-3 py-1.5 text-[11px]">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-pixel text-[10px] tracking-wider text-[#ffd400] shrink-0">
+                PIXL HOTEL
+              </span>
+              <span className="text-sky-300/60 shrink-0" aria-hidden="true">
+                ·
+              </span>
+              <span className="truncate font-semibold text-sky-100">
+                {t(lang, 'auth_subtitle')}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {onChangeLang && (
+                <div
+                  className="inline-flex items-center rounded-[2px] border border-[#000000] bg-[#1e293b] p-0.5 text-[10px] font-bold"
+                  title="Switch Language (EN / DE)"
+                >
+                  <button
+                    type="button"
+                    data-testid="auth-lang-en"
+                    onClick={() => onChangeLang('en')}
+                    className={`px-1.5 py-0.2 rounded-[1px] cursor-pointer ${
+                      lang === 'en' ? 'bg-[#ffd400] text-black' : 'text-sky-200 hover:text-white'
+                    }`}
+                  >
+                    EN
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="auth-lang-de"
+                    onClick={() => onChangeLang('de')}
+                    className={`px-1.5 py-0.2 rounded-[1px] cursor-pointer ${
+                      lang === 'de' ? 'bg-[#ffd400] text-black' : 'text-sky-200 hover:text-white'
+                    }`}
+                  >
+                    DE
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Pixel Clouds / Night Stars & 2008 Hotel Skyline */}
+        <div className="pointer-events-none absolute inset-x-0 top-6 bottom-0 overflow-hidden" aria-hidden="true">
           {isDark ? (
-            <svg className="absolute inset-0 h-full w-full" viewBox="0 0 800 80" shapeRendering="crispEdges">
-              {/* Crescent Moon */}
-              <rect x="64" y="10" width="14" height="18" fill="#fde047" />
-              <rect x="60" y="14" width="22" height="10" fill="#fde047" />
-              <rect x="70" y="12" width="10" height="14" fill="#09111e" />
-              {/* Pixel Stars */}
-              <rect x="28" y="16" width="3" height="3" fill="#ffffff" />
-              <rect x="148" y="12" width="3" height="3" fill="#fef08a" />
-              <rect x="260" y="20" width="3" height="3" fill="#38bdf8" />
-              <rect x="390" y="10" width="4" height="4" fill="#ffffff" />
-              <rect x="520" y="16" width="3" height="3" fill="#fde047" />
-              <rect x="680" y="12" width="4" height="4" fill="#ffffff" />
-              <rect x="752" y="22" width="3" height="3" fill="#bae6fd" />
+            <svg
+              className="absolute inset-0 h-full w-full"
+              viewBox="0 0 1200 90"
+              preserveAspectRatio="xMidYMin slice"
+              shapeRendering="crispEdges"
+            >
+              <rect x="92" y="8" width="16" height="20" fill="#fde047" />
+              <rect x="88" y="12" width="24" height="12" fill="#fde047" />
+              <rect x="98" y="10" width="12" height="16" fill="#0b1526" />
+              <rect x="46" y="14" width="3" height="3" fill="#ffffff" />
+              <rect x="164" y="10" width="4" height="4" fill="#fef08a" />
+              <rect x="238" y="22" width="3" height="3" fill="#bae6fd" />
+              <rect x="342" y="12" width="4" height="4" fill="#ffffff" />
+              <rect x="536" y="8" width="4" height="4" fill="#ffffff" />
+              <rect x="780" y="14" width="3" height="3" fill="#fef08a" />
+              <rect x="970" y="18" width="3" height="3" fill="#ffffff" />
+              <rect x="1084" y="12" width="4" height="4" fill="#fde047" />
             </svg>
           ) : (
             <>
-              <svg className="absolute left-6 top-2 h-9 w-36" viewBox="0 0 120 32" shapeRendering="crispEdges">
+              <svg className="absolute left-8 top-2 h-8 w-32 opacity-90" viewBox="0 0 120 32" shapeRendering="crispEdges">
                 <rect x="20" y="8" width="60" height="16" fill="#ffffff" />
                 <rect x="8" y="14" width="84" height="12" fill="#ffffff" />
                 <rect x="32" y="2" width="32" height="10" fill="#ffffff" />
+                <rect x="8" y="24" width="84" height="3" fill="#d8efff" />
               </svg>
-              <svg className="absolute right-12 top-3 h-10 w-40" viewBox="0 0 140 32" shapeRendering="crispEdges">
+              <svg className="absolute right-10 top-2 h-9 w-40 opacity-90" viewBox="0 0 140 32" shapeRendering="crispEdges">
                 <rect x="30" y="6" width="72" height="16" fill="#ffffff" />
                 <rect x="14" y="13" width="104" height="13" fill="#ffffff" />
+                <rect x="48" y="1" width="34" height="8" fill="#ffffff" />
+                <rect x="14" y="24" width="104" height="3" fill="#d8efff" />
               </svg>
             </>
           )}
-          {/* Pixel Hotel Skyline Silhouette along bottom */}
+
+          {/* Horizon Skyline */}
           <svg
-            className={`absolute bottom-0 left-0 h-8 w-full ${isDark ? 'opacity-90' : 'opacity-35'}`}
-            viewBox="0 0 800 32"
-            preserveAspectRatio="none"
+            className="absolute bottom-0 left-0 h-14 w-full"
+            viewBox="0 0 1200 56"
+            preserveAspectRatio="xMidYMax slice"
             shapeRendering="crispEdges"
           >
-            <rect x="0" y="22" width="800" height="10" fill={isDark ? '#0b1626' : '#1d4e78'} />
-            <rect x="20" y="10" width="34" height="22" fill={isDark ? '#112236' : '#1d4e78'} />
-            <rect x="74" y="6" width="44" height="26" fill={isDark ? '#182f49' : '#2b6ca3'} />
-            <rect x="140" y="14" width="28" height="18" fill={isDark ? '#112236' : '#1d4e78'} />
-            <rect x="210" y="4" width="52" height="28" fill={isDark ? '#162a42' : '#1d4e78'} />
-            <rect x="310" y="11" width="38" height="21" fill={isDark ? '#182f49' : '#2b6ca3'} />
-            <rect x="420" y="7" width="48" height="25" fill={isDark ? '#162a42' : '#1d4e78'} />
-            <rect x="520" y="13" width="36" height="19" fill={isDark ? '#182f49' : '#2b6ca3'} />
-            <rect x="610" y="5" width="56" height="27" fill={isDark ? '#162a42' : '#1d4e78'} />
-            <rect x="710" y="12" width="40" height="20" fill={isDark ? '#182f49' : '#2b6ca3'} />
-            {isDark && (
-              <>
-                <rect x="82" y="10" width="5" height="5" fill="#fde047" />
-                <rect x="96" y="16" width="5" height="5" fill="#38bdf8" />
-                <rect x="220" y="10" width="6" height="5" fill="#fde047" />
-                <rect x="236" y="16" width="6" height="5" fill="#fde047" />
-                <rect x="432" y="12" width="5" height="5" fill="#38bdf8" />
-                <rect x="446" y="18" width="5" height="5" fill="#fde047" />
-                <rect x="622" y="10" width="6" height="5" fill="#fde047" />
-                <rect x="638" y="16" width="6" height="5" fill="#38bdf8" />
-              </>
-            )}
+            <rect x="0" y="42" width="1200" height="14" fill={isDark ? '#0b1626' : '#89bee8'} />
+            <rect x="24" y="26" width="36" height="30" fill={isDark ? '#112236' : '#77b0de'} />
+            <rect x="68" y="18" width="44" height="38" fill={isDark ? '#162a42' : '#68a3d3'} />
+            <rect x="240" y="22" width="48" height="34" fill={isDark ? '#162a42' : '#68a3d3'} />
+            <rect x="415" y="16" width="56" height="40" fill={isDark ? '#162a42' : '#68a3d3'} />
+            <rect x="570" y="20" width="44" height="36" fill={isDark ? '#1d3552' : '#4f83ae'} />
+            <rect x="620" y="6" width="68" height="50" fill={isDark ? '#9a3412' : '#d9660b'} />
+            <rect x="624" y="8" width="60" height="48" fill={isDark ? '#c2410c' : '#f58220'} />
+            <rect x="638" y="2" width="32" height="6" fill="#1d4e78" />
+            <rect x="630" y="14" width="8" height="6" fill="#fde047" />
+            <rect x="644" y="14" width="8" height="6" fill="#fde047" />
+            <rect x="658" y="14" width="8" height="6" fill="#38bdf8" />
+            <rect x="630" y="24" width="8" height="6" fill="#38bdf8" />
+            <rect x="644" y="24" width="8" height="6" fill="#fde047" />
+            <rect x="658" y="24" width="8" height="6" fill="#fde047" />
+            <rect x="694" y="24" width="58" height="32" fill={isDark ? '#1e3a5f' : '#2b6ca3'} />
+            <rect x="768" y="14" width="46" height="42" fill={isDark ? '#1a304c' : '#5b8db8'} />
+            <rect x="910" y="18" width="54" height="38" fill={isDark ? '#1a304c' : '#5b8db8'} />
+            <rect x="1060" y="16" width="52" height="40" fill={isDark ? '#162a42' : '#68a3d3'} />
           </svg>
         </div>
 
-        <div className="relative mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-3 sm:gap-4">
-            <div className="flex items-center gap-2 rounded-[3px] border border-[#000000] bg-gradient-to-b from-[#ffe44d] to-[#f5b400] px-3.5 py-2 shadow-[inset_0_1px_0_#fff9c4,0_3px_0_#9e6e00]">
-              <svg className="h-6 w-6 shrink-0" viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">
-                <rect x="6" y="1" width="4" height="2" fill="#dc2626" />
-                <rect x="4" y="3" width="8" height="2" fill="#2563eb" />
-                <rect x="2" y="5" width="12" height="6" fill="#1e293b" />
-                <rect x="3" y="6" width="4" height="4" fill="#38bdf8" />
-                <rect x="9" y="6" width="4" height="4" fill="#facc15" />
-                <rect x="4" y="11" width="8" height="3" fill="#0f172a" />
+        {/* Main Header Content inside 930px container: Beveled Gold PIXL HOTEL Logo Left + Crisp White #pixls-online Counter Box Right */}
+        <div id="header" className="relative z-10 mx-auto flex w-full max-w-[930px] flex-wrap items-center justify-between gap-3 px-3 pt-3.5 pb-2">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 rounded-[3px] border border-[#000000] bg-gradient-to-b from-[#ffe259] via-[#ffd400] to-[#f59e0b] px-3.5 py-1.5 shadow-[inset_0_1px_0_#fff9c4,0_3px_0_#78350f]">
+              <svg className="h-6 w-6 shrink-0" viewBox="0 0 24 24" shapeRendering="crispEdges" aria-hidden="true">
+                <rect x="6" y="2" width="12" height="3" fill="#dc2626" />
+                <rect x="4" y="5" width="16" height="14" fill="#1e3a8a" />
+                <rect x="6" y="7" width="12" height="10" fill="#38bdf8" />
+                <rect x="8" y="9" width="4" height="4" fill="#fef08a" />
+                <rect x="12" y="13" width="4" height="3" fill="#ffffff" />
               </svg>
-              <span className="font-pixel text-xl sm:text-2xl tracking-wider text-[#111827]">PIXL</span>
-              <span className="rounded-[2px] border border-[#000000] bg-[#9e1b1b] px-1.5 py-0.5 font-pixel text-[9px] font-bold text-[#fef08a]">
-                HOTEL
-              </span>
-            </div>
-            <div>
-              <h1 className={`font-pixel text-sm sm:text-base ${isDark ? 'text-[#f1f5f9]' : 'text-[#0f3454]'}`}>
-                Make friends, build rooms, collect rares!
-              </h1>
-              <div className="mt-1 flex flex-wrap items-center gap-2">
-                <p className={`text-[11px] font-bold ${isDark ? 'text-sky-300' : 'text-[#1d4e78]'}`}>
-                  Welcome to PIXL Hotel — check in now!
-                </p>
-                <span
-                  data-testid="auth-online-count-label"
-                  className={`inline-flex items-center gap-1.5 rounded-[3px] border border-[#000000] px-2 py-0.5 text-[10px] font-bold ${
-                    isDark ? 'bg-[#141d2b] text-[#f1f5f9]' : 'bg-white text-[#0f3454]'
-                  }`}
-                >
-                  <span className="inline-block h-2 w-2 rounded-[1px] border border-[#14532d] bg-[#22c55e]" />
-                  {formatOnlineCountLabel(onlineCount)}
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-pixel text-lg tracking-wider text-[#111827] drop-shadow-[1px_1px_0_#ffffff] sm:text-2xl">
+                  PIXL
+                </span>
+                <span className="rounded-[2px] border border-[#000000] bg-[#991b1b] px-1.5 py-0.5 font-pixel text-[8px] font-bold text-[#fef08a] sm:text-[10px]">
+                  HOTEL
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {onToggleTheme && (
+          <div className="flex items-center gap-2.5">
+            {/* Crisp White #pixls-online Counter Box (#ffffff rounded pixel container) */}
+            <div
+              id="pixls-online"
+              className={`relative inline-flex items-center gap-2 rounded-[3px] border border-[#000000] px-3 py-1.5 text-[11px] font-bold shadow-[0_2px_0_rgba(0,0,0,0.22)] ${
+                isDark
+                  ? 'bg-[#1e293b] text-[#f8fafc]'
+                  : 'bg-[#ffffff] text-[#000000]'
+              }`}
+            >
+              <span className="inline-block h-2.5 w-2.5 rounded-[1px] border border-[#14532d] bg-[#22c55e]" />
+              <span data-testid="auth-online-count-label">
+                {formatOnlineCountLabel(onlineCount)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* #navi: 28px Height Tabs on Login Page (Sign in active white tab + Green #tab-register-now tab) */}
+        <nav id="navi" aria-label="Login navigation" className="relative z-10 mx-auto w-full max-w-[930px] px-3">
+          <ul className="flex items-end gap-1.5 list-none m-0 p-0">
+            <li className="selected">
+              <span className="holo-nav-tab-selected inline-flex h-[28px] items-center px-4 text-[11px]">
+                Sign in
+              </span>
+            </li>
+            <li id="tab-register-now">
               <button
                 type="button"
-                data-testid="auth-theme-toggle-btn"
-                onClick={onToggleTheme}
-                title={theme === 'dark' ? t(lang, 'theme_light') : t(lang, 'theme_dark')}
-                className="inline-flex items-center gap-1 rounded-[2px] border border-[#000000] bg-[#0f2942] px-2.5 py-1.5 text-[10px] font-bold text-[#ffd400] hover:bg-[#1e4368] cursor-pointer"
+                data-testid="tab-register-now"
+                onClick={focusRegistrationForm}
+                className="holo-nav-tab-green inline-flex h-[28px] items-center gap-1 px-4 text-[11px] font-bold hover:brightness-105 cursor-pointer"
               >
-                {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-                <span>{theme === 'dark' ? t(lang, 'theme_light') : t(lang, 'theme_dark')}</span>
+                <UserPlus className="h-3.5 w-3.5" />
+                Register now!
               </button>
-            )}
-
-            {onChangeLang && (
-              <div className="inline-flex items-center rounded-[2px] border border-[#000000] bg-[#0f2942] p-0.5 text-[10px] font-bold">
-                <button
-                  type="button"
-                  onClick={() => onChangeLang('en')}
-                  className={`px-1.5 py-0.5 rounded-[1px] cursor-pointer ${
-                    lang === 'en' ? 'bg-[#ffd400] text-black' : 'text-sky-200 hover:text-white'
-                  }`}
-                >
-                  EN
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onChangeLang('de')}
-                  className={`px-1.5 py-0.5 rounded-[1px] cursor-pointer ${
-                    lang === 'de' ? 'bg-[#ffd400] text-black' : 'text-sky-200 hover:text-white'
-                  }`}
-                >
-                  DE
-                </button>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={onContinueAsGuest}
-              className="habbo-btn-green px-4 py-2 text-[11px] font-bold cursor-pointer whitespace-nowrap"
-            >
-              Continue as Guest (PixelGuest) &rsaquo;
-            </button>
-          </div>
-        </div>
+            </li>
+          </ul>
+        </nav>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 space-y-5">
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
-          {/* SIGN IN BOX */}
-          <section className="habbo-box md:col-span-6 flex flex-col justify-between">
-            <div>
-              <div className="habbo-box-header habbo-header-blue flex items-center gap-2">
-                <KeyRound className="h-3.5 w-3.5 text-[#ffd400]" />
-                Sign In to PIXL Hotel
-              </div>
-
-              <form onSubmit={handleLoginSubmit} className="p-4 space-y-3.5">
-                <div>
-                  <label htmlFor="login-username" className="block text-[11px] font-bold text-[#1f2937]">
-                    PIXL Name
-                  </label>
-                  <input
-                    id="login-username"
-                    type="text"
-                    autoComplete="username"
-                    value={loginName}
-                    onChange={(e) => setLoginName(e.target.value)}
-                    placeholder="e.g. PixelHero"
-                    className="mt-1 w-full rounded-[2px] border border-[#000000] bg-white px-2.5 py-1.5 text-[12px] font-bold text-[#111827] focus:border-[#2b6ca3] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="login-password" className="block text-[11px] font-bold text-[#1f2937]">
-                    Password
-                  </label>
-                  <input
-                    id="login-password"
-                    type="password"
-                    autoComplete="current-password"
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder="Enter your password..."
-                    className="mt-1 w-full rounded-[2px] border border-[#000000] bg-white px-2.5 py-1.5 text-[12px] font-bold text-[#111827] focus:border-[#2b6ca3] focus:outline-none"
-                  />
-                </div>
-
-                {/* Keep me logged in (Eingeloggt bleiben) pixel checkbox button */}
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={rememberMe}
-                  data-testid="remember-me-toggle"
-                  onClick={() => setRememberMe((prev) => !prev)}
-                  className={`flex w-full items-center justify-between rounded-[2px] border px-2.5 py-2 text-left text-[11px] font-bold cursor-pointer transition-colors ${
-                    rememberMe
-                      ? 'border-[#000000] bg-[#eef6fc] text-[#0f3454]'
-                      : 'border-[#94a3b8] bg-[#f8fafc] text-[#475569]'
+      {/* ===================================================================== */}
+      {/* MAIN 2008 HOLOCMS 930px CONTAINER (#container -> #content)            */}
+      {/* ===================================================================== */}
+      <main id="container" className="w-full max-w-[930px] mx-auto flex-1 px-2 md:px-0 py-3.5">
+        <div
+          id="content"
+          className={`rounded-[3px] border border-[#000000] p-2.5 sm:p-4 shadow-[0_2px_0_rgba(0,0,0,0.14)] ${
+            isDark ? 'bg-[#141d2b] text-[#f1f5f9]' : 'bg-[#ffffff] text-[#000000]'
+          }`}
+        >
+          <div className="flex flex-col md:flex-row gap-3 items-start">
+            {/* =============================================================== */}
+            {/* 2. LEFT COLUMN (#column1):                                      */}
+            {/*    PIXL Hotel Panorama + "Join now, it's free »" + Inline Reg   */}
+            {/* =============================================================== */}
+            <div id="column1" className="w-full md:flex-1 min-w-0 space-y-3.5">
+              {/* #frontpage-image: Large 2008 Pixel-Art PIXL Hotel Panorama */}
+              <div
+                id="frontpage-image"
+                data-testid="auth-panoramic-showcase"
+                className="relative overflow-hidden rounded-[3px] border border-[#000000] bg-[#1e3a5f] shadow-[0_2px_0_rgba(0,0,0,0.2)]"
+              >
+                {/* Detailed 2008 Isometric PIXL Hotel Panorama Scene */}
+                <div
+                  className={`relative min-h-[245px] sm:min-h-[275px] w-full overflow-hidden p-3.5 flex flex-col justify-between ${
+                    isDark
+                      ? 'bg-gradient-to-b from-[#0b172a] via-[#132a4a] to-[#1a365d]'
+                      : 'bg-gradient-to-b from-[#3b82f6] via-[#60a5fa] to-[#93c5fd]'
                   }`}
                 >
-                  <span className="flex items-center gap-2">
-                    <span
-                      className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[2px] border border-[#000000] ${
-                        rememberMe ? 'bg-[#3d8b18] text-white' : 'bg-white text-transparent'
-                      }`}
+                  {/* Pixel Art Panoramic Isometric Cutaway Backdrop SVG */}
+                  <svg
+                    className="pointer-events-none absolute inset-0 h-full w-full"
+                    viewBox="0 0 680 300"
+                    preserveAspectRatio="xMidYMid slice"
+                    shapeRendering="crispEdges"
+                    aria-hidden="true"
+                  >
+                    {isDark ? (
+                      <>
+                        <rect x="40" y="20" width="4" height="4" fill="#fde047" />
+                        <rect x="140" y="34" width="3" height="3" fill="#ffffff" />
+                        <rect x="290" y="18" width="4" height="4" fill="#bae6fd" />
+                        <rect x="460" y="28" width="3" height="3" fill="#fde047" />
+                        <rect x="610" y="22" width="4" height="4" fill="#ffffff" />
+                      </>
+                    ) : (
+                      <>
+                        <rect x="30" y="20" width="84" height="14" fill="#ffffff" opacity="0.85" />
+                        <rect x="44" y="12" width="52" height="10" fill="#ffffff" opacity="0.85" />
+                        <rect x="470" y="18" width="96" height="14" fill="#ffffff" opacity="0.85" />
+                        <rect x="490" y="10" width="56" height="10" fill="#ffffff" opacity="0.85" />
+                      </>
+                    )}
+
+                    {/* Isometric Checkered Terrace & Lido Pool Deck */}
+                    <rect x="0" y="176" width="680" height="124" fill={isDark ? '#1e293b' : '#d97706'} />
+                    <rect x="0" y="176" width="680" height="6" fill="#000000" />
+                    <rect x="0" y="182" width="680" height="8" fill={isDark ? '#334155' : '#fbbf24'} />
+
+                    {/* Lido Swimming Pool Basin on Right */}
+                    <rect x="360" y="196" width="295" height="90" fill="#000000" />
+                    <rect x="364" y="200" width="287" height="82" fill="#0284c7" />
+                    <rect x="368" y="204" width="279" height="74" fill="#38bdf8" />
+                    <rect x="386" y="218" width="36" height="4" fill="#bae6fd" />
+                    <rect x="462" y="236" width="48" height="4" fill="#e0f2fe" />
+                    <rect x="548" y="222" width="42" height="4" fill="#bae6fd" />
+                    <rect x="420" y="256" width="52" height="4" fill="#bae6fd" />
+
+                    {/* Iconic Orange 2008 PIXL Hotel Citadel Building */}
+                    <rect x="220" y="42" width="164" height="140" fill="#000000" />
+                    <rect x="224" y="46" width="156" height="132" fill="#ea580c" />
+                    <rect x="228" y="50" width="148" height="124" fill="#f97316" />
+                    <rect x="252" y="28" width="100" height="16" fill="#000000" />
+                    <rect x="256" y="32" width="92" height="12" fill="#1d4e78" />
+                    {[62, 86, 110, 134].map((wy) =>
+                      [242, 268, 294, 320, 346].map((wx, idx) => (
+                        <rect
+                          key={`${wx}-${wy}`}
+                          x={wx}
+                          y={wy}
+                          width="14"
+                          height="14"
+                          fill={(wx + wy + idx) % 3 === 0 ? '#38bdf8' : '#fef08a'}
+                          stroke="#000000"
+                          strokeWidth="2"
+                        />
+                      ))
+                    )}
+
+                    {/* Left VIP Lounge Wing */}
+                    <rect x="26" y="96" width="196" height="86" fill="#000000" />
+                    <rect x="30" y="100" width="188" height="78" fill="#1e3a8a" />
+                    <rect x="34" y="104" width="180" height="70" fill="#2563eb" />
+                    <rect x="46" y="116" width="38" height="26" fill="#fef08a" stroke="#000000" strokeWidth="2" />
+                    <rect x="98" y="116" width="38" height="26" fill="#7dd3fc" stroke="#000000" strokeWidth="2" />
+                    <rect x="150" y="116" width="38" height="26" fill="#fef08a" stroke="#000000" strokeWidth="2" />
+                  </svg>
+
+                  {/* Top Headline Banner Overlay */}
+                  <div className="relative z-10 flex flex-wrap items-start justify-between gap-2.5">
+                    <div className="max-w-sm rounded-[3px] border border-[#000000] bg-[#111827]/90 px-3 py-2 text-white shadow-[0_2px_0_rgba(0,0,0,0.45)]">
+                      <div className="flex items-center gap-1.5">
+                        <PixelBadge code="ADM" />
+                        <span className="font-pixel text-[9px] uppercase tracking-wider text-[#fde047]">
+                          2008 SHOCKWAVE EDITION
+                        </span>
+                      </div>
+                      <h1 className="mt-1 font-pixel text-xs sm:text-sm font-bold leading-snug text-white">
+                        Make friends, join the fun, get noticed!
+                      </h1>
+                      <p className="mt-1 text-[11px] leading-snug text-sky-100">
+                        Design your own isometric pixel rooms, collect rare Dragon Lamps &amp; Thrones, trade with friends, and hang out at the Lido Pool!
+                      </p>
+                    </div>
+
+                    {/* Signature Beveled Green "Join now, it's free »" CTA Button */}
+                    <button
+                      type="button"
+                      id="join-now-button"
+                      data-testid="frontpage-join-now-btn"
+                      onClick={focusRegistrationForm}
+                      style={{
+                        background: 'linear-gradient(180deg, #4cd137 0%, #2b8a1e 100%)',
+                        boxShadow: 'inset 0 2px 0 #a3e635, 0 3px 0 #000000',
+                      }}
+                      className="rounded-[3px] border-2 border-[#000000] px-3.5 py-2.5 text-left text-white hover:brightness-105 active:translate-y-[1px] cursor-pointer transition-transform shrink-0"
                     >
-                      <Check className="h-3 w-3 stroke-[3]" />
-                    </span>
-                    <span>Keep me logged in (Eingeloggt bleiben)</span>
-                  </span>
-                  <span
-                    className={`rounded-[2px] border px-1.5 py-0.5 font-pixel text-[8px] uppercase ${
-                      rememberMe
-                        ? 'border-[#14532d] bg-[#dcfce7] text-[#14532d]'
-                        : 'border-[#94a3b8] bg-[#e2e8f0] text-[#475569]'
-                    }`}
-                  >
-                    {rememberMe ? 'ON' : 'OFF'}
-                  </span>
-                </button>
-
-                {loginFeedback && (
-                  <div
-                    role="alert"
-                    data-testid={loginFeedback.banned ? 'login-ban-alert' : 'login-feedback'}
-                    className={`flex items-start gap-2 rounded-[2px] border px-3 py-2 text-[11px] font-bold ${
-                      loginFeedback.ok
-                        ? 'border-[#1f4f09] bg-[#ecfdf5] text-[#14532d]'
-                        : loginFeedback.banned
-                        ? 'border-[#000000] bg-[#9e1b1b] text-white'
-                        : 'border-[#7f1d1d] bg-[#fef2f2] text-[#991b1b]'
-                    }`}
-                  >
-                    {loginFeedback.banned && <Ban className="h-4 w-4 shrink-0 text-[#fde08a] mt-0.5" />}
-                    <span>{loginFeedback.text}</span>
+                      <span className="block font-pixel text-xs sm:text-sm font-bold tracking-wide drop-shadow-[0_1px_0_#000000]">
+                        Join now, it&apos;s free &raquo;
+                      </span>
+                      <span className="mt-0.5 block text-[10px] font-bold text-[#ecfccb]">
+                        2,500 Credits + 31d PIXL Club Free!
+                      </span>
+                    </button>
                   </div>
-                )}
 
-                <button
-                  type="submit"
-                  disabled={loggingIn}
-                  className="habbo-btn-green w-full py-2 font-pixel text-xs cursor-pointer disabled:opacity-60"
-                >
-                  {loggingIn ? 'Signing In...' : 'Sign In to Hotel'}
-                </button>
-              </form>
-            </div>
+                  {/* Bottom Animated Pixel Scene: Avatare + Dragon Lamp + Throne + Speech Bubbles */}
+                  <div className="relative z-10 mt-4 flex flex-wrap items-end justify-between gap-2 pt-2">
+                    <div className="flex items-end gap-1.5 sm:gap-2.5">
+                      <div className="flex flex-col items-center">
+                        <div className="mb-1 rounded-[2px] border border-[#000000] bg-white px-2 py-0.5 text-[10px] font-bold text-[#111827] shadow-[0_1px_0_#000]">
+                          Welcome to PIXL!
+                        </div>
+                        <PixelAvatarCanvas
+                          look={AVATAR_LOOK_PRESETS[0].look}
+                          pose="wave"
+                          scale={1.4}
+                        />
+                      </div>
 
-            <div className="mx-4 mb-4 rounded-[2px] border border-[#cbd5e1] bg-[#f4f8fc] p-3 text-[11px] text-[#334155] space-y-1.5">
-              <p className="font-bold text-[#1d4e78]">What&apos;s Waiting Inside Today:</p>
-              <ul className="space-y-1 text-[11px]">
-                <li className="flex items-center gap-2">
-                  <span className="inline-block h-2 w-2 bg-[#0284c7] shrink-0" />
-                  <span><strong>The Lido &amp; Rooftop Pool</strong> — change swimwear &amp; dive in!</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="inline-block h-2 w-2 bg-[#d97706] shrink-0" />
-                  <span><strong>108+ Furni &amp; Rares</strong> — Thrones, Dragon Lamps &amp; Battle Banzai.</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="inline-block h-2 w-2 bg-[#16a34a] shrink-0" />
-                  <span><strong>Live Friends &amp; 64 Badges</strong> — earn shaped crests, adopt pets, and design suites.</span>
-                </li>
-              </ul>
-            </div>
-          </section>
+                      <div className="hidden sm:flex items-end gap-1 pb-1">
+                        <PixelFurniCanvas furniId="throne" size={52} />
+                        <PixelFurniCanvas furniId="fire_dragon" state={1} size={52} />
+                      </div>
 
-          {/* REGISTRATION BOX */}
-          <section className="habbo-box md:col-span-6">
-            <div className="habbo-box-header habbo-header-green flex items-center gap-2">
-              <UserPlus className="h-3.5 w-3.5 text-[#fef08a]" />
-              New to PIXL Hotel? Register Free!
-            </div>
+                      <div className="flex flex-col items-center">
+                        <div className="mb-1 rounded-[2px] border border-[#000000] bg-[#fef08a] px-2 py-0.5 text-[10px] font-bold text-[#111827] shadow-[0_1px_0_#000]">
+                          Lido Pool party! ♪
+                        </div>
+                        <PixelAvatarCanvas
+                          look={AVATAR_LOOK_PRESETS[1].look}
+                          pose="dance"
+                          scale={1.4}
+                        />
+                      </div>
+                    </div>
 
-            <form onSubmit={handleRegisterSubmit} className="p-4 space-y-3">
-              <div className="flex items-center gap-3 rounded-[2px] border border-[#94a3b8] bg-[#f4f8fc] p-2.5">
-                <div className="flex h-24 w-20 flex-col items-center justify-end rounded-[2px] border border-[#000000] bg-gradient-to-b from-[#9fd9fc] to-[#e2f2fe] pb-1.5 shrink-0">
-                  <PixelAvatarCanvas
-                    look={{ ...regLook, gender: regGender }}
-                    dir={0}
-                    pose="wave"
-                    scale={1}
-                  />
-                  <span className="mt-0.5 rounded-[2px] border border-[#000000] bg-[#1e293b] px-1.5 py-0.2 font-pixel text-[8px] text-[#fde047]">
-                    {regGender === 'F' ? 'GIRL (F)' : 'BOY (M)'}
-                  </span>
-                </div>
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-1">
-                    <p className="text-[11px] font-bold text-[#1d4e78]">Quick Starter Look</p>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        data-testid="reg-gender-m-btn"
-                        onClick={() => handleSelectGender('M')}
-                        className={`rounded-[2px] border px-2 py-0.5 text-[10px] font-bold cursor-pointer ${
-                          regGender === 'M'
-                            ? 'border-[#000000] bg-[#2b6ca3] text-white'
-                            : 'border-[#94a3b8] bg-white text-[#1f2937]'
-                        }`}
-                      >
-                        Boy (M)
-                      </button>
-                      <button
-                        type="button"
-                        data-testid="reg-gender-f-btn"
-                        onClick={() => handleSelectGender('F')}
-                        className={`rounded-[2px] border px-2 py-0.5 text-[10px] font-bold cursor-pointer ${
-                          regGender === 'F'
-                            ? 'border-[#000000] bg-[#db2777] text-white'
-                            : 'border-[#94a3b8] bg-white text-[#1f2937]'
-                        }`}
-                      >
-                        Girl (F)
-                      </button>
-                      <button
-                        type="button"
-                        data-testid="reg-cycle-preset-btn"
-                        onClick={handleCyclePreset}
-                        className="rounded-[2px] border border-[#000000] bg-[#fef08a] px-2 py-0.5 text-[10px] font-bold text-[#1e293b] cursor-pointer hover:bg-[#fde047]"
-                      >
-                        Next Outfit &rsaquo;
-                      </button>
+                    <div className="flex items-center gap-2 rounded-[2px] border border-[#000000] bg-[#0f172a]/90 px-2.5 py-1 text-[10px] font-bold text-white">
+                      <span className="inline-flex items-center gap-1 text-[#fde047]">
+                        <IconCoin /> 2,500c
+                      </span>
+                      <span className="text-slate-400">·</span>
+                      <span className="inline-flex items-center gap-1 text-[#e9d5ff]">
+                        <Sparkles className="h-3.5 w-3.5 text-[#c084fc]" /> 1,200d
+                      </span>
+                      <span className="text-slate-400">·</span>
+                      <span className="inline-flex items-center gap-1 text-[#86efac]">
+                        <PixelBadge code="PC" /> 31d PC
+                      </span>
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-1">
-                    {(regGender === 'F' ? QUICK_HAIRS_F : QUICK_HAIRS_M).map((h) => (
-                      <button
-                        key={h.id}
-                        type="button"
-                        onClick={() =>
-                          setRegLook((l) => ({ ...l, gender: regGender, hairStyle: h.id }))
-                        }
-                        className={`rounded-[2px] border px-2 py-0.5 text-[10px] font-bold cursor-pointer ${
-                          regLook.hairStyle === h.id
-                            ? 'border-[#000000] bg-[#2b6ca3] text-white'
-                            : 'border-[#94a3b8] bg-white text-[#1f2937]'
-                        }`}
-                      >
-                        {h.label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[10px] font-bold text-[#475569]">Top:</span>
-                    {CLOTHING_PALETTE.slice(0, 6).map((c) => (
-                      <button
-                        key={c.hex}
-                        type="button"
-                        aria-label={`Starter shirt ${c.name}`}
-                        onClick={() =>
-                          setRegLook((l) => ({ ...l, gender: regGender, shirtColor: c.hex }))
-                        }
-                        className={`h-4 w-4 rounded-[2px] border cursor-pointer ${
-                          regLook.shirtColor === c.hex ? 'border-[#000000] scale-110' : 'border-[#94a3b8]'
-                        }`}
-                        style={{ backgroundColor: c.hex }}
-                      />
-                    ))}
-                    <span className="text-[10px] font-bold text-[#475569] ml-1">Hair:</span>
-                    {HAIR_PALETTE.slice(0, 5).map((c) => (
-                      <button
-                        key={c.hex}
-                        type="button"
-                        aria-label={`Starter hair ${c.name}`}
-                        onClick={() =>
-                          setRegLook((l) => ({ ...l, gender: regGender, hairColor: c.hex }))
-                        }
-                        className={`h-4 w-4 rounded-[2px] border cursor-pointer ${
-                          regLook.hairColor === c.hex ? 'border-[#000000] scale-110' : 'border-[#94a3b8]'
-                        }`}
-                        style={{ backgroundColor: c.hex }}
-                      />
-                    ))}
-                  </div>
                 </div>
               </div>
 
-              <div>
-                <label htmlFor="reg-username" className="block text-[11px] font-bold text-[#1f2937]">
-                  Choose PIXL Name
-                </label>
-                <input
-                  id="reg-username"
-                  type="text"
-                  value={regName}
-                  onChange={(e) => setRegName(e.target.value)}
-                  placeholder="3-18 characters (letters, numbers, _ -)"
-                  className="mt-1 w-full rounded-[2px] border border-[#000000] bg-white px-2.5 py-1.5 text-[12px] font-bold text-[#111827] focus:border-[#3d8b18] focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="reg-password" className="block text-[11px] font-bold text-[#1f2937]">
-                    Password
-                  </label>
-                  <input
-                    id="reg-password"
-                    type="password"
-                    value={regPassword}
-                    onChange={(e) => setRegPassword(e.target.value)}
-                    placeholder="Min. 4 characters"
-                    className="mt-1 w-full rounded-[2px] border border-[#000000] bg-white px-2.5 py-1.5 text-[12px] font-bold text-[#111827] focus:border-[#3d8b18] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="reg-confirm" className="block text-[11px] font-bold text-[#1f2937]">
-                    Confirm Password
-                  </label>
-                  <input
-                    id="reg-confirm"
-                    type="password"
-                    value={regConfirm}
-                    onChange={(e) => setRegConfirm(e.target.value)}
-                    placeholder="Repeat password"
-                    className="mt-1 w-full rounded-[2px] border border-[#000000] bg-white px-2.5 py-1.5 text-[12px] font-bold text-[#111827] focus:border-[#3d8b18] focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                <div className="sm:col-span-2">
-                  <label htmlFor="reg-mail" className="block text-[11px] font-bold text-[#1f2937]">
-                    Email (optional)
-                  </label>
-                  <input
-                    id="reg-mail"
-                    type="email"
-                    value={regMail}
-                    onChange={(e) => setRegMail(e.target.value)}
-                    placeholder="citizen@pixlhotel.ch"
-                    className="mt-1 w-full rounded-[2px] border border-[#000000] bg-white px-2.5 py-1.5 text-[12px] font-bold text-[#111827] focus:border-[#3d8b18] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="reg-gender" className="block text-[11px] font-bold text-[#1f2937]">
-                    Gender
-                  </label>
-                  <select
-                    id="reg-gender"
-                    value={regGender}
-                    onChange={(e) => handleSelectGender(e.target.value as 'M' | 'F')}
-                    className="mt-1 w-full rounded-[2px] border border-[#000000] bg-white px-2 py-1.5 text-[12px] font-bold text-[#111827] focus:border-[#3d8b18] focus:outline-none"
-                  >
-                    <option value="M">Male (M)</option>
-                    <option value="F">Female (F)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="reg-motto" className="block text-[11px] font-bold text-[#1f2937]">
-                  Starting Motto (optional)
-                </label>
-                <input
-                  id="reg-motto"
-                  type="text"
-                  maxLength={64}
-                  value={regMotto}
-                  onChange={(e) => setRegMotto(e.target.value)}
-                  placeholder="e.g. Ready to decorate my suite!"
-                  className="mt-1 w-full rounded-[2px] border border-[#000000] bg-white px-2.5 py-1.5 text-[12px] font-bold text-[#111827] focus:border-[#3d8b18] focus:outline-none"
-                />
-              </div>
-
-              {regFeedback && (
-                <p
-                  role="alert"
-                  className={`rounded-[2px] border px-3 py-1.5 text-[11px] font-bold ${
-                    regFeedback.ok
-                      ? 'border-[#1f4f09] bg-[#ecfdf5] text-[#14532d]'
-                      : 'border-[#7f1d1d] bg-[#fef2f2] text-[#991b1b]'
-                  }`}
-                >
-                  {regFeedback.text}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={registering}
-                className="habbo-btn-blue w-full py-2 font-pixel text-xs cursor-pointer disabled:opacity-60"
+              {/* ============================================================= */}
+              {/* INLINE 2008 HOLOCMS REGISTRATION BOX (.cbb.green)             */}
+              {/* ============================================================= */}
+              <div
+                ref={regSectionRef}
+                id="inline-registration-box"
+                className={`cbb green transition-shadow ${
+                  regHighlighted ? 'ring-2 ring-[#4ab501]' : ''
+                }`}
               >
-                {registering ? 'Creating Account...' : 'Create PIXL Account'}
-              </button>
-            </form>
-          </section>
-        </div>
+                <h2 className="title">Register Your Free PIXL Avatar</h2>
 
-        {/* PANORAMIC HABBO PIXEL-ART HOTEL SCENE SHOWCASE BANNER */}
-        <section className="habbo-box overflow-hidden" data-testid="auth-panoramic-showcase">
-          <div className="habbo-box-header habbo-header-orange flex items-center justify-between">
-            <span>Inside PIXL Hotel — Live Isometric Rooms, Lido Pool &amp; Rare Trading</span>
-            <span className="font-mono-num text-[10px] text-amber-100">2008 Shockwave Edition</span>
-          </div>
-
-          <div className="relative min-h-[220px] flex flex-col justify-between overflow-hidden bg-gradient-to-b from-[#3b82f6] via-[#7dd3fc] to-[#bae6fd] p-4 sm:p-5">
-            {/* Pixel-Art Isometric Hotel Terrace & Pool Panorama SVG Background */}
-            <svg
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90"
-              viewBox="0 0 960 240"
-              preserveAspectRatio="xMidYMax slice"
-              shapeRendering="crispEdges"
-              aria-hidden="true"
-            >
-              {/* Distant Pixel Clouds */}
-              <rect x="48" y="18" width="64" height="10" fill="#ffffff" opacity="0.85" />
-              <rect x="36" y="24" width="88" height="8" fill="#ffffff" opacity="0.85" />
-              <rect x="420" y="14" width="76" height="10" fill="#ffffff" opacity="0.8" />
-              <rect x="404" y="20" width="108" height="8" fill="#ffffff" opacity="0.8" />
-              <rect x="760" y="22" width="56" height="10" fill="#ffffff" opacity="0.85" />
-
-              {/* Classic Orange Habbo Hotel Tower Facade on Left */}
-              <rect x="24" y="42" width="168" height="148" fill="#d97706" />
-              <rect x="28" y="46" width="160" height="140" fill="#f59e0b" />
-              <rect x="20" y="36" width="176" height="8" fill="#92400e" />
-              {/* Hotel Windows Grid */}
-              {[58, 86, 114, 142].map((wy) =>
-                [42, 74, 106, 138, 162].map((wx) => (
-                  <g key={`${wx}-${wy}`}>
-                    <rect x={wx} y={wy} width="18" height="18" fill="#1e293b" />
-                    <rect x={wx + 2} y={wy + 2} width="14" height="14" fill="#fef08a" />
-                  </g>
-                ))
-              )}
-
-              {/* Checkered Marble Terrace Deck */}
-              <rect x="0" y="168" width="960" height="72" fill="#d6d3d1" />
-              <rect x="0" y="168" width="960" height="6" fill="#78716c" />
-              {/* Turquoise Lido Swimming Pool Basin */}
-              <rect x="230" y="176" width="460" height="56" fill="#0284c7" />
-              <rect x="236" y="180" width="448" height="48" fill="#38bdf8" />
-              {/* White Pool Water Sparkles */}
-              <rect x="280" y="192" width="28" height="4" fill="#e0f2fe" />
-              <rect x="390" y="204" width="36" height="4" fill="#e0f2fe" />
-              <rect x="520" y="190" width="32" height="4" fill="#e0f2fe" />
-              <rect x="610" y="208" width="24" height="4" fill="#e0f2fe" />
-
-              {/* Pixel Palm Trees */}
-              <rect x="208" y="106" width="10" height="64" fill="#92400e" />
-              <rect x="186" y="94" width="54" height="14" fill="#16a34a" />
-              <rect x="194" y="84" width="38" height="12" fill="#22c55e" />
-
-              <rect x="708" y="102" width="10" height="68" fill="#92400e" />
-              <rect x="686" y="90" width="54" height="14" fill="#16a34a" />
-              <rect x="694" y="80" width="38" height="12" fill="#22c55e" />
-            </svg>
-
-            {/* Foreground Interactive Showcase Overlay */}
-            <div className="relative z-10 flex flex-col items-center justify-between gap-4 lg:flex-row">
-              {/* Animated Pixel Citizens & Speech Bubbles */}
-              <div className="flex flex-wrap items-end justify-center gap-3 sm:gap-5">
-                <div className="flex flex-col items-center">
-                  <div className="mb-1 rounded-[3px] border border-[#000000] bg-white px-2 py-0.5 text-[10px] font-bold text-[#111827] shadow-[0_1px_0_#000]">
-                    <span className="font-extrabold">Krawattenmanni:</span> Welcome to PIXL Hotel!
-                  </div>
-                  <div className="flex h-24 w-20 items-end justify-center rounded-[2px] border border-[#000000] bg-white/85 pb-1 shadow-[0_2px_0_rgba(0,0,0,0.3)]">
-                    <PixelAvatarCanvas look={ADMIN_PLAYER_STATE.look} dir={0} pose="wave" scale={1} />
-                  </div>
-                </div>
-
-                <div className="flex flex-col items-center">
-                  <div className="mb-1 rounded-[3px] border border-[#000000] bg-[#fef08a] px-2 py-0.5 text-[10px] font-bold text-[#111827] shadow-[0_1px_0_#000]">
-                    <span className="font-extrabold">Pixie:</span> Meet us at The Lido Deck!
-                  </div>
-                  <div className="flex h-24 w-20 items-end justify-center rounded-[2px] border border-[#000000] bg-white/85 pb-1 shadow-[0_2px_0_rgba(0,0,0,0.3)]">
-                    <PixelAvatarCanvas
-                      look={{ ...FEMALE_STARTER_PRESETS[0], gender: 'F', accessory: 'none' }}
-                      dir={1}
-                      pose="stand"
-                      scale={1}
-                    />
-                  </div>
-                </div>
-
-                <div className="hidden sm:flex flex-col items-center">
-                  <div className="mb-1 rounded-[3px] border border-[#000000] bg-white px-2 py-0.5 text-[10px] font-bold text-[#111827] shadow-[0_1px_0_#000]">
-                    <span className="font-extrabold">Marco:</span> Trading Thrones &amp; Dragons!
-                  </div>
-                  <div className="flex h-24 w-20 items-end justify-center rounded-[2px] border border-[#000000] bg-white/85 pb-1 shadow-[0_2px_0_rgba(0,0,0,0.3)]">
-                    <PixelAvatarCanvas
-                      look={{ ...MALE_STARTER_PRESETS[1], gender: 'M' }}
-                      dir={0}
-                      pose="wave"
-                      scale={1}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Callout Card + Official Shaped Badges Strip */}
-              <div className="w-full max-w-md rounded-[3px] border border-[#000000] bg-white/95 p-3.5 shadow-[0_3px_0_rgba(0,0,0,0.28)] space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="font-pixel text-xs text-[#0f3454]">
-                    Check In to the 2008 Shockwave World
-                  </h2>
-                  <span className="rounded-[2px] border border-[#000000] bg-[#16a34a] px-1.5 py-0.5 font-pixel text-[8px] text-white">
-                    FREE TO PLAY
-                  </span>
-                </div>
-                <p className="text-[11px] leading-relaxed text-[#334155]">
-                  Create your volumetric pixel citizen, dive off The Lido high board, collect 108+ isometric furni &amp; rares, earn 64 shaped pixel badges, and chat live in Realtime rooms!
-                </p>
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#cbd5e1]">
-                  <div className="flex items-center gap-1.5">
-                    {BADGE_CATALOGUE.slice(0, 6).map((b) => (
-                      <div
-                        key={b.id}
-                        title={b.name}
-                        className="rounded-[2px] border border-[#000000] bg-[#f8fafc] p-1"
-                      >
-                        <PixelBadgeSprite badgeId={b.id} unlocked size={28} />
+                <form onSubmit={handleRegisterSubmit} className="p-3 space-y-2.5">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                    {/* Left: Account Credentials */}
+                    <div className="sm:col-span-7 space-y-2">
+                      <div>
+                        <label
+                          htmlFor="reg-username"
+                          className={`block text-[10px] font-bold uppercase ${
+                            isDark ? 'text-slate-200' : 'text-[#000000]'
+                          }`}
+                        >
+                          1. Choose PIXL Username (3-18 chars)
+                        </label>
+                        <input
+                          ref={regUsernameRef}
+                          id="reg-username"
+                          type="text"
+                          value={regUsername}
+                          onChange={(e) => setRegUsername(e.target.value)}
+                          placeholder="e.g. PixelKing"
+                          maxLength={18}
+                          className="login-field mt-0.5 w-full rounded-[2px] font-bold"
+                        />
                       </div>
-                    ))}
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label
+                            htmlFor="reg-password"
+                            className={`block text-[10px] font-bold uppercase ${
+                              isDark ? 'text-slate-200' : 'text-[#000000]'
+                            }`}
+                          >
+                            2. Password
+                          </label>
+                          <input
+                            id="reg-password"
+                            type="password"
+                            value={regPassword}
+                            onChange={(e) => setRegPassword(e.target.value)}
+                            placeholder="Min 4 chars"
+                            className="login-field mt-0.5 w-full rounded-[2px] font-bold"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="reg-confirm"
+                            className={`block text-[10px] font-bold uppercase ${
+                              isDark ? 'text-slate-200' : 'text-[#000000]'
+                            }`}
+                          >
+                            3. Confirm
+                          </label>
+                          <input
+                            id="reg-confirm"
+                            type="password"
+                            value={regConfirm}
+                            onChange={(e) => setRegConfirm(e.target.value)}
+                            placeholder="Repeat password"
+                            className="login-field mt-0.5 w-full rounded-[2px] font-bold"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <div>
+                          <label
+                            htmlFor="reg-mail"
+                            className={`block text-[10px] font-bold uppercase ${
+                              isDark ? 'text-slate-200' : 'text-[#000000]'
+                            }`}
+                          >
+                            4. E-Mail Address
+                          </label>
+                          <input
+                            id="reg-mail"
+                            type="email"
+                            value={regMail}
+                            onChange={(e) => setRegMail(e.target.value)}
+                            placeholder="you@pixlhotel.ch"
+                            className="login-field mt-0.5 w-full rounded-[2px]"
+                          />
+                        </div>
+
+                        <div>
+                          <span
+                            id="reg-gender-label"
+                            className={`block text-[10px] font-bold uppercase ${
+                              isDark ? 'text-slate-200' : 'text-[#000000]'
+                            }`}
+                          >
+                            5. Gender
+                          </span>
+                          <input id="reg-gender" type="hidden" value={regGender} readOnly />
+                          <div
+                            className="mt-0.5 grid grid-cols-2 gap-1.5"
+                            role="group"
+                            aria-labelledby="reg-gender-label"
+                          >
+                            <button
+                              type="button"
+                              data-testid="reg-gender-m-btn"
+                              onClick={() => {
+                                habboAudio.playUiClick();
+                                setRegGender('M');
+                              }}
+                              className={`rounded-[2px] border border-[#000000] py-1 text-[11px] font-bold cursor-pointer ${
+                                regGender === 'M'
+                                  ? 'bg-[#2767a7] text-white'
+                                  : 'bg-white text-[#1e293b] hover:bg-slate-100'
+                              }`}
+                            >
+                              ♂ Boy (M)
+                            </button>
+                            <button
+                              type="button"
+                              data-testid="reg-gender-f-btn"
+                              onClick={() => {
+                                habboAudio.playUiClick();
+                                setRegGender('F');
+                              }}
+                              className={`rounded-[2px] border border-[#000000] py-1 text-[11px] font-bold cursor-pointer ${
+                                regGender === 'F'
+                                  ? 'bg-[#c73c3c] text-white'
+                                  : 'bg-white text-[#1e293b] hover:bg-slate-100'
+                              }`}
+                            >
+                              ♀ Girl (F)
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="reg-motto"
+                          className={`block text-[10px] font-bold uppercase ${
+                            isDark ? 'text-slate-200' : 'text-[#000000]'
+                          }`}
+                        >
+                          6. Starter Motto
+                        </label>
+                        <input
+                          id="reg-motto"
+                          type="text"
+                          value={regMotto}
+                          onChange={(e) => setRegMotto(e.target.value)}
+                          maxLength={42}
+                          className="login-field mt-0.5 w-full rounded-[2px]"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Right: 2008 Avatar Preset Selector */}
+                    <div className="sm:col-span-5 flex flex-col justify-between rounded-[2px] border border-[#000000] bg-[#ececec] p-2.5 text-[#000000]">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold uppercase">
+                          7. Avatar Look
+                        </span>
+                        <button
+                          type="button"
+                          data-testid="reg-cycle-preset-btn"
+                          onClick={() => {
+                            habboAudio.playUiClick();
+                            setSelectedPresetIndex((prev) => (prev + 1) % AVATAR_LOOK_PRESETS.length);
+                          }}
+                          className="habbo-btn-blue px-2 py-0.5 text-[10px] font-bold cursor-pointer"
+                        >
+                          Next Look &raquo;
+                        </button>
+                      </div>
+
+                      <div className="my-1.5 flex items-center justify-center gap-2 rounded-[2px] border border-[#888888] bg-white py-1.5">
+                        <PixelAvatarCanvas look={selectedLook} pose="wave" scale={1.3} />
+                        <div className="text-left">
+                          <p className="text-[11px] font-bold text-[#000000]">
+                            {AVATAR_LOOK_PRESETS[selectedPresetIndex]?.name}
+                          </p>
+                          <p className="text-[9px] text-[#555555]">
+                            Full wardrobe in-hotel!
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-6 gap-1">
+                        {AVATAR_LOOK_PRESETS.map((preset, idx) => {
+                          const active = idx === selectedPresetIndex;
+                          return (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              onClick={() => {
+                                habboAudio.playUiClick();
+                                setSelectedPresetIndex(idx);
+                              }}
+                              title={preset.name}
+                              className={`flex flex-col items-center justify-center rounded-[2px] border p-0.5 cursor-pointer ${
+                                active
+                                  ? 'border-[#000000] bg-[#dafdc2]'
+                                  : 'border-[#888888] bg-white hover:bg-[#f1f5f9]'
+                              }`}
+                            >
+                              <PixelHeadCanvas look={preset.look} size={22} />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={onContinueAsGuest}
-                    className="habbo-btn-green px-3 py-1.5 text-[11px] font-bold cursor-pointer"
-                  >
-                    Instant Check-In &rsaquo;
-                  </button>
-                </div>
+
+                  {regFeedback && (
+                    <div
+                      role="status"
+                      className={`rounded-[2px] border px-3 py-1.5 text-[11px] font-bold ${
+                        regFeedback.ok
+                          ? 'border-[#1f4f09] bg-[#ecfdf5] text-[#14532d]'
+                          : 'border-[#000000] bg-[#e2001a] text-white'
+                      }`}
+                    >
+                      {regFeedback.text}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#cccccc]">
+                    <span className="text-[10px] text-[#555555]">
+                      Instant check-in · Saved to PostgreSQL database
+                    </span>
+                    <button
+                      type="submit"
+                      disabled={regBusy}
+                      className="habbo-btn-green px-4 py-1.5 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      {regBusy ? 'Creating PIXL...' : 'Create Avatar & Enter Hotel »'}
+                    </button>
+                  </div>
+                </form>
               </div>
             </div>
+
+            {/* =============================================================== */}
+            {/* 3. RIGHT COLUMN (#column2 — 310px):                             */}
+            {/*    .action-error.flash-message + .cbb.loginbox + Promo Banner   */}
+            {/* =============================================================== */}
+            <aside id="column2" className="w-full md:w-[310px] shrink-0 space-y-3.5">
+              {/* .action-error.flash-message (#e2001a with white text) */}
+              {loginFeedback && !loginFeedback.ok && (
+                <div
+                  role="alert"
+                  data-testid={loginFeedback.banInfo ? 'login-ban-alert' : 'login-feedback'}
+                  className="action-error flash-message p-2.5 text-white shadow-[0_2px_0_rgba(0,0,0,0.2)]"
+                >
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-[#fef08a] mt-0.5" />
+                    <div className="text-[11px] font-bold">
+                      {loginFeedback.banInfo ? (
+                        <div>
+                          <p className="uppercase tracking-wider text-[#fef08a]">
+                            Account Suspended by Hotel Staff
+                          </p>
+                          <p className="mt-1">{loginFeedback.text}</p>
+                          <p className="mt-1 text-[10px] text-red-100">
+                            Reason: <strong>{loginFeedback.banInfo.reason}</strong> · Moderator:{' '}
+                            <strong>{loginFeedback.banInfo.addedBy}</strong>
+                          </p>
+                        </div>
+                      ) : (
+                        <p>{loginFeedback.text}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {loginFeedback && loginFeedback.ok && (
+                <div
+                  role="status"
+                  data-testid="login-feedback"
+                  className="action-confirmation flash-message rounded-[3px] border border-[#000000] bg-[#4ab501] p-2.5 text-[11px] font-bold text-white"
+                >
+                  {loginFeedback.text}
+                </div>
+              )}
+
+              {/* .cbb.loginbox: Exact 2008 HoloCMS Login Box (#6b6b6b header, #b4b4ae .i3 body) */}
+              <div id="loginbox" className="cbb loginbox">
+                <h2 className="title">Sign in</h2>
+
+                <div className="i3 box-content p-3 space-y-2.5">
+                  <form onSubmit={handleLoginSubmit} className="login-form space-y-2.5">
+                    <div>
+                      <label
+                        htmlFor="login-username"
+                        className="block text-[11px] font-bold"
+                      >
+                        Username:
+                      </label>
+                      <input
+                        id="login-username"
+                        type="text"
+                        value={loginUsername}
+                        onChange={(e) => setLoginUsername(e.target.value)}
+                        placeholder="Enter your PIXL username"
+                        autoComplete="username"
+                        className="login-field mt-1 w-full rounded-[2px] font-bold"
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="login-password"
+                        className="block text-[11px] font-bold"
+                      >
+                        Password:
+                      </label>
+                      <input
+                        id="login-password"
+                        type="password"
+                        value={loginPassword}
+                        onChange={(e) => setLoginPassword(e.target.value)}
+                        placeholder="Enter your password"
+                        autoComplete="current-password"
+                        className="login-field mt-1 w-full rounded-[2px] font-bold"
+                      />
+                    </div>
+
+                    {/* Remember Me Checkbox + Sign In Button Row */}
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <label
+                        htmlFor="_login_remember_me"
+                        className="inline-flex items-center gap-1.5 cursor-pointer select-none"
+                      >
+                        <input
+                          id="_login_remember_me"
+                          data-testid="remember-me-toggle"
+                          type="checkbox"
+                          checked={rememberMe}
+                          onFocus={() => setShowRememberBubble(true)}
+                          onChange={(e) => {
+                            setRememberMe(e.target.checked);
+                            setShowRememberBubble(e.target.checked);
+                          }}
+                          className="h-3.5 w-3.5 rounded-[1px] border border-[#000000] accent-[#2767a7]"
+                        />
+                        <span className="text-[11px] font-bold">
+                          {t(lang, 'auth_remember_me')}
+                        </span>
+                      </label>
+
+                      <button
+                        type="submit"
+                        id="login-submit-button"
+                        disabled={loginBusy}
+                        className="habbo-btn-green px-3.5 py-1 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                      >
+                        {loginBusy ? 'Signing in...' : 'Sign in'}
+                      </button>
+                    </div>
+
+                    {/* Classic 2008 HoloCMS #remember-me-notification Speech Bubble Warning (clamped inside mobile screen edges) */}
+                    {(rememberMe || showRememberBubble) && (
+                      <div
+                        id="remember-me-notification"
+                        data-testid="remember-me-notification"
+                        className="relative mt-2 w-full max-w-[220px] rounded-[3px] border border-[#000000] bg-[#fef9c3] p-2 text-[10px] leading-snug text-[#713f12] shadow-[0_2px_0_rgba(0,0,0,0.18)]"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="absolute -top-1.5 left-4 h-2.5 w-2.5 rotate-45 border-l border-t border-[#000000] bg-[#fef9c3]"
+                        />
+                        <p className="font-bold">
+                          If you check &ldquo;Remember me&rdquo;, you will stay signed in on this computer until you click &ldquo;Sign out&rdquo;.
+                        </p>
+                        <p className="mt-0.5 text-[10px] font-semibold text-[#854d0e]">
+                          Do not check this on a public or shared computer!
+                        </p>
+                      </div>
+                    )}
+                  </form>
+
+                  {/* Bottom Links inside Loginbox: Register for free + I forgot my password/username */}
+                  <div className="border-t border-[#8e8e88] pt-2 space-y-1 text-[11px]">
+                    <div className="flex items-center justify-between">
+                      <span>New to PIXL?</span>
+                      <button
+                        type="button"
+                        data-testid="loginbox-register-free-link"
+                        onClick={focusRegistrationForm}
+                        className="font-bold text-[#fc6204] bg-white border border-[#555555] rounded-[2px] px-2 py-0.5 hover:underline cursor-pointer"
+                      >
+                        Register for free &raquo;
+                      </button>
+                    </div>
+
+                    <div>
+                      <button
+                        type="button"
+                        data-testid="forgot-password-link"
+                        onClick={() => setShowForgotHelper((v) => !v)}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold underline cursor-pointer"
+                      >
+                        <HelpCircle className="h-3 w-3" />
+                        I forgot my password/username
+                      </button>
+
+                      {showForgotHelper && (
+                        <div
+                          data-testid="forgot-password-helper"
+                          className="mt-1.5 rounded-[2px] border border-[#000000] bg-white p-2 text-[10px] text-[#000000]"
+                        >
+                          <p className="font-bold text-[#2767a7]">
+                            Account Recovery Help:
+                          </p>
+                          <p className="mt-0.5 leading-snug">
+                            Contact a PIXL Hotel Administrator or Moderator via Support (admin@pixlhotel.ch) or register a new PIXL avatar on the left!
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Custom 2008 Pixel-Art Promo Landing Banner Card (.cbb.hcred) below the Login Box */}
+              <div
+                id="frontpage-promo-card"
+                data-testid="frontpage-promo-card"
+                className="cbb hcred"
+              >
+                <h2 className="title">PIXL Club &amp; Rare Showcase</h2>
+
+                <div className="box-content p-3 flex items-center justify-between gap-2.5">
+                  <div className="space-y-1 min-w-0">
+                    <h3 className="text-[12px] font-bold text-[#991b1b]">
+                      12 Room Models &amp; 64 Pixel Badges!
+                    </h3>
+                    <p className="text-[10px] leading-snug">
+                      Build multi-level split staircase lofts, stack rare furniture, swim at the Lido Deck, and unlock custom 2008 pixel badges!
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[10px] font-bold text-[#14532d]">
+                      <span className="inline-flex items-center gap-0.5">
+                        <Check className="h-3 w-3" /> 13 Public Rooms
+                      </span>
+                      <span>·</span>
+                      <span className="inline-flex items-center gap-0.5">
+                        <Check className="h-3 w-3" /> Live Trading
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col items-center justify-center rounded-[2px] border border-[#000000] bg-white p-1.5 shrink-0">
+                    <PixelFurniCanvas furniId="majestic_chair" size={54} />
+                    <span className="mt-0.5 font-pixel text-[8px] text-[#d64242]">RARE</span>
+                  </div>
+                </div>
+              </div>
+            </aside>
           </div>
-        </section>
+        </div>
       </main>
 
-      {/* CLASSIC HABBO FOOTER ANCHORED TO BOTTOM */}
-      <PixlFooterBar
-        lang={lang}
-        theme={theme}
-        onOpenLegal={(tab) => setLegalModalTab(tab)}
-      />
+      {/* ===================================================================== */}
+      {/* 4. FOOTER (#column-footer): #tag-cloud-slim ("PIXLs like") + Legal    */}
+      {/* ===================================================================== */}
+      <footer id="column-footer" className="w-full mt-3">
+        <div className="mx-auto w-full max-w-[930px] px-2 sm:px-0 mb-3">
+          <div
+            id="tag-cloud-slim"
+            data-testid="tag-cloud-slim"
+            className="cbb default px-3 py-2"
+          >
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#000000] bg-[#fc6204] px-2 py-0.5 text-[10px] font-bold text-white">
+                <Tag className="h-3 w-3" />
+                PIXLs like...
+              </span>
+
+              <ul className="tag-list inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 list-none m-0 p-0">
+                {FRONTPAGE_HOTEL_TAGS.map((item) => {
+                  const isSelected = selectedTagInfo?.tag === item.tag;
+                  return (
+                    <li key={item.tag} className="inline">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          habboAudio.playUiClick();
+                          setSelectedTagInfo(item);
+                          setRegMotto(`I love #${item.tag} in PIXL Hotel!`);
+                        }}
+                        className={`${item.sizeClass} cursor-pointer hover:underline ${
+                          isSelected
+                            ? 'text-[#fc6204] underline'
+                            : isDark
+                            ? 'text-sky-300 hover:text-[#fde047]'
+                            : 'text-[#134787] hover:text-[#fc6204]'
+                        }`}
+                      >
+                        {item.tag}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            {selectedTagInfo && (
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-[2px] border border-[#888888] bg-[#fff6ee] px-2.5 py-1 text-[11px] font-bold text-[#000000]">
+                <span>
+                  <strong className="text-[#fc6204]">#{selectedTagInfo.tag}:</strong>{' '}
+                  {selectedTagInfo.desc}
+                </span>
+                <button
+                  type="button"
+                  onClick={focusRegistrationForm}
+                  className="habbo-btn-green px-2 py-0.5 text-[10px] font-bold shrink-0 cursor-pointer"
+                >
+                  Join &amp; Tag &raquo;
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <PixlFooterBar
+          lang={lang}
+          theme={theme}
+          onToggleTheme={onToggleTheme}
+          onOpenLegal={(tab) => setLegalModalTab(tab)}
+        />
+      </footer>
 
       {legalModalTab && (
         <LegalModal

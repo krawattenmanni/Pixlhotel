@@ -2,16 +2,39 @@
 
 @layer base {
   html,
-  body {
-    font-family: Tahoma, Verdana, Geneva, sans-serif;
-    font-size: 12px;
+  body,
+  #root {
+    font-family: Verdana, Arial, Helvetica, sans-serif;
+    font-size: 11px;
     margin: 0;
     padding: 0;
-    background-color: #bce0fd;
-    color: #111827;
+    background-color: #e3e3db;
+    background-image:
+      linear-gradient(0deg, rgba(0, 0, 0, 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 0, 0, 0.025) 1px, transparent 1px);
+    background-size: 8px 8px;
+    color: #000000;
+    width: 100%;
     max-width: 100%;
     overflow-x: hidden;
   }
+}
+
+.holocms-page-bg {
+  background-color: #e3e3db;
+  background-image:
+    linear-gradient(0deg, rgba(0, 0, 0, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.025) 1px, transparent 1px);
+  background-size: 8px 8px;
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+  font-size: 11px;
+}
+
+.holocms-link {
+  color: #fc6204;
+}
+.holocms-link:hover {
+  text-decoration: underline;
 }
 
 .no-scrollbar {
@@ -393,4 +416,372 @@ html.theme-dark .habbo-btn-silver {
 html.theme-dark .habbo-btn-silver:hover {
   background: linear-gradient(180deg, #33445e 0%, #263449 50%, #1b2638 100%);
 }
+
+/* ============================================================================
+   EXACT 2008 HOLOCMS style.css PALETTE, .cbb BOXES, TABS & LIST ROWS
+   ============================================================================ */
+.cbb {
+  background: #ffffff;
+  border: 1px solid #000000;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65), 0 2px 0 rgba(0, 0, 0, 0.14);
+  overflow: hidden;
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+  font-size: 11px;
+}
+
+.cbb h2.title {
+  margin: 0;
+  padding: 4px 10px;
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  text-align: center;
+  border-bottom: 1px solid #000000;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  line-height: 1.3;
+}
+
+/* Login Box (.cbb.loginbox) */
+.cbb.loginbox {
+  background: #b4b4ae;
+}
+.cbb.loginbox h2.title {
+  background-color: #6b6b6b;
+}
+.cbb.loginbox .i3,
+.cbb.loginbox .box-content {
+  background-color: #b4b4ae;
+  color: #000000;
+}
+.login-field {
+  border: 1px solid #555555 !important;
+  padding: 5px !important;
+  background-color: #ffffff;
+  color: #000000;
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+  font-size: 11px;
+}
+.action-error {
+  background-color: #e2001a;
+  color: #ffffff;
+  border: 1px solid #000000;
+  border-radius: 3px;
+}
+
+/* Blue Boxes (.cbb.blue — My Messages, Recommended, Groups) */
+.cbb.blue h2.title {
+  background-color: #2767a7;
+}
+.cbb.blue ul.box-tabs {
+  border-bottom: 2px solid #528dc9;
+}
+.cbb.blue .holo-row-odd:hover {
+  background-color: #f1f8ff !important;
+}
+.cbb.blue .holo-row-even:hover {
+  background-color: #dceafa !important;
+}
+
+/* Green Boxes (.cbb.green — Tags, Active Rooms) */
+.cbb.green h2.title {
+  background-color: #4ab501;
+}
+.cbb.green ul.box-tabs {
+  border-bottom: 2px solid #3ba800;
+}
+.cbb.green .holo-row-odd:hover {
+  background-color: #ebffd9 !important;
+}
+.cbb.green .holo-row-even:hover {
+  background-color: #dafdc2 !important;
+}
+
+/* Orange / Default Boxes (.cbb.default / .cbb.orange — Search PIXLs, News) */
+.cbb.default h2.title,
+.cbb.orange h2.title {
+  background-color: #fc6204;
+}
+.cbb.default ul.box-tabs,
+.cbb.orange ul.box-tabs {
+  border-bottom: 2px solid #ff9900;
+}
+.cbb.default .holo-row-odd:hover,
+.cbb.orange .holo-row-odd:hover {
+  background-color: #fff6ee !important;
+}
+.cbb.default .holo-row-even:hover,
+.cbb.orange .holo-row-even:hover {
+  background-color: #fff0dc !important;
+}
+
+/* Dark Red Box (.cbb.darkred — Events) */
+.cbb.darkred h2.title {
+  background-color: #c73c3c;
+}
+
+/* PIXL Club Box (.cbb.hcred) */
+.cbb.hcred {
+  background-color: #FFE8B7;
+}
+.cbb.hcred h2.title {
+  background-color: #d64242;
+}
+.cbb.hcred .box-content {
+  background-color: #FFE8B7;
+  background-image: radial-gradient(rgba(214, 66, 66, 0.08) 1px, transparent 1px);
+  background-size: 8px 8px;
+  color: #3b1900;
+}
+
+/* Random PIXLs Active Homes Box (.cbb.activehomes) */
+.cbb.activehomes h2.title {
+  background-color: #51a5d5;
+}
+#homes-habblet-list-container {
+  background-color: #99cadb;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.16) 0px,
+    rgba(255, 255, 255, 0.16) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+}
+
+/* No-Title White Article Card (.cbb.notitle) */
+.cbb.notitle {
+  background: #ffffff;
+}
+
+/* ============================================================================
+   EXACT TWO-TONE 2008 ROUNDED TABS (tabs.png, tabs2.png & inner-tabs.png)
+   ============================================================================ */
+.holo-nav-tab-selected {
+  height: 28px;
+  border-top: 1px solid #000000;
+  border-left: 1px solid #000000;
+  border-right: 1px solid #000000;
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  background: #ffffff;
+  color: #000000;
+  font-weight: 700;
+}
+
+.holo-nav-tab-blue {
+  height: 28px;
+  border-top: 1px solid #164977;
+  border-left: 1px solid #164977;
+  border-right: 1px solid #164977;
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, #4b8ec7 0%, #4b8ec7 50%, #3875aa 50%, #3875aa 100%);
+  color: #ffffff;
+  font-weight: 700;
+}
+.holo-nav-tab-blue:hover {
+  background: linear-gradient(180deg, #5aaae0 0%, #5aaae0 50%, #418ec6 50%, #418ec6 100%);
+}
+
+.holo-nav-tab-green {
+  height: 28px;
+  border-top: 1px solid #286100;
+  border-left: 1px solid #286100;
+  border-right: 1px solid #286100;
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, #58be04 0%, #58be04 50%, #479f00 50%, #479f00 100%);
+  color: #ffffff;
+  font-weight: 700;
+}
+.holo-nav-tab-green:hover {
+  background: linear-gradient(180deg, #68d808 0%, #68d808 50%, #52b500 50%, #52b500 100%);
+}
+
+.holo-nav-tab-crimson {
+  height: 28px;
+  border-top: 1px solid #741e12;
+  border-left: 1px solid #741e12;
+  border-right: 1px solid #741e12;
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, #d1513e 0%, #d1513e 50%, #b83c2a 50%, #b83c2a 100%);
+  color: #ffffff;
+  font-weight: 700;
+}
+.holo-nav-tab-crimson:hover {
+  background: linear-gradient(180deg, #e4624f 0%, #e4624f 50%, #cc4633 50%, #cc4633 100%);
+}
+
+/* HoloCMS Inner Box Tabs (ul.box-tabs, 25px height, rounded-t-[3px], matching inner-tabs.png) */
+ul.box-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 25px;
+  margin: 0;
+  padding: 0 8px;
+  list-style: none;
+  background-color: #f4f4f0;
+  border-bottom: 1px solid #333333;
+  overflow-x: auto;
+  white-space: nowrap;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+ul.box-tabs::-webkit-scrollbar {
+  display: none;
+}
+ul.box-tabs li {
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+}
+ul.box-tabs li button,
+ul.box-tabs li a {
+  display: inline-flex;
+  align-items: center;
+  height: 21px;
+  padding: 0 9px;
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  border: 1px solid #333333;
+  border-bottom: none;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, #6b6b6b 0%, #6b6b6b 50%, #525252 50%, #525252 100%);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+/* Parent .cbb specific inner-tabs.png two-tone fills & selected border colors */
+.cbb.blue ul.box-tabs {
+  border-bottom: 1px solid #528dc9;
+}
+.cbb.blue ul.box-tabs li button,
+.cbb.blue ul.box-tabs li a {
+  border-color: #2767a7;
+  background: linear-gradient(180deg, #4b8ec7 0%, #4b8ec7 50%, #2767a7 50%, #2767a7 100%);
+  color: #ffffff;
+}
+.cbb.blue ul.box-tabs li.selected button,
+.cbb.blue ul.box-tabs li.selected a {
+  background: #ffffff;
+  color: #000000;
+  border-color: #528dc9;
+}
+
+.cbb.green ul.box-tabs {
+  border-bottom: 1px solid #3ba800;
+}
+.cbb.green ul.box-tabs li button,
+.cbb.green ul.box-tabs li a {
+  border-color: #286100;
+  background: linear-gradient(180deg, #58be04 0%, #58be04 50%, #4ab501 50%, #4ab501 100%);
+  color: #ffffff;
+}
+.cbb.green ul.box-tabs li.selected button,
+.cbb.green ul.box-tabs li.selected a {
+  background: #ffffff;
+  color: #000000;
+  border-color: #3ba800;
+}
+
+.cbb.default ul.box-tabs,
+.cbb.orange ul.box-tabs {
+  border-bottom: 1px solid #ff9900;
+}
+.cbb.default ul.box-tabs li button,
+.cbb.default ul.box-tabs li a,
+.cbb.orange ul.box-tabs li button,
+.cbb.orange ul.box-tabs li a {
+  border-color: #c84e00;
+  background: linear-gradient(180deg, #ff851b 0%, #ff851b 50%, #fc6204 50%, #fc6204 100%);
+  color: #ffffff;
+}
+.cbb.default ul.box-tabs li.selected button,
+.cbb.default ul.box-tabs li.selected a,
+.cbb.orange ul.box-tabs li.selected button,
+.cbb.orange ul.box-tabs li.selected a {
+  background: #ffffff;
+  color: #000000;
+  border-color: #ff9900;
+}
+
+ul.box-tabs li.selected button,
+ul.box-tabs li.selected a {
+  background: #ffffff;
+  color: #000000;
+  border-color: #333333;
+}
+
+/* Alternating Table & List Rows (#ececec even / #ffffff odd) */
+.holo-row-odd {
+  background-color: #ffffff;
+}
+.holo-row-even {
+  background-color: #ececec;
+}
+
+/* Dunkel Hotel overrides for .cbb */
+html.theme-dark .holocms-page-bg {
+  background-color: #0a0f18;
+  background-image:
+    radial-gradient(#1e293b 1px, transparent 1px),
+    linear-gradient(180deg, #09111e 0%, #0d1626 260px, #0a0f18 100%);
+  background-size: 16px 16px, 100% 100%;
+  color: #f1f5f9;
+}
+html.theme-dark .holo-nav-tab-selected {
+  background: #141d2b;
+  color: #ffffff;
+  border-color: #000000;
+}
+html.theme-dark .cbb {
+  background-color: #141d2b;
+  border-color: #000000;
+  box-shadow: inset 0 0 0 1px #2b3a52, 0 2px 0 rgba(0, 0, 0, 0.65);
+  color: #f1f5f9;
+}
+html.theme-dark .cbb.loginbox,
+html.theme-dark .cbb.loginbox .i3,
+html.theme-dark .cbb.loginbox .box-content {
+  background-color: #1e293b;
+  color: #f1f5f9;
+}
+html.theme-dark .cbb.hcred,
+html.theme-dark .cbb.hcred .box-content {
+  background-color: #2b1d12;
+  color: #fef3c7;
+}
+html.theme-dark ul.box-tabs {
+  background-color: #0f1622;
+}
+html.theme-dark ul.box-tabs li.selected button,
+html.theme-dark .cbb.blue ul.box-tabs li.selected button,
+html.theme-dark .cbb.green ul.box-tabs li.selected button,
+html.theme-dark .cbb.default ul.box-tabs li.selected button,
+html.theme-dark .cbb.orange ul.box-tabs li.selected button {
+  background: #141d2b;
+  color: #ffffff;
+}
+html.theme-dark .holo-row-odd {
+  background-color: #141d2b;
+}
+html.theme-dark .holo-row-even {
+  background-color: #0f1622;
+}
+html.theme-dark .cbb.blue .holo-row-odd:hover,
+html.theme-dark .cbb.blue .holo-row-even:hover,
+html.theme-dark .cbb.green .holo-row-odd:hover,
+html.theme-dark .cbb.green .holo-row-even:hover,
+html.theme-dark .cbb.default .holo-row-odd:hover,
+html.theme-dark .cbb.default .holo-row-even:hover,
+html.theme-dark .cbb.orange .holo-row-odd:hover,
+html.theme-dark .cbb.orange .holo-row-even:hover {
+  background-color: #1e2b3f !important;
+}
+
 

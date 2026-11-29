@@ -1,23 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Wrench,
   Save,
   X,
-  Plus,
-  Trash2,
-  UserPlus,
   UserCheck,
-  DoorOpen,
   Music,
   Trophy,
   Search,
-  MessageSquare,
   Sparkles,
-  Home,
   Tag,
   Play,
   Square,
 } from 'lucide-react';
+import {
+  IconEnterRoom,
+  IconGuestbook,
+  PixelBrokenHeartIcon,
+  PixelHeartIcon,
+  PixelPlusIcon,
+  PixelTrashIcon,
+  PixelWrenchIcon,
+  PixlHomeIcon,
+  WebstoreStickersIcon,
+} from '../PixelCmsIcons';
 import {
   CustomBadgeDef,
   LanguageCode,
@@ -691,10 +695,11 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
               <button
                 type="button"
                 onClick={() => handleToggleWidgetSkin(widgetId)}
-                className="px-1.5 py-0.5 rounded bg-black/30 hover:bg-black/50 text-[9px] font-black text-white uppercase cursor-pointer"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/30 hover:bg-black/50 text-[9px] font-black text-white uppercase cursor-pointer"
                 title="Switch Frame Style (Metallic / Ornate Gold)"
               >
-                {isGold ? 'Gold' : 'Metal'}
+                <PixelWrenchIcon />
+                <span>{isGold ? 'Gold' : 'Metal'}</span>
               </button>
               <button
                 type="button"
@@ -842,17 +847,17 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
                 >
                   {isFriendAlready ? (
                     <>
-                      <UserCheck className="w-3.5 h-3.5" />
-                      {tr(lang, 'mypage_already_friends', 'Friends ✓', 'Befreundet ✓')}
+                      <PixelBrokenHeartIcon />
+                      {tr(lang, 'mypage_already_friends', 'Friends ✓ (Remove)', 'Befreundet ✓ (Entfernen)')}
                     </>
                   ) : isFriendPending ? (
                     <>
-                      <UserPlus className="w-3.5 h-3.5" />
+                      <PixelHeartIcon />
                       {tr(lang, 'mypage_friend_pending', 'Friend Request Sent', 'Anfrage gesendet')}
                     </>
                   ) : (
                     <>
-                      <UserPlus className="w-3.5 h-3.5" />
+                      <PixelHeartIcon />
                       {tr(lang, 'mypage_ask_friend', 'Ask to be a Friend', 'Als Freund hinzufügen')}
                     </>
                   )}
@@ -1153,7 +1158,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
                     onClick={() => onEnterRoom(r.id)}
                     className="habbo-btn-green px-2.5 py-1 border border-black text-[11px] font-black text-slate-950 flex items-center gap-1 shrink-0 cursor-pointer"
                   >
-                    <DoorOpen className="w-3 h-3" />
+                    <IconEnterRoom />
                     {tr(lang, 'mypage_enter_room', 'Enter room', 'Raum betreten')}
                   </button>
                 </div>
@@ -1207,7 +1212,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
                             className="text-slate-400 hover:text-red-600 cursor-pointer"
                             title="Delete Entry"
                           >
-                            <Trash2 className="w-3 h-3" />
+                            <PixelTrashIcon />
                           </button>
                         )}
                       </div>
@@ -1245,7 +1250,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
                 type="submit"
                 className="habbo-btn-blue px-3 py-1.5 border border-black text-xs font-black text-white flex items-center gap-1 shrink-0 cursor-pointer"
               >
-                <MessageSquare className="w-3.5 h-3.5" />
+                <IconGuestbook />
                 {tr(lang, 'mypage_post_guestbook', 'Post Message', 'Eintrag posten')}
               </button>
             </form>
@@ -1329,9 +1334,9 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
     .sort((a, b) => a.order - b.order);
 
   return (
-    <div className="space-y-4">
+    <div className="w-full max-w-full overflow-x-hidden space-y-4">
       {/* Classic 2008 PIXL Home Sub-Bar (No All-Players Dropdown — Restricted to My Friends & In-Game Clicks) */}
-      <div className="habbo-card px-4 py-2.5 bg-gradient-to-r from-[#1e3a5f] via-[#152844] to-[#0f172a] text-white flex flex-wrap items-center justify-between gap-3 border-2 border-black shadow-[2px_2px_0_#000]">
+      <div className="habbo-card px-3 py-2.5 sm:px-4 bg-gradient-to-r from-[#1e3a5f] via-[#152844] to-[#0f172a] text-white flex flex-wrap items-center justify-between gap-2.5 border-2 border-black shadow-[2px_2px_0_#000]">
         <div className="flex items-center gap-2.5 flex-wrap">
           {canEdit && !isEditing && (
             <button
@@ -1342,7 +1347,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
               }}
               className="inline-flex items-center gap-1.5 px-3 py-1 border border-black bg-[#f59e0b] hover:bg-[#fbbf24] text-black text-xs font-black cursor-pointer transition shadow-[1px_1px_0_#000]"
             >
-              <Wrench className="w-3.5 h-3.5" />
+              <PixelWrenchIcon />
               {tr(lang, 'mypage_edit', 'Edit', 'Bearbeiten')}
             </button>
           )}
@@ -1369,8 +1374,8 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
           )}
 
           <div className="inline-flex items-center gap-1.5 px-3 py-1 border border-black bg-[#0f172a] text-amber-300 font-black text-xs shadow-[1px_1px_0_#000]">
-            <Home className="w-3.5 h-3.5 text-amber-400" />
-            <span>{ownerUsername}</span>
+            <PixlHomeIcon />
+            <span>{ownerUsername}&apos;s PIXL Home</span>
           </div>
         </div>
 
@@ -1487,9 +1492,10 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
                         setShowMyFriendsPanel(false);
                         onSelectUsername(fr.name, 'friend');
                       }}
-                      className="habbo-btn-green px-2.5 py-1.5 border border-black text-[11px] font-black text-slate-950 shrink-0 cursor-pointer shadow-[1px_1px_0_#000]"
+                      className="habbo-btn-green inline-flex items-center gap-1 px-2.5 py-1.5 border border-black text-[11px] font-black text-slate-950 shrink-0 cursor-pointer shadow-[1px_1px_0_#000]"
                     >
-                      {t(lang, 'mypage_visit_page')}
+                      <PixlHomeIcon />
+                      <span>{t(lang, 'mypage_visit_page')}</span>
                     </button>
                   </div>
                 ))}
@@ -1504,9 +1510,9 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
         <div className="habbo-card overflow-hidden border-2 border-amber-400">
           <div className="bg-slate-900 px-4 py-2.5 text-white flex flex-wrap items-center justify-between gap-2 border-b border-slate-700">
             <div className="flex items-center gap-2">
-              <Wrench className="w-4 h-4 text-amber-400" />
+              <WebstoreStickersIcon />
               <span className="font-black text-xs uppercase tracking-wider text-amber-300">
-                PIXL Home Inventory & Web-Store Drawer
+                PIXL Home Inventory &amp; Web-Store Drawer
               </span>
             </div>
             <div className="flex gap-1.5">
@@ -1607,9 +1613,10 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
                 <button
                   type="button"
                   onClick={handleAddNote}
-                  className="habbo-btn-gold px-4 py-2 rounded text-xs font-black text-slate-950 flex items-center justify-center gap-1 cursor-pointer"
+                  className="habbo-btn-gold px-4 py-2 rounded text-xs font-black text-slate-950 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" /> Place Sticky Note
+                  <PixelPlusIcon />
+                  <span>Place Sticky Note</span>
                 </button>
               </div>
             )}
@@ -1705,10 +1712,10 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
           </div>
         )}
 
-        {/* 2-Column 2008 Habbo Home Collage Grid (Left md:col-span-7, Right md:col-span-5) */}
-        <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-4">
-          {/* LEFT COLUMN (md:col-span-7): Pinned Blue Memo + Spiral Notepad, MY BADGES, MY FRIENDS, MY GUESTBOOK */}
-          <div className="md:col-span-7 space-y-4">
+        {/* 2-Column 2008 PIXL Home Collage Layout (flex-col md:flex-row gap-3) */}
+        <div className="relative z-10 flex flex-col md:flex-row gap-3 items-start">
+          {/* LEFT COLUMN (w-full md:w-[58%]): Pinned Blue Memo + Spiral Notepad, MY BADGES, MY FRIENDS, MY GUESTBOOK */}
+          <div className="w-full md:w-[58%] min-w-0 space-y-4">
             {/* 1. Classic Pinned Blue Memo Note & Spiral-Bound Lined Notepad */}
             {layout.notes.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1766,9 +1773,10 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
                             <button
                               type="button"
                               onClick={() => handleRemoveNote(note.id)}
-                              className="w-4 h-4 border border-black bg-red-600 text-white text-[10px] font-black flex items-center justify-center cursor-pointer"
+                              className="p-0.5 border border-black bg-red-600 text-white flex items-center justify-center cursor-pointer"
+                              title="Delete Sticky Note"
                             >
-                              ×
+                              <PixelTrashIcon />
                             </button>
                           </div>
                         )}
@@ -1784,7 +1792,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
                           className="w-full p-1.5 bg-white/90 border border-black text-xs font-bold text-slate-900"
                         />
                       ) : (
-                        <p className="text-xs font-bold leading-relaxed whitespace-pre-wrap">
+                        <p className="text-xs font-bold leading-relaxed whitespace-pre-wrap break-words">
                           {note.text}
                         </p>
                       )}
@@ -1798,8 +1806,8 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
             {leftWidgets.map((w) => renderWidgetById(w.id, w.skin))}
           </div>
 
-          {/* RIGHT COLUMN (md:col-span-5): MY PIXL (with Yellow Arrow ⬇), MY ROOMS, Decorative Stickers */}
-          <div className="md:col-span-5 space-y-4">
+          {/* RIGHT COLUMN (w-full md:w-[42%]): MY PIXL (with Yellow Arrow ⬇), MY ROOMS, Decorative Stickers */}
+          <div className="w-full md:w-[42%] min-w-0 space-y-4">
             {rightWidgets.map((w) => renderWidgetById(w.id, w.skin))}
 
             {/* 2008 PIXL Home Decorative Stickers Strip & Free-Form Draggable Stickers */}
@@ -1831,10 +1839,10 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
                             e.stopPropagation();
                             handleRemoveSticker(st.id);
                           }}
-                          className="absolute -top-2 -right-2 w-4 h-4 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center shadow cursor-pointer"
+                          className="absolute -top-2 -right-2 p-0.5 rounded bg-red-600 border border-black text-white flex items-center justify-center shadow cursor-pointer"
                           title="Remove Sticker"
                         >
-                          ×
+                          <PixelTrashIcon />
                         </button>
                       )}
                     </div>

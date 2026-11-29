@@ -37,13 +37,18 @@ export function PixlBeveledLogoBadge() {
 interface PixlFooterBarProps {
   lang?: LanguageCode;
   theme?: AppTheme;
+  onToggleTheme?: () => void;
   onOpenLegal: (tab: LegalModalTab) => void;
 }
 
 export function PixlFooterBar({
   lang = 'en',
+  theme = 'light',
+  onToggleTheme,
   onOpenLegal,
 }: PixlFooterBarProps) {
+  const isDark = theme === 'dark';
+
   return (
     <div
       className="w-full border-t border-[#000000] bg-[#173e62] text-white"
@@ -102,6 +107,22 @@ export function PixlFooterBar({
           >
             {t(lang, 'legal_privacy')}
           </button>
+          {onToggleTheme && (
+            <>
+              <span className="text-sky-300/50" aria-hidden="true">
+                |
+              </span>
+              <button
+                type="button"
+                data-testid="footer-theme-toggle-btn"
+                onClick={onToggleTheme}
+                className="inline-flex items-center gap-1 rounded-[2px] border border-[#000000] bg-[#0f2942] px-2 py-0.5 text-[10px] font-bold text-[#ffd400] hover:bg-[#1e4368] cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+              >
+                <span>{isDark ? '☀' : '☾'}</span>
+                <span>{isDark ? t(lang, 'theme_light') : t(lang, 'theme_dark')}</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>

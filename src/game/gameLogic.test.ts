@@ -1182,4 +1182,60 @@ test('12 classic 2008 Habbo floorplan models, PIXL Club Wardrobe Teleporter, :co
   }
 });
 
+import { drawCustomShapedBadge40 } from '../components/PixelBadgeSprite';
+import { getAllBadgeDefs } from './customBadges';
+
+test('100% Habbo -> PIXL text sweep across all badges/furni and 64+ unique custom-shaped transparent badge sprites', () => {
+  const allBadges = getAllBadgeDefs();
+  assert.ok(allBadges.length >= 65, 'Must include at least 64 catalogue badges + STAFF');
+
+  // Verify exact renamed badge titles & hints
+  const colaBadge = allBadges.find((b) => b.code === 'COLA1')!;
+  assert.equal(colaBadge.name, 'PIXL Cola Addict');
+
+  const hwnBadge = allBadges.find((b) => b.code === 'HWN08')!;
+  assert.equal(hwnBadge.name, 'PIXLween Pumpkin 2008');
+  assert.ok(hwnBadge.unlockHint.includes('October PIXLween ghost hunts'));
+
+  const friendBadge = allBadges.find((b) => b.code === 'ACH_FRIEND1')!;
+  assert.equal(friendBadge.unlockHint, 'Add at least 1 friend to your yellow PIXL Console.');
+
+  const mottoBadge = allBadges.find((b) => b.code === 'ACH_MOTTO')!;
+  assert.equal(mottoBadge.unlockHint, 'Update and save your custom PIXL motto on the Me page.');
+
+  // Verify ZERO instances of "Habbo" or "Habboween" exist in any badge or localized badge metadata
+  for (const b of allBadges) {
+    for (const lang of ['en', 'de'] as const) {
+      const meta = getLocalizedBadgeMeta(b, lang);
+      assert.equal(/habbo/i.test(meta.name), false, `Badge ${b.code} (${lang}) name contains Habbo: ${meta.name}`);
+      assert.equal(/habbo/i.test(meta.description), false, `Badge ${b.code} (${lang}) desc contains Habbo: ${meta.description}`);
+      assert.equal(/habbo/i.test(meta.unlockHint), false, `Badge ${b.code} (${lang}) hint contains Habbo: ${meta.unlockHint}`);
+    }
+  }
+
+  for (const f of FURNI_CATALOGUE) {
+    assert.equal(/habbo/i.test(f.name), false, `Furni ${f.id} name contains Habbo: ${f.name}`);
+    assert.equal(/habbo/i.test(f.description), false, `Furni ${f.id} desc contains Habbo: ${f.description}`);
+  }
+
+  // Verify every single badge renders a unique 40x40 transparent pixel-art emblem (no two badges look alike)
+  const signatures = new Map<string, string>();
+  for (const b of allBadges) {
+    const canvas = drawCustomShapedBadge40(b.id, true);
+    const ctx = canvas.getContext('2d')!;
+    const img = ctx.getImageData(0, 0, 40, 40);
+    // Top-left corner pixel (0,0) must be 100% transparent
+    assert.equal(img.data[3], 0, `Badge ${b.code} top-left corner must be transparent`);
+    const sig = Array.from(img.data).join(',');
+    const duplicateOf = signatures.get(sig);
+    assert.equal(
+      duplicateOf,
+      undefined,
+      `Badge ${b.code} (${b.id}) has identical sprite pixels to ${duplicateOf}`
+    );
+    signatures.set(sig, `${b.code} (${b.id})`);
+  }
+});
+
+
 

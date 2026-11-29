@@ -143,6 +143,7 @@ interface HotelClientProps {
   customBadges?: CustomBadgeDef[];
   catalogPages?: CatalogPageRow[];
   catalogItems?: CatalogItemRow[];
+  onlineCount?: number;
   lang?: LanguageCode;
   badgeNotification?: { badgeId: string } | null;
   onDismissBadgeNotification?: () => void;
@@ -384,6 +385,7 @@ export function HotelClient({
   customBadges = [],
   catalogPages,
   catalogItems,
+  onlineCount = 1,
   lang = 'en',
   badgeNotification = null,
   onDismissBadgeNotification,
@@ -466,6 +468,7 @@ export function HotelClient({
   const [chatMode, setChatMode] = useState<ChatDeliveryMode>('say');
   const [bubbleStyle, setBubbleStyle] = useState<ChatBubbleStyle>('classic');
   const [isHotelView, setIsHotelView] = useState(false);
+  const [viewport4x3, setViewport4x3] = useState(false);
   const [showChatlogDrawer, setShowChatlogDrawer] = useState(false);
   const [showBubbleStyleMenu, setShowBubbleStyleMenu] = useState(false);
 
@@ -3565,178 +3568,252 @@ export function HotelClient({
     })),
   ];
 
+  const liveOnlineTotal = Math.max(1, onlineCount, 1 + remotePlayersCount);
+
   return (
-    <div className="fixed inset-0 overflow-hidden bg-[#000000] select-none">
-      {/* ISOLATED 2D ISOMETRIC GAMEPLAY CANVAS */}
-      <canvas
-        ref={canvasRef}
-        data-testid="hotel-canvas"
-        onPointerDown={handleCanvasPointerDown}
-        onPointerMove={handleCanvasPointerMove}
-        onPointerUp={handleCanvasPointerUp}
-        onPointerCancel={handleCanvasPointerUp}
-        onWheel={handleCanvasWheel}
-        onClick={handleCanvasClick}
-        className="block h-full w-full cursor-pointer"
-      />
+    <div
+      id="clientembed-container"
+      className="fixed inset-0 flex flex-col overflow-hidden bg-[#000000] select-none"
+    >
+      {/* =================================================================== */}
+      {/* CLASSIC 2008 templates/client/header.php TOP BAR                    */}
+      {/* =================================================================== */}
+      <header
+        id="client-topbar"
+        data-testid="client-topbar"
+        className="relative z-30 flex h-8 w-full shrink-0 items-center justify-between gap-2 border-b border-[#000000] bg-[#1b2735] px-2.5 text-xs text-white"
+      >
+        {/* Left: Miniature Beveled PIXL Badge + Live Online Counter + Staff Mod Tool */}
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#000000] bg-gradient-to-b from-[#ffe259] via-[#ffd400] to-[#f59e0b] px-1.5 py-0.2 font-pixel text-[9px] font-bold text-[#111827] shadow-[inset_0_1px_0_#fff9c4] shrink-0">
+            PIXL
+          </span>
+          <span
+            data-testid="client-topbar-online"
+            className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#e2e8f0] truncate"
+          >
+            <span className="inline-block h-2 w-2 rounded-full border border-[#14532d] bg-[#22c55e] shrink-0" />
+            <span>{liveOnlineTotal} PIXLs online</span>
+          </span>
 
-      {/* POINTER-THROUGH RETRO 2008 HABBO SHOCKWAVE HUD LAYER */}
-      <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between">
-        {/* TOP STRIP: TOP-LEFT STAFF MOD TOOL + TOP-RIGHT THEME TOGGLE & CLOSE HOTEL */}
-        <div className="flex flex-col gap-1.5 px-3 pt-2">
-          <div className="flex items-start justify-between gap-3">
-            {/* TOP-LEFT: MOD TOOL (Rank 4) vs ADMIN TOOL (Rank >= 5) BUTTON */}
-            <div className="flex items-center gap-2">
-              {Number(player.rank) >= 4 && (
-                <button
-                  type="button"
-                  data-testid="hud-mod-tool-btn"
-                  onClick={() => {
-                    habboAudio.playWindowToggle(!showModToolModal);
-                    setShowModToolModal((v) => !v);
-                  }}
-                  className={`pointer-events-auto inline-flex items-center gap-1.5 rounded-[2px] border border-black px-2.5 py-1 font-pixel text-[10px] font-bold text-white cursor-pointer hover:brightness-105 ${
-                    Number(player.rank) >= 5
-                      ? 'bg-gradient-to-b from-[#b91c1c] to-[#7f1d1d] shadow-[inset_0_1px_0_#f87171,0_2px_0_rgba(0,0,0,0.45)]'
-                      : 'bg-gradient-to-b from-[#3a75a8] to-[#1d4e78] shadow-[inset_0_1px_0_#93c5fd,0_2px_0_rgba(0,0,0,0.45)]'
-                  }`}
-                >
-                  <span>
-                    {Number(player.rank) >= 5 ? t(lang, 'admin_tool_btn') : t(lang, 'mod_tool_btn')}
-                  </span>
-                  <span
-                    data-testid="hud-mod-tool-open-count"
-                    className={`rounded-[2px] border border-black px-1.5 py-0.2 font-mono-num text-[9px] font-bold ${
-                      helpTickets.filter((tk) => tk.status !== 'resolved').length > 0
-                        ? 'bg-[#f59e0b] text-black'
-                        : 'bg-[#1f2937] text-[#fef08a]'
-                    }`}
-                  >
-                    Tickets ({helpTickets.filter((tk) => tk.status !== 'resolved').length})
-                  </span>
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1.5 flex-wrap justify-end">
-              {isHotelView && (
-                <button
-                  type="button"
-                  data-testid="hotel-view-reenter-room-btn"
-                  onClick={() => {
-                    habboAudio.playEnterHotel();
-                    setIsHotelView(false);
-                  }}
-                  className="pointer-events-auto habbo-btn-green px-2.5 py-0.5 text-[11px] font-bold cursor-pointer"
-                >
-                  {lang === 'de' ? `Zurück in: ${currentRoom.name}` : `Re-Enter: ${currentRoom.name}`}
-                </button>
-              )}
-
-              {carryItem !== 'none' && (
-                <div
-                  data-testid="hud-carry-pill"
-                  className="pointer-events-auto flex items-center gap-1.5 border border-black bg-[#ececec] px-2 py-0.5 text-[11px] font-bold text-black"
-                >
-                  <span>{getCarryItemDef(carryItem).name}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      habboAudio.playUiClick();
-                      setCarryItem('none');
-                    }}
-                    className="habbo-btn-red px-1.5 py-0.5 text-[10px] font-bold cursor-pointer"
-                  >
-                    Drop
-                  </button>
-                </div>
-              )}
-
-              {/* Classic 2008 Square Beveled Zoom Controls (- / 100% / +) */}
-              <div
-                data-testid="hud-zoom-controls"
-                className="pointer-events-auto hidden sm:inline-flex items-center border border-black bg-[#d4d4d4]"
+          {Number(player.rank) >= 4 && (
+            <button
+              type="button"
+              data-testid="hud-mod-tool-btn"
+              onClick={() => {
+                habboAudio.playWindowToggle(!showModToolModal);
+                setShowModToolModal((v) => !v);
+              }}
+              className={`inline-flex items-center gap-1 rounded-[2px] border border-black px-2 py-0.5 font-pixel text-[9px] font-bold text-white cursor-pointer hover:brightness-105 shrink-0 ${
+                Number(player.rank) >= 5
+                  ? 'bg-gradient-to-b from-[#b91c1c] to-[#7f1d1d]'
+                  : 'bg-gradient-to-b from-[#3a75a8] to-[#1d4e78]'
+              }`}
+            >
+              <span>
+                {Number(player.rank) >= 5 ? t(lang, 'admin_tool_btn') : t(lang, 'mod_tool_btn')}
+              </span>
+              <span
+                data-testid="hud-mod-tool-open-count"
+                className={`rounded-[2px] border border-black px-1 py-0.1 font-mono-num text-[8px] font-bold ${
+                  helpTickets.filter((tk) => tk.status !== 'resolved').length > 0
+                    ? 'bg-[#f59e0b] text-black'
+                    : 'bg-[#1f2937] text-[#fef08a]'
+                }`}
               >
-                <button
-                  type="button"
-                  data-testid="hud-zoom-out-btn"
-                  onClick={() => {
-                    habboAudio.playUiClick();
-                    simRef.current.userZoom = 0.75;
-                  }}
-                  title="Zoom Out (0.75x)"
-                  className="px-1.5 py-0.5 text-[10px] font-bold text-black hover:bg-[#e5e5e5] cursor-pointer border-r border-black"
-                >
-                  −
-                </button>
-                <button
-                  type="button"
-                  data-testid="hud-zoom-reset-btn"
-                  onClick={() => {
-                    habboAudio.playUiClick();
-                    simRef.current.userZoom = 1.0;
-                    simRef.current.panOffset = { x: 0, y: 0 };
-                  }}
-                  title="1:1 Pixel Zoom (1.0x)"
-                  className="px-1.5 py-0.5 font-mono-num text-[10px] font-bold text-black hover:bg-[#e5e5e5] cursor-pointer border-r border-black"
-                >
-                  100%
-                </button>
-                <button
-                  type="button"
-                  data-testid="hud-zoom-in-btn"
-                  onClick={() => {
-                    habboAudio.playUiClick();
-                    simRef.current.userZoom = 1.35;
-                  }}
-                  title="Zoom In (1.35x)"
-                  className="px-1.5 py-0.5 text-[10px] font-bold text-black hover:bg-[#e5e5e5] cursor-pointer"
-                >
-                  +
-                </button>
-              </div>
+                Tickets ({helpTickets.filter((tk) => tk.status !== 'resolved').length})
+              </span>
+            </button>
+          )}
+        </div>
 
-              {canModerateRoom && (
-                <button
-                  type="button"
-                  data-testid="hud-top-room-settings-btn"
-                  onClick={() => {
-                    habboAudio.playWindowToggle(!showRoomSettingsModal);
-                    setShowRoomSettingsModal((v) => !v);
-                  }}
-                  className="pointer-events-auto rounded-[2px] border border-black bg-[#ececec] px-2 py-0.5 text-[10px] font-bold text-black hover:bg-white cursor-pointer shadow-[inset_0_1px_0_#ffffff]"
-                >
-                  {lang === 'de' ? 'Raum-Infos' : 'Room Settings'}
-                </button>
-              )}
+        {/* Center: Current Room Title & Owner Breadcrumb */}
+        <div
+          data-testid="client-topbar-breadcrumb"
+          className="hidden md:flex items-center gap-1.5 truncate text-[11px] font-bold text-[#bae6fd]"
+        >
+          <span>PIXL Hotel</span>
+          <span className="text-[#fc6204]">&raquo;</span>
+          <span className="text-white truncate">
+            {isHotelView ? 'Hotel View' : currentRoom.name}
+          </span>
+          {!isHotelView && (
+            <span className="text-[10px] font-normal text-[#94a3b8]">
+              ({currentRoom.owner})
+            </span>
+          )}
+        </div>
 
-              {onToggleTheme && (
-                <button
-                  type="button"
-                  data-testid="hud-theme-toggle-btn"
-                  onClick={() => {
-                    habboAudio.playUiClick();
-                    onToggleTheme();
-                  }}
-                  title={theme === 'dark' ? t(lang, 'theme_light') : t(lang, 'theme_dark')}
-                  className="pointer-events-auto rounded-[2px] border border-black bg-[#1e293b] px-2 py-0.5 text-[10px] font-bold text-[#fef08a] hover:bg-[#334155] cursor-pointer"
-                >
-                  {theme === 'dark' ? '☀️' : '🌙'}
-                </button>
-              )}
+        {/* Right: 4:3 / Wide Toggle, Zoom, Room Settings, Client Theme, Close Hotel [×] */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {isHotelView && (
+            <button
+              type="button"
+              data-testid="hotel-view-reenter-room-btn"
+              onClick={() => {
+                habboAudio.playEnterHotel();
+                setIsHotelView(false);
+              }}
+              className="habbo-btn-green px-2 py-0.5 text-[10px] font-bold cursor-pointer"
+            >
+              {lang === 'de' ? `Zurück in: ${currentRoom.name}` : `Re-Enter: ${currentRoom.name}`}
+            </button>
+          )}
 
+          {carryItem !== 'none' && (
+            <div
+              data-testid="hud-carry-pill"
+              className="flex items-center gap-1 border border-black bg-[#ececec] px-1.5 py-0.5 text-[10px] font-bold text-black"
+            >
+              <span>{getCarryItemDef(carryItem).name}</span>
               <button
                 type="button"
-                data-testid="back-to-cms"
-                onClick={onBackToCms}
-                title="Leave Room / Return to Hotel View (CMS)"
-                aria-label="Close Hotel"
-                className="pointer-events-auto text-[11px] font-bold uppercase tracking-wide text-white hover:text-[#fde047] hover:underline cursor-pointer drop-shadow-[0_1px_0_#000000]"
+                onClick={() => {
+                  habboAudio.playUiClick();
+                  setCarryItem('none');
+                }}
+                className="habbo-btn-red px-1 py-0.2 text-[9px] font-bold cursor-pointer"
               >
-                {lang === 'de' ? 'HOTEL VERLASSEN ×' : 'CLOSE HOTEL ×'}
+                Drop
               </button>
             </div>
+          )}
+
+          {/* Classic 2008 Square Beveled Zoom Controls (- / 100% / +) */}
+          <div
+            data-testid="hud-zoom-controls"
+            className="hidden sm:inline-flex items-center border border-black bg-[#d4d4d4]"
+          >
+            <button
+              type="button"
+              data-testid="hud-zoom-out-btn"
+              onClick={() => {
+                habboAudio.playUiClick();
+                simRef.current.userZoom = 0.75;
+              }}
+              title="Zoom Out (0.75x)"
+              className="px-1.5 py-0.2 text-[10px] font-bold text-black hover:bg-[#e5e5e5] cursor-pointer border-r border-black"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              data-testid="hud-zoom-reset-btn"
+              onClick={() => {
+                habboAudio.playUiClick();
+                simRef.current.userZoom = 1.0;
+                simRef.current.panOffset = { x: 0, y: 0 };
+              }}
+              title="1:1 Pixel Zoom (1.0x)"
+              className="px-1.5 py-0.2 font-mono-num text-[10px] font-bold text-black hover:bg-[#e5e5e5] cursor-pointer border-r border-black"
+            >
+              100%
+            </button>
+            <button
+              type="button"
+              data-testid="hud-zoom-in-btn"
+              onClick={() => {
+                habboAudio.playUiClick();
+                simRef.current.userZoom = 1.35;
+              }}
+              title="Zoom In (1.35x)"
+              className="px-1.5 py-0.2 text-[10px] font-bold text-black hover:bg-[#e5e5e5] cursor-pointer"
+            >
+              +
+            </button>
           </div>
+
+          {/* 4:3 / Wide Viewport Stage Toggle */}
+          <button
+            type="button"
+            data-testid="client-viewport-toggle"
+            onClick={() => {
+              habboAudio.playUiClick();
+              setViewport4x3((v) => !v);
+              setTimeout(() => {
+                window.dispatchEvent(new Event('resize'));
+              }, 30);
+            }}
+            title="Switch between classic 2008 4:3 (760x560) frame and Widescreen"
+            className={`hidden sm:inline-flex items-center rounded-[2px] border border-black px-2 py-0.5 text-[10px] font-bold cursor-pointer ${
+              viewport4x3
+                ? 'bg-[#ffd400] text-[#000000]'
+                : 'bg-[#2c3e50] text-[#e2e8f0] hover:bg-[#3a506b]'
+            }`}
+          >
+            {viewport4x3 ? '4:3 Stage' : 'Wide'}
+          </button>
+
+          {canModerateRoom && (
+            <button
+              type="button"
+              data-testid="hud-top-room-settings-btn"
+              onClick={() => {
+                habboAudio.playWindowToggle(!showRoomSettingsModal);
+                setShowRoomSettingsModal((v) => !v);
+              }}
+              className="rounded-[2px] border border-black bg-[#ececec] px-2 py-0.5 text-[10px] font-bold text-black hover:bg-white cursor-pointer shadow-[inset_0_1px_0_#ffffff]"
+            >
+              {lang === 'de' ? 'Raum-Infos' : 'Room Settings'}
+            </button>
+          )}
+
+          {onToggleTheme && (
+            <button
+              type="button"
+              data-testid="hud-theme-toggle-btn"
+              onClick={() => {
+                habboAudio.playUiClick();
+                onToggleTheme();
+              }}
+              title={theme === 'dark' ? t(lang, 'theme_light') : t(lang, 'theme_dark')}
+              className="rounded-[2px] border border-black bg-[#0f172a] px-2 py-0.5 text-[10px] font-bold text-[#fef08a] hover:bg-[#1e293b] cursor-pointer"
+            >
+              {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
+            </button>
+          )}
+
+          <button
+            type="button"
+            data-testid="back-to-cms"
+            onClick={onBackToCms}
+            title="Leave Room / Return to Hotel View (CMS)"
+            aria-label="Close Hotel"
+            className="rounded-[2px] border border-[#000000] bg-[#e2001a] px-2 py-0.5 text-[10px] font-bold text-white hover:bg-[#b91c1c] cursor-pointer"
+          >
+            {lang === 'de' ? 'Close Hotel [×]' : 'Close Hotel [×]'}
+          </button>
+        </div>
+      </header>
+
+      {/* =================================================================== */}
+      {/* STAGE AREA (Supports Full Widescreen OR Framed 760x560 4:3 Stage)   */}
+      {/* =================================================================== */}
+      <div className="relative flex-1 w-full overflow-hidden flex items-center justify-center bg-[#000000]">
+        <div
+          id="clientembed"
+          className={`relative overflow-hidden bg-[#000000] ${
+            viewport4x3
+              ? 'h-full w-full sm:h-[560px] sm:w-[760px] sm:border-2 sm:border-[#3a75a8] sm:shadow-[0_0_0_2px_#000000,0_12px_32px_rgba(0,0,0,0.9)]'
+              : 'h-full w-full'
+          }`}
+        >
+          {/* ISOLATED 2D ISOMETRIC GAMEPLAY CANVAS */}
+          <canvas
+            ref={canvasRef}
+            data-testid="hotel-canvas"
+            onPointerDown={handleCanvasPointerDown}
+            onPointerMove={handleCanvasPointerMove}
+            onPointerUp={handleCanvasPointerUp}
+            onPointerCancel={handleCanvasPointerUp}
+            onWheel={handleCanvasWheel}
+            onClick={handleCanvasClick}
+            className="block h-full w-full cursor-pointer"
+          />
+
+          {/* POINTER-THROUGH RETRO 2008 HABBO SHOCKWAVE HUD LAYER */}
+          <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between">
+            <div className="flex flex-col gap-1.5 px-3 pt-2">
 
           {/* BATTLE BANZAI ARENA SCOREBOARD HUD */}
           {isBanzaiRoom && (
@@ -4825,6 +4902,8 @@ export function HotelClient({
               <BlueQuestionIcon />
             </button>
           </div>
+        </div>
+      </div>
         </div>
       </div>
 

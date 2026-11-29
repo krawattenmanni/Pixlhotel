@@ -1,3 +1,4 @@
+import { drawCustomShapedBadge40 } from '../components/PixelBadgeSprite';
 import { normalizeBadgeSpriteKey } from './clientFeatures';
 import {
   ditherIsoFace,
@@ -765,7 +766,7 @@ export function getFurniSprite(
   const furniId = resolveFurniSpriteId(rawFurniId);
   const isDragon = isDragonLampId(furniId);
   const frame = isDragon ? animTick % 4 : animTick % 3;
-  const key = `furni2008v4|${furniId}|${dir}|${state}|${frame}`;
+  const key = `furni2008v5|${furniId}|${dir}|${state}|${frame}`;
   const cached = spriteCache.get(key);
   if (cached) return cached;
 
@@ -775,6 +776,63 @@ export function getFurniSprite(
   const { canvas: scratch, ctx: s } = makeOffscreen(W, H);
   const cx = 36;
   const cy = 72;
+
+  const getFurniOutlineRgb = (id: string): [number, number, number] => {
+    if (
+      id === 'hc_sofa' ||
+      id === 'hc_armchair' ||
+      id === 'throne' ||
+      id === 'majestic_chair' ||
+      id === 'amber_lamp' ||
+      id === 'purple_pillow' ||
+      id === 'persian_rug' ||
+      id === 'hc_rug' ||
+      id === 'habbo_cola_machine' ||
+      id === 'beach_umbrella' ||
+      id === 'rug_red_velvet' ||
+      id === 'velvet_rope'
+    ) {
+      return [0x4d, 0x0b, 0x0b]; // Crimson velvet (#4d0b0b)
+    }
+    if (
+      id === 'ice_throne' ||
+      id === 'blue_amber_lamp' ||
+      id === 'holo_dice' ||
+      id === 'holoboy' ||
+      id === 'hologirl' ||
+      id === 'pod_chair' ||
+      id === 'mini_fridge' ||
+      id === 'pura_sofa' ||
+      id === 'pura_lamp' ||
+      id === 'lido_lounger' ||
+      id === 'plasto_table' ||
+      id.startsWith('iced_') ||
+      id.startsWith('pura_') ||
+      id.startsWith('plasto_') ||
+      id === 'bubble_lamp' ||
+      id === 'glass_divider' ||
+      id === 'rug_ocean_blue' ||
+      id === 'koi_pond'
+    ) {
+      return [0x13, 0x4e, 0x6f]; // Cyan / ice (#134e6f)
+    }
+    if (
+      id.startsWith('mode_') ||
+      id === 'silver_trophy' ||
+      id === 'trophy_silver' ||
+      id === 'plasma_tv' ||
+      id === 'disco_ball' ||
+      id === 'dj_booth' ||
+      id === 'smoke_machine' ||
+      id === 'speaker_tower' ||
+      id === 'bar_stool_chrome' ||
+      id === 'laser_gate' ||
+      id === 'banzai_barrier'
+    ) {
+      return [0x26, 0x30, 0x3d]; // Silver / steel (#26303d)
+    }
+    return [0x4a, 0x25, 0x08]; // Gold / wood (#4a2508)
+  };
 
   if (isDragon) {
     // Grounded contact shadow under the 64x32 dragon pedestal
@@ -826,162 +884,232 @@ export function getFurniSprite(
   };
 
   if (furniId === 'disco_floor') {
-    // Walkable 2:1 Isometric Disco Floor Tile (3px thick) with 2x2 glowing neon sub-diamonds & 1px silver rim (NO thick black borders!)
     const palette = [
       ['#ec4899', '#38bdf8', '#facc15', '#84cc16'],
       ['#38bdf8', '#facc15', '#84cc16', '#ec4899'],
       ['#facc15', '#84cc16', '#ec4899', '#38bdf8'],
     ][frame % 3];
-    // 3px metallic silver/slate slab base
     drawSelOutIsoBox(s, cx, cy, 3, 3, 30, 15, '#cbd5e1');
     fillIsoDiamond(s, cx, cy - 3, 28, 14, '#1e293b', '#f8fafc', '#64748b');
-    // 2x2 grid of glowing neon sub-diamonds separated by 1px silver frame
     fillIsoDiamond(s, cx, cy - 10, 12, 6, palette[0], '#ffffff', shadeHex(palette[0], -25));
     fillIsoDiamond(s, cx + 13, cy - 3, 12, 6, palette[1], '#ffffff', shadeHex(palette[1], -25));
     fillIsoDiamond(s, cx - 13, cy - 3, 12, 6, palette[2], '#ffffff', shadeHex(palette[2], -25));
     fillIsoDiamond(s, cx, cy + 4, 12, 6, palette[3], '#ffffff', shadeHex(palette[3], -25));
-    // Directly composite Disco Tile onto canvas with silver 1px outer silhouette (no black border)
-    applyPixelOutline(scratch, ctx, W, H, [0x94, 0xa3, 0xb8]);
+    applyPixelOutline(scratch, ctx, W, H, [0x26, 0x30, 0x3d]);
     spriteCache.set(key, canvas);
     return canvas;
   }
 
   if (furniId === 'hc_sofa') {
-    // Authentic 2008 PIXL Club (PC) Crimson Velvet Sofa with 4 turned wooden bun feet,
-    // rolled tufted backrest, dual piped velvet seat cushions & carved mahogany armrests with brass studs
-    drawSelOutRect(s, cx - 23, cy - 3, 5, 4, '#451a03', '#92400e', '#270e02');
-    drawSelOutRect(s, cx + 18, cy - 3, 5, 4, '#451a03', '#92400e', '#270e02');
-    drawSelOutRect(s, cx - 4, cy + 5, 5, 4, '#451a03', '#92400e', '#270e02');
-    drawSelOutIsoBox(s, cx, cy, 11, 9, 25, 12, '#7f1d1d');
-    // Plush dithered crimson velvet seat cushions (divided into 2 cushions with highlight piping)
-    drawSelOutIsoBox(s, cx, cy, 16, 5, 11, 5, '#dc2626', -6, 3, true);
-    drawSelOutIsoBox(s, cx, cy, 16, 5, 11, 5, '#dc2626', 6, -3, true);
-    px(s, cx - 14, cy - 11, 10, 1, '#fca5a5');
-    px(s, cx + 2, cy - 17, 10, 1, '#fca5a5');
-    // Curved rolled crimson velvet backrest with diamond button-tufting dimples
+    // 2008 PIXL Club Sofa: Turned wooden legs, dark mahogany base with grain pixels,
+    // tufted scarlet velvet cushions with stitched creases, rolled armrests with spiral end-caps
+    drawSelOutRect(s, cx - 24, cy - 3, 6, 4, '#5c2808', '#92400e', '#331504');
+    drawSelOutRect(s, cx + 18, cy - 3, 6, 4, '#5c2808', '#92400e', '#331504');
+    drawSelOutRect(s, cx - 3, cy + 7, 6, 4, '#5c2808', '#92400e', '#331504');
+    drawSelOutIsoBox(s, cx, cy, 10, 8, 26, 13, '#78350f', 0, 0, true);
+    px(s, cx - 18, cy - 5, 6, 1, '#b45309');
+    px(s, cx - 8, cy - 1, 8, 1, '#b45309');
+    px(s, cx + 6, cy - 3, 6, 1, '#451a03');
+    // Dual tufted crimson velvet seat cushions + stitched seam creases
+    drawSelOutIsoBox(s, cx, cy, 16, 6, 12, 6, '#dc2626', -7, 3, true);
+    drawSelOutIsoBox(s, cx, cy, 16, 6, 12, 6, '#dc2626', 7, -3, true);
+    px(s, cx - 16, cy - 12, 10, 1, '#fca5a5');
+    px(s, cx - 12, cy - 10, 6, 1, '#fef2f2');
+    px(s, cx + 2, cy - 18, 10, 1, '#fca5a5');
+    px(s, cx + 6, cy - 16, 6, 1, '#fef2f2');
+    px(s, cx - 1, cy - 14, 2, 7, '#7f1d1d');
+    // Curved stepped crimson backrest with button-tufting indents
     drawSelOutIsoBox(s, cx, cy, 31, 16, 22, 11, '#b91c1c', -6, -3, true);
-    drawSelOutIsoBox(s, cx, cy, 33, 4, 21, 10, '#ef4444', -7, -4);
-    // Diamond tufting crevices & gold buttons
-    px(s, cx - 14, cy - 23, 3, 3, '#7f1d1d');
-    px(s, cx - 13, cy - 23, 2, 2, '#facc15');
-    px(s, cx - 7, cy - 26, 3, 3, '#7f1d1d');
-    px(s, cx - 6, cy - 26, 2, 2, '#facc15');
-    px(s, cx, cy - 29, 3, 3, '#7f1d1d');
-    px(s, cx + 1, cy - 29, 2, 2, '#facc15');
-    // Carved mahogany/golden-oak armrests with brass studs
-    drawSelOutIsoBox(s, cx, cy, 20, 11, 6, 3, '#92400e', -17, 6);
-    drawSelOutIsoBox(s, cx, cy, 20, 11, 6, 3, '#92400e', 17, -6);
-    px(s, cx - 18, cy - 13, 2, 2, '#fef08a');
-    px(s, cx - 18, cy - 10, 2, 2, '#eab308');
-    px(s, cx + 16, cy - 25, 2, 2, '#fef08a');
-    px(s, cx + 16, cy - 22, 2, 2, '#eab308');
+    drawSelOutIsoBox(s, cx, cy, 34, 4, 20, 10, '#ef4444', -6, -3);
+    px(s, cx - 18, cy - 31, 6, 2, '#fca5a5');
+    px(s, cx - 10, cy - 35, 8, 2, '#fca5a5');
+    for (const [bx, by] of [
+      [-15, -23],
+      [-9, -26],
+      [-3, -29],
+      [3, -32],
+      [-12, -19],
+      [-6, -22],
+      [0, -25],
+    ]) {
+      px(s, cx + bx, cy + by, 3, 3, '#4d0b0b');
+      px(s, cx + bx + 1, cy + by + 1, 2, 2, '#facc15');
+    }
+    // Rolled cylindrical armrests with spiral gold end-cap pixels
+    drawSelOutIsoBox(s, cx, cy, 21, 11, 6, 3, '#991b1b', -18, 6, true);
+    drawSelOutIsoBox(s, cx, cy, 23, 3, 5, 2, '#ef4444', -18, 6);
+    drawSelOutIsoBox(s, cx, cy, 21, 11, 6, 3, '#991b1b', 18, -6, true);
+    drawSelOutIsoBox(s, cx, cy, 23, 3, 5, 2, '#ef4444', 18, -6);
+    drawSelOutRect(s, cx - 21, cy - 14, 5, 6, '#d97706', '#fef08a', '#78350f');
+    px(s, cx - 19, cy - 12, 2, 2, '#fef08a');
+    drawSelOutRect(s, cx + 16, cy - 26, 5, 6, '#d97706', '#fef08a', '#78350f');
+    px(s, cx + 18, cy - 24, 2, 2, '#fef08a');
   } else if (furniId === 'throne' || furniId === 'ice_throne') {
     const isIce = furniId === 'ice_throne';
-    const frameCol = isIce ? '#38bdf8' : '#eab308';
-    const frameHi = isIce ? '#e0f2fe' : '#fef08a';
-    const frameLo = isIce ? '#0284c7' : '#a16207';
-    const velvet = isIce ? '#bae6fd' : '#dc2626';
-    // Lion-paw gilded base & steps
-    drawSelOutIsoBox(s, cx, cy, 10, 9, 22, 11, frameCol);
-    // Plush tufted crimson/crystal velvet seat cushion
-    drawSelOutIsoBox(s, cx, cy, 15, 5, 16, 8, velvet, 0, 0, true);
-    // Tall gothic arched backrest angled along 2:1 isometric plane
-    for (let dx = -12; dx <= 12; dx++) {
+    const goldMid = isIce ? '#38bdf8' : '#eab308';
+    const goldHi = isIce ? '#e0f2fe' : '#fef08a';
+    const goldLo = isIce ? '#0369a1' : '#a16207';
+    const velvetMid = isIce ? '#0ea5e9' : '#dc2626';
+    const velvetHi = isIce ? '#7dd3fc' : '#f87171';
+    const velvetLo = isIce ? '#0c4a6e' : '#7f1d1d';
+
+    // Lion-paw pixel feet
+    drawSelOutRect(s, cx - 22, cy - 3, 6, 5, goldMid, goldHi, goldLo);
+    px(s, cx - 23, cy, 2, 2, '#ffffff');
+    drawSelOutRect(s, cx + 16, cy - 3, 6, 5, goldMid, goldHi, goldLo);
+    drawSelOutRect(s, cx - 3, cy + 7, 6, 5, goldMid, goldHi, goldLo);
+    px(s, cx - 2, cy + 10, 2, 2, '#ffffff');
+
+    // Gilded dais base & tufted crimson/crystal velvet seat cushion
+    drawSelOutIsoBox(s, cx, cy, 10, 8, 22, 11, goldMid);
+    drawSelOutIsoBox(s, cx, cy, 16, 6, 17, 8, velvetMid, 0, 0, true);
+    px(s, cx - 10, cy - 13, 8, 1, velvetHi);
+    px(s, cx - 4, cy - 16, 2, 2, velvetLo);
+    px(s, cx + 2, cy - 14, 2, 2, velvetLo);
+
+    // 2px stair-stepped ornate golden frame & deeply tufted velvet backrest
+    for (let dx = -14; dx <= 14; dx += 2) {
       const yIso = Math.round(-dx * 0.5);
-      const archLift = Math.max(0, 6 - Math.floor(Math.abs(dx) * 0.5));
-      const col = dx < -4 ? frameHi : dx > 6 ? frameLo : frameCol;
-      px(s, cx - 8 + dx, cy - 54 + yIso - archLift, 1, 38 + archLift, col);
-      if (Math.abs(dx) <= 9) {
-        const vCol = (dx + yIso) % 2 === 0 ? velvet : shadeHex(velvet, -16);
-        px(s, cx - 8 + dx, cy - 49 + yIso - archLift, 1, 29 + archLift, vCol);
+      const archStep = Math.max(0, 8 - Math.floor(Math.abs(dx) * 0.55));
+      const frameC = dx < -4 ? goldHi : dx > 6 ? goldLo : goldMid;
+      px(s, cx - 7 + dx, cy - 54 + yIso - archStep, 2, 38 + archStep, frameC);
+      if (Math.abs(dx) <= 10) {
+        const vC = (dx / 2) % 2 === 0 ? velvetMid : shadeHex(velvetMid, -14);
+        px(s, cx - 7 + dx, cy - 49 + yIso - archStep, 2, 30 + archStep, vC);
       }
     }
-    // Tufting gems on backrest
-    px(s, cx - 12, cy - 38, 2, 2, frameHi);
-    px(s, cx - 6, cy - 41, 2, 2, frameHi);
-    px(s, cx - 9, cy - 31, 2, 2, frameHi);
-    // Twin gothic spire finials + royal crest gem at peak
-    drawSelOutRect(s, cx - 21, cy - 54, 4, 9, frameCol, frameHi, frameLo);
-    drawSelOutRect(s, cx + 2, cy - 66, 4, 9, frameCol, frameHi, frameLo);
-    drawSelOutRect(s, cx - 11, cy - 64, 7, 7, frameCol, frameHi, frameLo);
-    px(s, cx - 9, cy - 62, 3, 3, isIce ? '#ffffff' : '#2563eb');
-    // Sculpted armrests with lion-paw fronts
-    drawSelOutIsoBox(s, cx, cy, 21, 10, 6, 3, frameCol, -13, 5);
-    drawSelOutIsoBox(s, cx, cy, 21, 10, 6, 3, frameCol, 13, -5);
+    for (const [tx, ty] of [
+      [-13, -44],
+      [-7, -47],
+      [-1, -50],
+      [-13, -36],
+      [-7, -39],
+      [-1, -42],
+      [-10, -29],
+      [-4, -32],
+    ]) {
+      px(s, cx + tx, cy + ty, 3, 3, velvetLo);
+      px(s, cx + tx + 1, cy + ty + 1, 1, 1, goldHi);
+    }
+
+    // 3-Point Pixel Crown at top + flanking spires
+    drawSelOutRect(s, cx - 22, cy - 55, 4, 10, goldMid, goldHi, goldLo);
+    drawSelOutRect(s, cx + 3, cy - 67, 4, 10, goldMid, goldHi, goldLo);
+    drawSelOutRect(s, cx - 13, cy - 63, 12, 6, goldMid, goldHi, goldLo);
+    px(s, cx - 13, cy - 67, 3, 4, goldHi);
+    px(s, cx - 8, cy - 69, 3, 6, goldHi);
+    px(s, cx - 4, cy - 67, 3, 4, goldMid);
+    px(s, cx - 12, cy - 61, 2, 2, '#ef4444');
+    px(s, cx - 8, cy - 61, 2, 2, '#3b82f6');
+    px(s, cx - 4, cy - 61, 2, 2, '#ef4444');
+    px(s, cx - 8, cy - 68, 1, 1, '#ffffff');
+
+    // Curved golden armrests with velvet pads
+    drawSelOutIsoBox(s, cx, cy, 22, 10, 6, 3, goldMid, -14, 5);
+    drawSelOutIsoBox(s, cx, cy, 24, 3, 5, 2, velvetMid, -14, 5);
+    drawSelOutRect(s, cx - 18, cy - 16, 4, 5, goldHi, '#ffffff', goldLo);
+    drawSelOutIsoBox(s, cx, cy, 22, 10, 6, 3, goldMid, 14, -5);
+    drawSelOutIsoBox(s, cx, cy, 24, 3, 5, 2, velvetMid, 14, -5);
+    drawSelOutRect(s, cx + 13, cy - 26, 4, 5, goldHi, '#ffffff', goldLo);
   } else if (furniId === 'majestic_chair') {
-    // Deep royal purple/gold tufted Majestic Chair with carved walnut frame
+    drawSelOutRect(s, cx - 18, cy - 3, 5, 4, '#451a03', '#92400e', '#270e02');
+    drawSelOutRect(s, cx + 13, cy - 3, 5, 4, '#451a03', '#92400e', '#270e02');
+    drawSelOutRect(s, cx - 2, cy + 5, 5, 4, '#451a03', '#92400e', '#270e02');
     drawSelOutIsoBox(s, cx, cy, 10, 8, 20, 10, '#78350f', 0, 0, true);
-    drawSelOutIsoBox(s, cx, cy, 15, 5, 15, 7, '#7e22ce', 0, 0, true);
-    drawSelOutIsoBox(s, cx, cy, 34, 19, 13, 6, '#92400e', -7, -4);
-    drawSelOutIsoBox(s, cx, cy, 31, 15, 10, 5, '#9333ea', -6, -3, true);
-    px(s, cx - 9, cy - 26, 2, 2, '#facc15');
-    px(s, cx - 4, cy - 28, 2, 2, '#facc15');
-    drawSelOutIsoBox(s, cx, cy, 19, 9, 5, 3, '#b45309', -12, 4);
-    drawSelOutIsoBox(s, cx, cy, 19, 9, 5, 3, '#b45309', 12, -4);
+    drawSelOutIsoBox(s, cx, cy, 16, 6, 15, 7, '#7e22ce', 0, 0, true);
+    px(s, cx - 11, cy - 12, 10, 1, '#e9d5ff');
+    drawSelOutIsoBox(s, cx, cy, 36, 20, 14, 7, '#92400e', -7, -4);
+    drawSelOutIsoBox(s, cx, cy, 33, 16, 11, 5, '#9333ea', -6, -3, true);
+    for (const [bx, by] of [
+      [-10, -28],
+      [-5, -30],
+      [-10, -22],
+      [-5, -24],
+    ]) {
+      px(s, cx + bx, cy + by, 3, 3, '#3b0764');
+      px(s, cx + bx + 1, cy + by + 1, 2, 2, '#facc15');
+    }
+    drawSelOutIsoBox(s, cx, cy, 20, 9, 5, 3, '#b45309', -13, 4);
+    drawSelOutIsoBox(s, cx, cy, 20, 9, 5, 3, '#b45309', 13, -4);
+    px(s, cx - 15, cy - 14, 3, 3, '#fef08a');
+    px(s, cx + 12, cy - 22, 3, 3, '#fef08a');
   } else if (furniId === 'amber_lamp') {
-    // Ornate brass claw tripod base + glowing translucent egg-shaped red amber glass globe
-    drawSelOutIsoBox(s, cx, cy, 8, 7, 15, 7, '#b45309');
-    drawSelOutRect(s, cx - 4, cy - 23, 8, 15, '#eab308', '#fef08a', '#78350f');
-    const glow = state === 1 ? (frame === 1 ? '#ef4444' : '#f87171') : '#b91c1c';
-    const hi = state === 1 ? '#fecaca' : '#ef4444';
-    // Egg-shaped amber globe
-    drawSelOutRect(s, cx - 9, cy - 49, 18, 26, glow, hi, '#7f1d1d');
-    drawSelOutRect(s, cx - 12, cy - 44, 24, 16, glow, hi, '#7f1d1d');
+    // 2008 Red Amber Lamp: Tiered brass pedestal with ring bands + pixel-stepped domed glass bell
+    drawSelOutIsoBox(s, cx, cy, 6, 5, 16, 8, '#92400e');
+    drawSelOutIsoBox(s, cx, cy, 10, 4, 12, 6, '#d97706');
+    drawSelOutRect(s, cx - 5, cy - 22, 10, 12, '#eab308', '#fef08a', '#78350f');
+    px(s, cx - 6, cy - 20, 12, 2, '#fef08a');
+    px(s, cx - 6, cy - 15, 12, 2, '#b45309');
+    px(s, cx - 7, cy - 24, 14, 3, '#facc15');
+
+    const domeOuter = state === 1 ? (frame === 1 ? '#ef4444' : '#dc2626') : '#991b1b';
+    const domeMid = state === 1 ? '#f87171' : '#b91c1c';
+    const domeLo = '#4d0b0b';
+    drawSelOutRect(s, cx - 12, cy - 42, 24, 18, domeOuter, domeMid, domeLo);
+    drawSelOutRect(s, cx - 10, cy - 48, 20, 6, domeOuter, domeMid, domeLo);
+    drawSelOutRect(s, cx - 7, cy - 52, 14, 4, domeMid, '#fca5a5', domeLo);
+    drawSelOutRect(s, cx - 4, cy - 55, 8, 3, domeMid, '#fecaca', domeLo);
+    ditherIsoFace(s, cx + 2, cy - 46, 7, 20, domeOuter, domeLo);
     if (state === 1) {
-      px(s, cx - 5, cy - 42, 10, 12, '#fca5a5');
-      px(s, cx - 3, cy - 39, 6, 6, '#fef08a');
+      px(s, cx - 6, cy - 44, 12, 16, '#fb923c');
+      px(s, cx - 4, cy - 42, 8, 12, '#fde047');
+      px(s, cx - 2, cy - 39, 4, 7, '#ffffff');
     }
-    px(s, cx - 6, cy - 45, 3, 6, '#ffffff');
-    drawSelOutRect(s, cx - 3, cy - 54, 6, 5, '#eab308', '#fef08a', '#78350f');
-  } else if (furniId === 'golden_fountain') {
-    // 2-tier sculpted 24k Gold Basin Fountain with animated cascading pixel water droplets
-    drawSelOutIsoBox(s, cx, cy, 12, 11, 25, 12, '#eab308');
-    fillIsoDiamond(s, cx, cy - 12, 20, 10, '#0284c7', '#7dd3fc', '#0369a1', '#38bdf8');
-    drawSelOutRect(s, cx - 4, cy - 38, 8, 26, '#facc15', '#fef08a', '#a16207');
-    drawSelOutIsoBox(s, cx, cy, 40, 5, 14, 7, '#eab308');
-    fillIsoDiamond(s, cx, cy - 40, 11, 5, '#38bdf8', '#e0f2fe', '#0284c7');
-    // Cascading water arcs & droplets
-    const sprayY = cy - 54 - (frame % 2) * 3;
-    px(s, cx - 2, sprayY, 4, 14, '#bae6fd');
-    px(s, cx - 1, sprayY, 2, 8, '#ffffff');
-    px(s, cx - 9, cy - 38 + frame * 2, 2, 22, '#7dd3fc');
-    px(s, cx + 7, cy - 38 + ((frame + 1) % 3) * 2, 2, 22, '#7dd3fc');
-    px(s, cx - 12, cy - 14 + frame, 4, 2, '#ffffff');
-    px(s, cx + 9, cy - 13 - frame, 4, 2, '#ffffff');
+    px(s, cx - 8, cy - 46, 2, 16, '#ffffff');
+    px(s, cx - 6, cy - 50, 2, 4, '#ffffff');
+    drawSelOutRect(s, cx - 3, cy - 59, 6, 4, '#eab308', '#fef08a', '#78350f');
+  } else if (furniId === 'golden_fountain' || furniId === 'ice_cream_machine') {
+    // 2008 Rare Ice Cream Machine / Golden Fountain Dispenser with rounded glass dome & tap lever
+    drawSelOutIsoBox(s, cx, cy, 12, 11, 24, 12, '#d97706');
+    drawSelOutIsoBox(s, cx, cy, 15, 3, 20, 10, '#facc15');
+    drawSelOutIsoBox(s, cx, cy, 8, 4, 10, 5, '#94a3b8', 8, 4);
+    fillIsoDiamond(s, cx, cy - 15, 17, 8, '#0284c7', '#7dd3fc', '#0369a1', '#38bdf8');
+    drawSelOutRect(s, cx - 7, cy - 38, 14, 23, '#eab308', '#fef08a', '#92400e');
+    px(s, cx - 4, cy - 36, 3, 19, '#fef9c3');
+    drawSelOutRect(s, cx + 2, cy - 28, 6, 3, '#e2e8f0', '#ffffff', '#475569');
+    px(s, cx + 6, cy - 31, 2, 5, '#ef4444');
+    drawSelOutIsoBox(s, cx, cy, 41, 4, 15, 7, '#eab308');
+    drawSelOutRect(s, cx - 9, cy - 55, 18, 14, '#38bdf8', '#e0f2fe', '#0284c7');
+    drawSelOutRect(s, cx - 6, cy - 59, 12, 4, '#7dd3fc', '#ffffff', '#0284c7');
+    const swirlX = (frame % 3) - 1;
+    px(s, cx - 5 + swirlX, cy - 53, 5, 9, '#f472b6');
+    px(s, cx + swirlX, cy - 51, 5, 8, '#fef08a');
+    px(s, cx - 6, cy - 55, 2, 10, '#ffffff');
+    const sprayY = cy - 64 - (frame % 2) * 2;
+    px(s, cx - 2, sprayY, 4, 6, '#e0f2fe');
+    px(s, cx - 10, cy - 38 + frame * 2, 2, 20, '#7dd3fc');
+    px(s, cx + 8, cy - 38 + ((frame + 1) % 3) * 2, 2, 20, '#7dd3fc');
   } else if (furniId === 'imperial_teleporter') {
-    // Tall Octagonal Red & Gold Imperial Teleport Booth with windowed double doors
-    drawSelOutIsoBox(s, cx, cy, 9, 8, 22, 11, '#78350f');
-    drawSelOutIsoBox(s, cx, cy, 60, 51, 18, 9, '#b45309');
-    // Windowed double doors on front face
-    drawSelOutRect(s, cx - 10, cy - 50, 20, 40, '#991b1b', '#ef4444', '#450a0a');
-    drawSelOutRect(
-      s,
-      cx - 7,
-      cy - 46,
-      6,
-      14,
-      state === 1 ? '#fef08a' : '#38bdf8',
-      '#ffffff',
-      '#0284c7'
-    );
-    drawSelOutRect(
-      s,
-      cx + 1,
-      cy - 46,
-      6,
-      14,
-      state === 1 ? '#fef08a' : '#38bdf8',
-      '#ffffff',
-      '#0284c7'
-    );
-    if (state === 1) {
-      const shimmerY = cy - 44 + frame * 10;
-      px(s, cx - 8, shimmerY, 16, 5, '#fef08a');
-      px(s, cx - 5, shimmerY + 1, 10, 2, '#ffffff');
+    // 2008 Imperial Teleporter Booth: Divided glass window panes, golden crown crest, brass handle
+    drawSelOutIsoBox(s, cx, cy, 9, 8, 23, 11, '#451a03');
+    drawSelOutIsoBox(s, cx, cy, 12, 3, 21, 10, '#eab308');
+    drawSelOutIsoBox(s, cx, cy, 58, 46, 19, 9, '#991b1b', 0, 0, true);
+    drawSelOutRect(s, cx - 18, cy - 53, 4, 43, '#eab308', '#fef08a', '#78350f');
+    drawSelOutRect(s, cx - 1, cy - 45, 4, 44, '#eab308', '#fef08a', '#78350f');
+    drawSelOutRect(s, cx + 15, cy - 53, 4, 43, '#ca8a04', '#facc15', '#78350f');
+    const paneCol = state === 1 ? '#fef08a' : '#0ea5e9';
+    const paneHi = state === 1 ? '#ffffff' : '#bae6fd';
+    const paneShadow = state === 1 ? '#d97706' : '#0c4a6e';
+    for (let row = 0; row < 3; row++) {
+      const py = cy - 46 + row * 10;
+      drawSelOutRect(s, cx - 12, py, 8, 8, paneCol, paneHi, paneShadow);
+      px(s, cx - 11, py + 1, 2, 5, '#ffffff');
+      drawSelOutRect(s, cx + 5, py, 8, 8, paneCol, paneHi, paneShadow);
+      px(s, cx + 6, py + 1, 2, 5, '#ffffff');
     }
-    // Crowned gold roof pediment
-    drawSelOutIsoBox(s, cx, cy, 65, 5, 21, 10, '#eab308');
-    px(s, cx + 5, cy - 28, 2, 4, '#facc15');
+    px(s, cx - 3, cy - 26, 2, 5, '#fef08a');
+    px(s, cx + 3, cy - 26, 2, 5, '#facc15');
+    if (state === 1) {
+      const shimmerY = cy - 46 + frame * 9;
+      px(s, cx - 11, shimmerY, 22, 4, '#ffffff');
+      px(s, cx - 8, shimmerY + 4, 16, 3, '#fef08a');
+    }
+    drawSelOutIsoBox(s, cx, cy, 63, 5, 22, 11, '#eab308');
+    drawSelOutIsoBox(s, cx, cy, 67, 4, 16, 8, '#b91c1c');
+    drawSelOutRect(s, cx - 6, cy - 73, 12, 5, '#facc15', '#fef08a', '#854d0e');
+    px(s, cx - 6, cy - 76, 3, 3, '#fef08a');
+    px(s, cx - 1, cy - 78, 3, 5, '#ffffff');
+    px(s, cx + 3, cy - 76, 3, 3, '#fef08a');
   } else if (
     furniId === 'gold_trophy' ||
     furniId === 'silver_trophy' ||
@@ -1003,16 +1131,26 @@ export function getFurniSprite(
       furniId === 'gold_trophy'
         ? '#854d0e'
         : furniId === 'silver_trophy'
-        ? '#64748b'
+        ? '#475569'
         : '#7c2d12';
-    drawSelOutIsoBox(s, cx, cy, 15, 14, 14, 7, '#e2e8f0');
-    px(s, cx - 5, cy - 9, 10, 5, cupHi);
-    px(s, cx - 4, cy - 8, 8, 1, cupDark);
-    drawSelOutRect(s, cx - 3, cy - 29, 6, 14, cupMain, cupHi, cupDark);
-    drawSelOutRect(s, cx - 10, cy - 47, 20, 18, cupMain, cupHi, cupDark);
-    drawSelOutRect(s, cx - 14, cy - 44, 4, 10, cupMain, cupHi, cupDark);
-    drawSelOutRect(s, cx + 10, cy - 44, 4, 10, cupMain, cupHi, cupDark);
-    px(s, cx - 6, cy - 44, 3, 9, '#ffffff');
+    drawSelOutIsoBox(s, cx, cy, 10, 9, 16, 8, '#1e293b');
+    drawSelOutIsoBox(s, cx, cy, 16, 6, 13, 6, '#334155');
+    drawSelOutRect(s, cx - 7, cy - 11, 14, 6, '#facc15', '#fef08a', '#854d0e');
+    px(s, cx - 5, cy - 9, 10, 1, '#78350f');
+    px(s, cx - 4, cy - 7, 8, 1, '#78350f');
+    drawSelOutRect(s, cx - 5, cy - 20, 10, 4, cupMain, cupHi, cupDark);
+    drawSelOutRect(s, cx - 3, cy - 30, 6, 10, cupMain, cupHi, cupDark);
+    drawSelOutRect(s, cx - 6, cy - 33, 12, 3, cupHi, '#ffffff', cupDark);
+    drawSelOutRect(s, cx - 9, cy - 41, 18, 8, cupMain, cupHi, cupDark);
+    drawSelOutRect(s, cx - 12, cy - 52, 24, 11, cupMain, cupHi, cupDark);
+    drawSelOutRect(s, cx - 13, cy - 55, 26, 3, cupHi, '#ffffff', cupDark);
+    px(s, cx - 17, cy - 51, 5, 2, cupHi);
+    px(s, cx - 18, cy - 49, 2, 8, cupHi);
+    px(s, cx - 16, cy - 41, 4, 2, cupMain);
+    px(s, cx + 12, cy - 51, 5, 2, cupMain);
+    px(s, cx + 16, cy - 49, 2, 8, cupDark);
+    px(s, cx + 12, cy - 41, 4, 2, cupDark);
+    px(s, cx - 8, cy - 51, 3, 14, '#ffffff');
   } else if (furniId === 'banzai_barrier') {
     drawSelOutIsoBox(s, cx, cy, 10, 9, 18, 9, '#1e1b4b');
     const neonCol = frame % 2 === 0 ? '#22d3ee' : '#ec4899';
@@ -1023,19 +1161,31 @@ export function getFurniSprite(
     px(s, cx - 13, cy - 37, 4, 3, neonCol);
     px(s, cx + 9, cy - 37, 4, 3, neonCol);
   } else if (furniId === 'mode_sofa') {
-    // Sleek tubular steel-frame Mode Sofa (#8c96a4) with dark charcoal/crimson cushions
-    drawSelOutIsoBox(s, cx, cy, 10, 8, 25, 12, '#8c96a4');
-    drawSelOutIsoBox(s, cx, cy, 15, 5, 11, 5, '#334155', -6, 3, true);
-    drawSelOutIsoBox(s, cx, cy, 15, 5, 11, 5, '#334155', 6, -3, true);
-    drawSelOutIsoBox(s, cx, cy, 29, 14, 21, 10, '#475569', -6, -3, true);
-    drawSelOutIsoBox(s, cx, cy, 18, 9, 5, 3, '#cbd5e1', -17, 6);
-    drawSelOutIsoBox(s, cx, cy, 18, 9, 5, 3, '#cbd5e1', 17, -6);
+    drawSelOutRect(s, cx - 23, cy - 3, 4, 4, '#64748b', '#e2e8f0', '#334155');
+    drawSelOutRect(s, cx + 19, cy - 3, 4, 4, '#64748b', '#e2e8f0', '#334155');
+    drawSelOutRect(s, cx - 2, cy + 6, 4, 4, '#64748b', '#e2e8f0', '#334155');
+    drawSelOutIsoBox(s, cx, cy, 10, 7, 25, 12, '#94a3b8');
+    px(s, cx - 21, cy - 4, 2, 2, '#ffffff');
+    px(s, cx - 1, cy + 4, 2, 2, '#ffffff');
+    drawSelOutIsoBox(s, cx, cy, 16, 6, 11, 5, '#1e293b', -6, 3, true);
+    drawSelOutIsoBox(s, cx, cy, 16, 6, 11, 5, '#1e293b', 6, -3, true);
+    px(s, cx - 14, cy - 12, 9, 1, '#64748b');
+    px(s, cx + 3, cy - 18, 9, 1, '#64748b');
+    drawSelOutIsoBox(s, cx, cy, 31, 15, 22, 11, '#94a3b8', -6, -3);
+    drawSelOutIsoBox(s, cx, cy, 29, 13, 20, 10, '#334155', -5, -2, true);
+    drawSelOutIsoBox(s, cx, cy, 20, 10, 5, 3, '#cbd5e1', -17, 6);
+    drawSelOutIsoBox(s, cx, cy, 20, 10, 5, 3, '#cbd5e1', 17, -6);
+    px(s, cx - 18, cy - 13, 2, 2, '#ffffff');
+    px(s, cx + 16, cy - 25, 2, 2, '#ffffff');
   } else if (furniId === 'mode_bar') {
-    drawSelOutIsoBox(s, cx, cy, 24, 22, 26, 13, '#64748b');
-    drawSelOutIsoBox(s, cx, cy, 27, 3, 27, 13, '#cbd5e1');
-    px(s, cx - 16, cy - 5, 14, 2, '#f8fafc');
-    drawSelOutRect(s, cx + 5, cy - 37, 6, 10, '#38bdf8', '#e0f2fe', '#0284c7');
-    drawSelOutRect(s, cx - 7, cy - 35, 5, 8, '#f8fafc', '#ffffff', '#94a3b8');
+    drawSelOutIsoBox(s, cx, cy, 24, 22, 26, 13, '#64748b', 0, 0, true);
+    drawSelOutIsoBox(s, cx, cy, 28, 4, 27, 13, '#cbd5e1');
+    px(s, cx - 20, cy - 12, 2, 2, '#ffffff');
+    px(s, cx - 4, cy - 4, 2, 2, '#ffffff');
+    px(s, cx - 16, cy - 8, 12, 2, '#e2e8f0');
+    drawSelOutRect(s, cx + 5, cy - 38, 6, 10, '#38bdf8', '#e0f2fe', '#0284c7');
+    drawSelOutRect(s, cx - 7, cy - 36, 5, 8, '#e2e8f0', '#ffffff', '#64748b');
+    px(s, cx - 6, cy - 38, 3, 2, '#ef4444');
   } else if (furniId === 'exec_desk') {
     drawSelOutRect(s, cx - 19, cy - 14, 4, 14, '#78350f', '#b45309', '#451a03');
     drawSelOutRect(s, cx + 15, cy - 14, 4, 14, '#78350f', '#b45309', '#451a03');
@@ -1148,27 +1298,57 @@ export function getFurniSprite(
       px(s, cx + dx, cy + dy, 2, 2, '#facc15');
     }
   } else if (furniId === 'pod_chair') {
-    // Glossy molded Aqua Pod Chair on central pedestal
-    fillIsoDiamond(s, cx, cy, 11, 5, '#0284c7', '#7dd3fc', '#0369a1');
-    drawSelOutIsoBox(s, cx, cy, 18, 14, 18, 9, '#0ea5e9');
-    fillIsoDiamond(s, cx, cy - 18, 14, 7, '#0369a1', '#bae6fd', '#0c4a6e');
-    px(s, cx - 12, cy - 15, 5, 3, '#ffffff');
+    // 2008 Glossy Molded Aqua Plastic Pod Chair with stepped egg-cup curve & bright specular sheen
+    fillIsoDiamond(s, cx, cy, 12, 6, '#0284c7', '#7dd3fc', '#0369a1');
+    drawSelOutRect(s, cx - 3, cy - 8, 6, 7, '#bae6fd', '#ffffff', '#0369a1');
+    for (let step = 0; step < 6; step++) {
+      const w = 18 - step;
+      const h = 9 - Math.floor(step * 0.5);
+      drawSelOutIsoBox(s, cx, cy, 8 + step * 3, 4, w, h, step < 3 ? '#0ea5e9' : '#38bdf8');
+    }
+    fillIsoDiamond(s, cx, cy - 22, 14, 7, '#0369a1', '#7dd3fc', '#0c4a6e');
+    // High-contrast 2px white plastic specular sheen
+    px(s, cx - 13, cy - 18, 3, 6, '#ffffff');
+    px(s, cx - 10, cy - 22, 4, 2, '#e0f2fe');
   } else if (furniId === 'lodge_bench') {
-    drawSelOutRect(s, cx - 19, cy - 12, 4, 12, '#78350f', '#b45309', '#451a03');
-    drawSelOutRect(s, cx + 15, cy - 12, 4, 12, '#78350f', '#b45309', '#451a03');
-    drawSelOutIsoBox(s, cx, cy, 14, 6, 24, 12, '#b45309', 0, 0, true);
-    drawSelOutIsoBox(s, cx, cy, 17, 3, 18, 9, '#b91c1c', 0, 0, true);
+    // 2008 Lodge Bench: horizontal log-cabin wood planks with bark-edge pixels & woven rustic crimson runner
+    drawSelOutRect(s, cx - 21, cy - 13, 5, 13, '#78350f', '#b45309', '#451a03');
+    drawSelOutRect(s, cx + 16, cy - 13, 5, 13, '#78350f', '#b45309', '#451a03');
+    drawSelOutIsoBox(s, cx, cy, 15, 7, 25, 12, '#b45309', 0, 0, true);
+    // Horizontal plank seam & bark-edge notch pixels
+    px(s, cx - 18, cy - 11, 16, 1, '#451a03');
+    px(s, cx + 2, cy - 11, 16, 1, '#451a03');
+    px(s, cx - 22, cy - 10, 2, 3, '#451a03');
+    px(s, cx + 20, cy - 10, 2, 3, '#451a03');
+    // Woven rustic runner with golden fringe pixels
+    drawSelOutIsoBox(s, cx, cy, 18, 3, 18, 9, '#b91c1c', 0, 0, true);
+    px(s, cx - 12, cy - 16, 24, 1, '#facc15');
   } else if (furniId === 'area_table') {
-    // Warm honey oak (#c67d38) Area Coffee Table with wood grain & fruit bowl
-    drawSelOutRect(s, cx - 20, cy - 15, 5, 15, '#92400e', '#c67d38', '#451a03');
-    drawSelOutRect(s, cx + 15, cy - 15, 5, 15, '#92400e', '#c67d38', '#451a03');
-    drawSelOutIsoBox(s, cx, cy, 18, 6, 24, 12, '#c67d38', 0, 0, true);
-    fillIsoDiamond(s, cx, cy - 20, 8, 4, '#475569', '#94a3b8', '#1e293b');
-    px(s, cx - 4, cy - 24, 4, 4, '#ef4444');
-    px(s, cx, cy - 25, 4, 4, '#facc15');
-    px(s, cx + 3, cy - 23, 3, 3, '#22c55e');
+    // 2008 Area Coffee Table: solid honey-oak timber planks with joinery dowels & fruit bowl
+    drawSelOutRect(s, cx - 21, cy - 15, 5, 15, '#92400e', '#d97706', '#451a03');
+    drawSelOutRect(s, cx + 16, cy - 15, 5, 15, '#92400e', '#d97706', '#451a03');
+    drawSelOutIsoBox(s, cx, cy, 19, 7, 25, 12, '#c67d38', 0, 0, true);
+    px(s, cx - 16, cy - 14, 14, 1, '#78350f');
+    px(s, cx + 4, cy - 14, 14, 1, '#78350f');
+    px(s, cx - 19, cy - 13, 2, 2, '#fef08a');
+    px(s, cx + 17, cy - 13, 2, 2, '#fef08a');
+    fillIsoDiamond(s, cx, cy - 21, 9, 4, '#475569', '#cbd5e1', '#1e293b');
+    px(s, cx - 4, cy - 25, 4, 4, '#ef4444');
+    px(s, cx - 3, cy - 25, 1, 1, '#ffffff');
+    px(s, cx, cy - 26, 4, 4, '#facc15');
+    px(s, cx + 3, cy - 24, 3, 3, '#22c55e');
   } else if (furniId === 'mini_fridge') {
-    drawSelOutIsoBox(s, cx, cy, 38, 36, 18, 9, '#e0f2fe');
+    // 2008 Translucent Iced Mini-Fridge with crisp 1px white frost corners & diagonal ice refraction pixels
+    drawSelOutIsoBox(s, cx, cy, 38, 36, 18, 9, '#7dd3fc');
+    // 1px white frost-edge highlights
+    px(s, cx - 18, cy - 29, 18, 1, '#ffffff');
+    px(s, cx, cy - 29, 18, 1, '#ffffff');
+    px(s, cx, cy - 29, 1, 35, '#ffffff');
+    // Diagonal ice-refraction streaks
+    px(s, cx - 12, cy - 22, 3, 2, '#e0f2fe');
+    px(s, cx - 9, cy - 19, 3, 2, '#ffffff');
+    px(s, cx + 7, cy - 24, 3, 2, '#e0f2fe');
+    px(s, cx + 10, cy - 21, 3, 2, '#ffffff');
     if (state === 1) {
       drawSelOutRect(s, cx - 10, cy - 32, 14, 24, '#0284c7', '#38bdf8', '#0369a1');
       px(s, cx - 8, cy - 28, 4, 5, '#ef4444');
@@ -1176,8 +1356,9 @@ export function getFurniSprite(
       px(s, cx - 8, cy - 18, 4, 5, '#facc15');
       drawSelOutRect(s, cx + 5, cy - 34, 9, 28, '#bae6fd', '#ffffff', '#0ea5e9');
     } else {
-      drawSelOutRect(s, cx + 6, cy - 26, 2, 9, '#64748b', '#f8fafc', '#334155');
-      px(s, cx - 6, cy - 30, 5, 5, '#dc2626');
+      drawSelOutRect(s, cx + 6, cy - 26, 3, 10, '#e2e8f0', '#ffffff', '#475569');
+      px(s, cx - 7, cy - 31, 6, 5, '#0284c7');
+      px(s, cx - 6, cy - 30, 4, 3, '#ffffff');
     }
   } else if (furniId === 'arcade_cabinet') {
     // True 3D Isometric Arcade Cabinet with slanted CRT screen & joystick deck
@@ -1269,45 +1450,74 @@ export function getFurniSprite(
     px(s, cx - 5, cy - 26, 8, 1, '#64748b');
     drawSelOutIsoBox(s, cx, cy, 17, 6, 14, 7, '#ca8a04', -2, -1);
   } else if (furniId === 'purple_pillow') {
-    // Plump tufted silk pillow with pinched corners, central button dimple & hanging gold tassels
-    drawSelOutIsoBox(s, cx, cy, 10, 8, 23, 11, '#7e22ce', 0, 0, true);
-    fillIsoDiamond(s, cx, cy - 10, 18, 9, '#a855f7', '#f3e8ff', '#581c87', '#c084fc');
-    px(s, cx - 1, cy - 11, 3, 2, '#581c87');
-    px(s, cx, cy - 11, 1, 1, '#facc15');
-    px(s, cx - 6, cy - 13, 4, 1, '#6b21a8');
-    px(s, cx + 3, cy - 9, 4, 1, '#6b21a8');
-    px(s, cx - 23, cy - 7, 3, 5, '#eab308');
-    px(s, cx - 23, cy - 7, 2, 2, '#fef08a');
-    px(s, cx + 20, cy - 7, 3, 5, '#eab308');
-    px(s, cx + 20, cy - 7, 2, 2, '#fef08a');
-    px(s, cx - 1, cy + 2, 3, 5, '#eab308');
-    px(s, cx - 1, cy + 2, 2, 2, '#fef08a');
+    // 2008 Royal Silk Pillow: plump pixel-stepped cushion with pinched corner tassels, golden piping & button dimple
+    drawSelOutIsoBox(s, cx, cy, 8, 6, 24, 12, '#6b21a8', 0, 0, true);
+    drawSelOutIsoBox(s, cx, cy, 12, 5, 21, 10, '#9333ea', 0, 0, true);
+    fillIsoDiamond(s, cx, cy - 12, 17, 8, '#a855f7', '#f3e8ff', '#581c87', '#c084fc');
+    // Golden braided piping along cushion seam
+    px(s, cx - 18, cy - 6, 14, 1, '#facc15');
+    px(s, cx + 4, cy - 6, 14, 1, '#ca8a04');
+    // Central tufted gold button & radial crease lines
+    px(s, cx - 1, cy - 13, 3, 2, '#4c1d95');
+    px(s, cx, cy - 13, 1, 1, '#fde047');
+    px(s, cx - 7, cy - 15, 5, 1, '#581c87');
+    px(s, cx + 3, cy - 11, 5, 1, '#581c87');
+    px(s, cx - 6, cy - 11, 4, 1, '#581c87');
+    px(s, cx + 3, cy - 15, 4, 1, '#581c87');
+    // Pinched golden corner tassels
+    px(s, cx - 25, cy - 8, 3, 6, '#eab308');
+    px(s, cx - 25, cy - 8, 2, 2, '#fef9c3');
+    px(s, cx + 22, cy - 8, 3, 6, '#eab308');
+    px(s, cx + 22, cy - 8, 2, 2, '#fef9c3');
+    px(s, cx - 1, cy + 2, 3, 6, '#eab308');
+    px(s, cx - 1, cy + 2, 2, 2, '#fef9c3');
+    px(s, cx - 1, cy - 23, 3, 3, '#eab308');
   } else if (furniId === 'pura_sofa') {
-    drawSelOutIsoBox(s, cx, cy, 10, 8, 25, 12, '#f1f5f9');
-    drawSelOutIsoBox(s, cx, cy, 15, 5, 11, 5, '#38bdf8', -6, 3, true);
-    drawSelOutIsoBox(s, cx, cy, 15, 5, 11, 5, '#38bdf8', 6, -3, true);
-    drawSelOutIsoBox(s, cx, cy, 29, 14, 21, 10, '#e0f2fe', -6, -3);
-    drawSelOutIsoBox(s, cx, cy, 18, 9, 5, 3, '#ffffff', -17, 6);
-    drawSelOutIsoBox(s, cx, cy, 18, 9, 5, 3, '#ffffff', 17, -6);
+    // 2008 Pura Sofa: warm birch-wood pixel grain frame with crisp sky-blue/white cushions & chrome feet
+    drawSelOutRect(s, cx - 22, cy - 3, 3, 4, '#cbd5e1', '#ffffff', '#475569');
+    drawSelOutRect(s, cx + 19, cy - 3, 3, 4, '#cbd5e1', '#ffffff', '#475569');
+    drawSelOutRect(s, cx - 1, cy + 6, 3, 4, '#cbd5e1', '#ffffff', '#475569');
+    drawSelOutIsoBox(s, cx, cy, 9, 6, 25, 12, '#e7c697', 0, 0, true);
+    drawSelOutIsoBox(s, cx, cy, 16, 7, 11, 5, '#38bdf8', -6, 3, true);
+    drawSelOutIsoBox(s, cx, cy, 16, 7, 11, 5, '#38bdf8', 6, -3, true);
+    px(s, cx - 12, cy - 13, 8, 1, '#bae6fd');
+    px(s, cx + 4, cy - 19, 8, 1, '#bae6fd');
+    drawSelOutIsoBox(s, cx, cy, 29, 13, 21, 10, '#f8fafc', -6, -3, true);
+    drawSelOutIsoBox(s, cx, cy, 19, 10, 5, 3, '#e7c697', -17, 6);
+    drawSelOutIsoBox(s, cx, cy, 19, 10, 5, 3, '#e7c697', 17, -6);
   } else if (furniId === 'pura_lamp') {
-    drawSelOutIsoBox(s, cx, cy, 8, 7, 12, 6, '#cbd5e1');
-    drawSelOutRect(s, cx - 2, cy - 42, 4, 34, '#e2e8f0', '#ffffff', '#94a3b8');
+    drawSelOutIsoBox(s, cx, cy, 7, 6, 12, 6, '#e7c697', 0, 0, true);
+    drawSelOutRect(s, cx - 2, cy - 42, 4, 35, '#cbd5e1', '#ffffff', '#64748b');
     const shade = state === 1 ? '#fef08a' : '#38bdf8';
-    drawSelOutIsoBox(s, cx, cy, 56, 16, 13, 6, shade);
+    drawSelOutIsoBox(s, cx, cy, 56, 16, 13, 6, shade, 0, 0, true);
+    px(s, cx - 4, cy - 52, 2, 10, '#ffffff');
   } else if (furniId === 'lido_lounger') {
     drawSelOutIsoBox(s, cx, cy, 8, 6, 26, 13, '#f8fafc');
     drawSelOutIsoBox(s, cx, cy, 11, 3, 22, 11, '#0ea5e9', 0, 0, true);
     drawSelOutIsoBox(s, cx, cy, 17, 6, 10, 5, '#38bdf8', -10, -5);
     px(s, cx - 14, cy - 21, 8, 3, '#ffffff');
   } else if (furniId === 'beach_umbrella') {
-    // Ribbed 8-segment octagonal parasol canopy with alternating sunlit/shaded red & white panels
-    drawSelOutIsoBox(s, cx, cy, 6, 5, 12, 6, '#94a3b8');
-    drawSelOutRect(s, cx - 2, cy - 54, 4, 48, '#f1f5f9', '#ffffff', '#94a3b8');
-    fillIsoDiamond(s, cx, cy - 52, 29, 14, '#dc2626', '#fca5a5', '#991b1b');
-    fillIsoDiamond(s, cx, cy - 56, 21, 10, '#ffffff', '#ffffff', '#cbd5e1');
-    fillIsoDiamond(s, cx, cy - 60, 12, 6, '#ef4444', '#fecaca', '#991b1b');
-    px(s, cx - 26, cy - 51, 52, 2, '#fef08a');
-    px(s, cx - 2, cy - 66, 4, 4, '#facc15');
+    // 2008 Lido Parasol: pixel-stepped octagonal umbrella canopy with alternating red-and-white wedges, notched fringe & round bistro base
+    fillIsoDiamond(s, cx, cy, 13, 6, '#e2e8f0', '#ffffff', '#64748b');
+    drawSelOutIsoBox(s, cx, cy, 6, 5, 11, 5, '#cbd5e1');
+    // Wooden parasol pole with grain highlight
+    drawSelOutRect(s, cx - 2, cy - 54, 4, 49, '#b45309', '#f59e0b', '#78350f');
+    // Tiered octagonal canopy with alternating red & white wedges
+    fillIsoDiamond(s, cx, cy - 51, 30, 14, '#dc2626', '#fca5a5', '#991b1b');
+    // Alternating white pixel wedges across the canopy
+    fillIsoDiamond(s, cx - 9, cy - 51, 10, 5, '#ffffff', '#ffffff', '#cbd5e1');
+    fillIsoDiamond(s, cx + 9, cy - 51, 10, 5, '#f8fafc', '#ffffff', '#94a3b8');
+    fillIsoDiamond(s, cx, cy - 56, 20, 9, '#ef4444', '#fecaca', '#991b1b');
+    fillIsoDiamond(s, cx, cy - 56, 11, 5, '#ffffff', '#ffffff', '#cbd5e1');
+    fillIsoDiamond(s, cx, cy - 61, 10, 5, '#dc2626', '#fca5a5', '#991b1b');
+    // Notched scalloped fringe edge pixels with golden valances
+    for (let fx = -24; fx <= 22; fx += 6) {
+      const fy = cy - 48 + Math.round(Math.abs(fx) * 0.28);
+      px(s, cx + fx, fy, 4, 3, fx % 12 === 0 ? '#dc2626' : '#ffffff');
+      px(s, cx + fx, fy + 2, 4, 1, '#facc15');
+    }
+    // Golden finial spire at canopy peak
+    drawSelOutRect(s, cx - 2, cy - 68, 4, 5, '#eab308', '#fef9c3', '#854d0e');
   } else if (furniId === 'pool_ring_duck') {
     drawSelOutIsoBox(s, cx, cy, 8, 6, 18, 9, '#facc15');
     drawSelOutIsoBox(s, cx, cy, 18, 10, 12, 6, '#fef08a');
@@ -1394,24 +1604,33 @@ export function getFurniSprite(
       px(s, cx + dx, ry, 2, 1, '#ef4444');
     }
   } else if (furniId === 'frank_bust') {
-    // Sculpted Golden Bellhop Bust of Frank on a fluted marble pedestal column
-    drawSelOutIsoBox(s, cx, cy, 20, 18, 14, 7, '#e2e8f0');
-    // Fluted column vertical ridges
-    px(s, cx - 6, cy - 15, 2, 12, '#94a3b8');
-    px(s, cx - 1, cy - 14, 2, 12, '#94a3b8');
-    px(s, cx + 4, cy - 15, 2, 12, '#94a3b8');
-    // Collared bellhop jacket shoulders in 24k gold
-    drawSelOutIsoBox(s, cx, cy, 34, 14, 13, 6, '#eab308');
+    // 2008 Golden Frank Bust: pixel-sculpted golden hotel-manager bust with mustache, bellhop cap & shaded marble plinth
+    drawSelOutIsoBox(s, cx, cy, 5, 4, 16, 8, '#64748b');
+    drawSelOutIsoBox(s, cx, cy, 20, 15, 14, 7, '#e2e8f0', 0, 0, true);
+    // Fluted marble column vertical ridges & gold plaque
+    px(s, cx - 6, cy - 16, 2, 11, '#94a3b8');
+    px(s, cx - 1, cy - 15, 2, 11, '#94a3b8');
+    px(s, cx + 4, cy - 16, 2, 11, '#94a3b8');
+    drawSelOutRect(s, cx - 5, cy - 9, 10, 4, '#eab308', '#fef9c3', '#78350f');
+    // Collared bellhop jacket shoulders in 24k gold with buttons
+    drawSelOutIsoBox(s, cx, cy, 34, 14, 13, 6, '#eab308', 0, 0, true);
     px(s, cx - 2, cy - 31, 4, 8, '#fef08a');
-    // Sculpted golden head with eyes, nose & bellhop cap
+    px(s, cx - 1, cy - 29, 2, 2, '#a16207');
+    px(s, cx - 1, cy - 25, 2, 2, '#a16207');
+    // Sculpted golden head with pixel-stepped cheekbones, eyes, nose & iconic mustache
     drawSelOutRect(s, cx - 7, cy - 50, 14, 16, '#facc15', '#fef9c3', '#a16207');
+    px(s, cx - 5, cy - 48, 3, 2, '#ffffff');
     px(s, cx - 4, cy - 45, 2, 2, '#78350f');
     px(s, cx + 2, cy - 45, 2, 2, '#78350f');
-    px(s, cx - 1, cy - 43, 2, 3, '#fef08a');
-    px(s, cx - 3, cy - 38, 6, 1, '#854d0e');
-    // Iconic crimson & gold bellhop cap
+    px(s, cx - 1, cy - 44, 2, 4, '#fef08a');
+    // Sculpted handlebar mustache
+    px(s, cx - 5, cy - 40, 10, 2, '#78350f');
+    px(s, cx - 6, cy - 39, 2, 2, '#78350f');
+    px(s, cx + 4, cy - 39, 2, 2, '#78350f');
+    // Iconic golden-banded crimson bellhop cap
     drawSelOutRect(s, cx - 7, cy - 57, 14, 7, '#b91c1c', '#ef4444', '#450a0a');
-    px(s, cx - 7, cy - 52, 14, 2, '#facc15');
+    px(s, cx - 8, cy - 52, 16, 2, '#facc15');
+    px(s, cx - 2, cy - 55, 4, 2, '#fde047');
   } else if (furniId === 'sticky_note') {
     const palette =
       state === 1
@@ -1446,8 +1665,8 @@ export function getFurniSprite(
     ctx.fill();
   }
 
-  // Final 1px solid #141414 outer silhouette pass
-  applyPixelOutline(oriented.canvas, ctx, W, H, [0x14, 0x14, 0x14]);
+  // Final 1px material-tinted sel-out silhouette pass (#4a2508 / #4d0b0b / #134e6f / #26303d)
+  applyPixelOutline(oriented.canvas, ctx, W, H, getFurniOutlineRgb(furniId));
 
   spriteCache.set(key, canvas);
   return canvas;
@@ -1461,7 +1680,7 @@ export function getItemPreviewImage(itemType: string, state = '1'): string {
   const resolved = resolveFurniSpriteId(itemType);
   const isDragon = isDragonLampId(resolved);
   const effectiveState = isDragon ? '1' : state;
-  const key = `preview2008v4|${resolved}|${effectiveState}`;
+  const key = `preview2008v5|${resolved}|${effectiveState}`;
   const cached = previewDataUrlCache.get(key);
   if (cached) return cached;
 
@@ -2766,6 +2985,14 @@ export function getBadgeSprite(
   unlocked = true,
   customBadges: CustomBadgeDef[] = []
 ): HTMLCanvasElement {
+  return drawCustomShapedBadge40(badgeId, unlocked, customBadges);
+}
+
+export function getLegacyBadgeSpriteUnused(
+  badgeId: string,
+  unlocked = true,
+  customBadges: CustomBadgeDef[] = []
+): HTMLCanvasElement {
   const customMatch = customBadges.find((b) => b.id === badgeId);
   if (customMatch) {
     const hash = customMatch.pixels.map((p) => p ?? '_').join(',');
@@ -3585,8 +3812,9 @@ export function drawAvatarSign(
 }
 
 /**
- * Renders the iconic 2008 Habbo Isometric "PIXL Hotel View" exterior scene
- * when the player clicks the room exit door / doormat.
+ * Renders a full-bleed, high-detail 2008 2:1 isometric pixel-art "PIXL HOTEL"
+ * waterfront resort scene filling the entire client viewport on both mobile
+ * (360px-430px) and desktop screens.
  */
 export function drawHotelViewIsometric(
   ctx: CanvasRenderingContext2D,
@@ -3598,225 +3826,898 @@ export function drawHotelViewIsometric(
   ctx.save();
   ctx.imageSmoothingEnabled = false;
 
-  // 1. Classic 2008 sky backdrop (Day Blue #5aa1d8 or Night Slate #0b1324)
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+  // Helper: draw an exact 2:1 isometric prism box with 1px dark outline and inner bevels
+  const drawIsoBlock = (
+    cx: number,
+    cy: number,
+    rx: number,
+    ry: number,
+    h: number,
+    topCol: string,
+    leftCol: string,
+    rightCol: string,
+    outlineCol = '#141414'
+  ) => {
+    const x = Math.round(cx);
+    const y = Math.round(cy);
+    const hw = Math.round(rx);
+    const hh = Math.round(ry);
+    const bh = Math.round(h);
+
+    // Left sunlit face
+    drawIsoPoly(
+      ctx,
+      [
+        [x - hw, y - bh],
+        [x, y + hh - bh],
+        [x, y + hh],
+        [x - hw, y],
+      ],
+      leftCol,
+      outlineCol
+    );
+    // Right shaded face
+    drawIsoPoly(
+      ctx,
+      [
+        [x, y + hh - bh],
+        [x + hw, y - bh],
+        [x + hw, y],
+        [x, y + hh],
+      ],
+      rightCol,
+      outlineCol
+    );
+    // Top roof diamond
+    drawIsoPoly(
+      ctx,
+      [
+        [x, y - hh - bh],
+        [x + hw, y - bh],
+        [x, y + hh - bh],
+        [x - hw, y - bh],
+      ],
+      topCol,
+      outlineCol
+    );
+  };
+
+  // Helper: multi-frond 2008 pixel coconut palm tree
+  const drawPalmTree = (tx: number, ty: number, trunkH = 38) => {
+    const x = Math.round(tx);
+    const y = Math.round(ty);
+    // Drop shadow on ground
+    px(ctx, x - 9, y - 2, 18, 5, 'rgba(0,0,0,0.22)');
+    // Segmented curved coconut trunk
+    for (let s = 0; s < trunkH; s += 5) {
+      const curve = Math.round(Math.sin(s * 0.08) * 3);
+      px(ctx, x - 4 + curve, y - s - 5, 8, 5, '#141414');
+      px(ctx, x - 3 + curve, y - s - 4, 3, 4, '#b45309');
+      px(ctx, x + curve, y - s - 4, 3, 4, '#78350f');
+    }
+    const topX = x + Math.round(Math.sin(trunkH * 0.08) * 3);
+    const topY = y - trunkH;
+    // Coconuts cluster
+    px(ctx, topX - 4, topY - 2, 4, 4, '#451a03');
+    px(ctx, topX + 1, topY - 2, 4, 4, '#451a03');
+    // 6 arched pixel palm fronds with highlight + shadow
+    const leafDark = darkMode ? '#14532d' : '#15803d';
+    const leafMid = darkMode ? '#166534' : '#16a34a';
+    const leafBright = darkMode ? '#22c55e' : '#4ade80';
+    // Left fronds
+    px(ctx, topX - 18, topY - 4, 14, 4, '#141414');
+    px(ctx, topX - 17, topY - 3, 13, 3, leafMid);
+    px(ctx, topX - 22, topY, 9, 4, leafDark);
+    px(ctx, topX - 14, topY - 10, 12, 4, '#141414');
+    px(ctx, topX - 13, topY - 9, 11, 3, leafBright);
+    // Right fronds
+    px(ctx, topX + 4, topY - 4, 14, 4, '#141414');
+    px(ctx, topX + 4, topY - 3, 13, 3, leafMid);
+    px(ctx, topX + 14, topY, 9, 4, leafDark);
+    px(ctx, topX + 2, topY - 10, 12, 4, '#141414');
+    px(ctx, topX + 2, topY - 9, 11, 3, leafBright);
+    // Center crown
+    px(ctx, topX - 6, topY - 14, 12, 5, '#141414');
+    px(ctx, topX - 5, topY - 13, 10, 3, leafBright);
+  };
+
+  // Helper: tiny animated pixel hotel guest (walking/lounging)
+  const drawTinyGuest = (
+    gx: number,
+    gy: number,
+    shirtCol: string,
+    hairCol: string,
+    walkPhase: number
+  ) => {
+    const x = Math.round(gx);
+    const y = Math.round(gy);
+    const bob = walkPhase % 2 === 0 ? 0 : -1;
+    // Shadow
+    px(ctx, x - 4, y - 1, 8, 3, 'rgba(0,0,0,0.28)');
+    // Legs (2-frame stride)
+    const stride = walkPhase % 2 === 0 ? 1 : -1;
+    px(ctx, x - 3, y - 5, 3, 4, '#1e293b');
+    px(ctx, x + stride, y - 5, 3, 4, '#0f172a');
+    // Torso / shirt with 1px outline
+    px(ctx, x - 4, y - 11 + bob, 8, 7, '#141414');
+    px(ctx, x - 3, y - 10 + bob, 6, 5, shirtCol);
+    // Head + hair
+    px(ctx, x - 4, y - 17 + bob, 8, 7, '#141414');
+    px(ctx, x - 3, y - 16 + bob, 6, 5, '#fcd34d');
+    px(ctx, x - 4, y - 18 + bob, 8, 3, hairCol);
+    // Tiny pixel eyes
+    px(ctx, x + 1, y - 14 + bob, 1, 1, '#141414');
+  };
+
+  // Helper: miniature Golden Dragon Lamp statue on stone pedestal
+  const drawMiniGoldenDragon = (dx: number, dy: number, flip = false) => {
+    const x = Math.round(dx);
+    const y = Math.round(dy);
+    // Stone pedestal
+    drawIsoBlock(x, y, 12, 6, 10, '#e2e8f0', '#cbd5e1', '#94a3b8');
+    // Golden dragon body
+    const dir = flip ? -1 : 1;
+    px(ctx, x - 5, y - 18, 10, 8, '#141414');
+    px(ctx, x - 4, y - 17, 8, 6, '#f59e0b');
+    px(ctx, x - 3, y - 16, 4, 3, '#fde047');
+    // Wings
+    px(ctx, x - 7 * dir, y - 23, 6, 6, '#141414');
+    px(ctx, x - 6 * dir, y - 22, 4, 4, '#fbbf24');
+    // Snout
+    px(ctx, x + 3 * dir, y - 21, 5, 4, '#141414');
+    px(ctx, x + 4 * dir, y - 20, 3, 2, '#facc15');
+    // Animated flame jet
+    const flameStretch = animTick % 2 === 0 ? 6 : 9;
+    px(ctx, x + 7 * dir, y - 22, flameStretch, 4, '#ef4444');
+    px(ctx, x + 8 * dir, y - 21, Math.max(3, flameStretch - 3), 2, '#fef08a');
+  };
+
+  // =========================================================================
+  // 1. SKY BACKDROP, STARS/SUN & DRIFTING 2008 PIXEL CLOUDS
+  // =========================================================================
+  const skyHorizonY = Math.round(height * 0.44);
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, skyHorizonY);
   if (darkMode) {
-    skyGrad.addColorStop(0, '#070c18');
-    skyGrad.addColorStop(0.6, '#0f1b33');
-    skyGrad.addColorStop(1, '#192a48');
+    skyGrad.addColorStop(0, '#091324');
+    skyGrad.addColorStop(0.55, '#10203b');
+    skyGrad.addColorStop(1, '#1c355e');
   } else {
-    skyGrad.addColorStop(0, '#4489c4');
-    skyGrad.addColorStop(0.65, '#68b0e8');
-    skyGrad.addColorStop(1, '#93cdf5');
+    skyGrad.addColorStop(0, '#68aee0');
+    skyGrad.addColorStop(0.6, '#90c7eb');
+    skyGrad.addColorStop(1, '#bce0ee');
   }
   ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, width, height);
+  ctx.fillRect(0, 0, width, skyHorizonY + 40);
 
-  // Twinkling pixel stars in Dark Client mode
   if (darkMode) {
-    const stars: [number, number][] = [
-      [0.12, 0.14], [0.24, 0.08], [0.37, 0.19], [0.52, 0.11],
-      [0.68, 0.15], [0.81, 0.09], [0.89, 0.22], [0.18, 0.29],
-      [0.74, 0.28], [0.43, 0.06],
+    // Crisp twinkling pixel stars & crescent moon
+    const starCoords: [number, number][] = [
+      [0.06, 0.08], [0.14, 0.17], [0.22, 0.06], [0.33, 0.12], [0.44, 0.07],
+      [0.54, 0.16], [0.65, 0.09], [0.74, 0.18], [0.83, 0.07], [0.92, 0.14],
+      [0.18, 0.25], [0.61, 0.23], [0.87, 0.24],
     ];
-    stars.forEach(([rx, ry], idx) => {
-      const sx = Math.round(rx * width);
-      const sy = Math.round(ry * height);
-      const bright = (animTick + idx) % 3 === 0;
-      px(ctx, sx, sy, bright ? 3 : 2, bright ? 3 : 2, bright ? '#fef08a' : '#e2e8f0');
+    starCoords.forEach(([sx, sy], i) => {
+      const twinkle = (animTick + i) % 3 === 0;
+      px(
+        ctx,
+        Math.round(sx * width),
+        Math.round(sy * height),
+        twinkle ? 3 : 2,
+        twinkle ? 3 : 2,
+        twinkle ? '#fef08a' : '#cbd5e1'
+      );
     });
+    // Pixel crescent moon top-right
+    const mx = Math.round(width * 0.85);
+    const my = Math.round(height * 0.11);
+    px(ctx, mx - 12, my - 12, 24, 24, '#fef08a');
+    px(ctx, mx - 6, my - 10, 18, 18, '#0d1b32');
+  } else {
+    // Pixel sun with warm glow in top-right sky
+    const sunX = Math.round(width * 0.86);
+    const sunY = Math.round(height * 0.11);
+    px(ctx, sunX - 18, sunY - 18, 36, 36, 'rgba(254, 240, 138, 0.35)');
+    px(ctx, sunX - 12, sunY - 12, 24, 24, '#fde047');
+    px(ctx, sunX - 9, sunY - 9, 18, 18, '#fef9c3');
   }
 
-  // 2. Drifting 2008 blocky isometric pixel clouds
-  const cloudColor = darkMode ? '#1e293b' : '#ffffff';
-  const cloudShadow = darkMode ? '#0f172a' : '#cbd5e1';
-  const cloudPositions = [
-    { baseX: 0.15, y: Math.round(height * 0.16), scale: 1 },
-    { baseX: 0.58, y: Math.round(height * 0.11), scale: 1.2 },
-    { baseX: 0.82, y: Math.round(height * 0.24), scale: 0.9 },
+  // Drifting 2008 stepped pixel clouds
+  const cloudFill = darkMode ? '#1e293b' : '#ffffff';
+  const cloudShade = darkMode ? '#0f172a' : '#cfe5f2';
+  const clouds = [
+    { rx: 0.12, ry: 0.09, w: 76, h: 18 },
+    { rx: 0.42, ry: 0.14, w: 92, h: 20 },
+    { rx: 0.71, ry: 0.08, w: 68, h: 16 },
+    { rx: 0.88, ry: 0.19, w: 64, h: 16 },
   ];
-  for (const cl of cloudPositions) {
-    const drift = ((animTick * 2) % Math.max(200, width));
-    const cx = Math.round(((cl.baseX * width + drift * 0.25) % (width + 160)) - 80);
-    const cy = cl.y;
-    const w = Math.round(64 * cl.scale);
-    const h = Math.round(18 * cl.scale);
-    px(ctx, cx, cy + 4, w, h, cloudShadow);
-    px(ctx, cx, cy, w, h, cloudColor);
-    px(ctx, cx + 12, cy - 8, Math.round(w * 0.6), 10, cloudColor);
-    px(ctx, cx + 22, cy - 14, Math.round(w * 0.35), 8, cloudColor);
+  for (const cl of clouds) {
+    const cx = Math.round(((cl.rx * width + animTick * 1.5) % (width + 180)) - 90);
+    const cy = Math.round(cl.ry * height);
+    px(ctx, cx, cy + 4, cl.w, cl.h, cloudShade);
+    px(ctx, cx, cy, cl.w, cl.h, cloudFill);
+    px(ctx, cx + 12, cy - 8, Math.round(cl.w * 0.58), 10, cloudFill);
+    px(ctx, cx + 24, cy - 14, Math.round(cl.w * 0.32), 8, cloudFill);
   }
 
-  const centerX = Math.round(width * 0.34);
-  const baseY = Math.round(height * 0.72);
+  // =========================================================================
+  // 2. FULL-BLEED GROUND PLANES: EMERALD PARKLAND, PALM BOULEVARD & SANDY BEACH
+  // =========================================================================
+  // Distant cityscape / horizon coastal band
+  const horizonY = Math.round(height * 0.34);
+  px(ctx, 0, horizonY, width, 16, darkMode ? '#112233' : '#7ab88f');
+  px(ctx, 0, horizonY + 14, width, height - horizonY, darkMode ? '#143828' : '#4fa643');
 
-  // 3. Isometric floating green hotel island plaza & promenade
-  drawIsoPoly(
-    ctx,
-    [
-      [centerX, baseY - 110],
-      [centerX + 240, baseY + 10],
-      [centerX, baseY + 130],
-      [centerX - 240, baseY + 10],
-    ],
-    darkMode ? '#166534' : '#4da342',
-    '#14532d'
-  );
-  // Island cliff thickness
-  drawIsoPoly(
-    ctx,
-    [
-      [centerX - 240, baseY + 10],
-      [centerX, baseY + 130],
-      [centerX, baseY + 152],
-      [centerX - 240, baseY + 32],
-    ],
-    '#785532',
-    '#141414'
-  );
-  drawIsoPoly(
-    ctx,
-    [
-      [centerX, baseY + 130],
-      [centerX + 240, baseY + 10],
-      [centerX + 240, baseY + 32],
-      [centerX, baseY + 152],
-    ],
-    '#5c3f22',
-    '#141414'
-  );
-
-  // Paved sandstone hotel courtyard diamond
-  drawIsoPoly(
-    ctx,
-    [
-      [centerX, baseY - 82],
-      [centerX + 176, baseY + 6],
-      [centerX, baseY + 94],
-      [centerX - 176, baseY + 6],
-    ],
-    darkMode ? '#94a3b8' : '#f5ebd6',
-    '#78716c'
-  );
-
-  // 4. Multi-story 2008 Habbo Orange/Gold Isometric Hotel Tower
-  const towerW = 116;
-  const towerH = 220;
-  const towerTopY = baseY - 40 - towerH;
-
-  // Left sunlit hotel wing face
-  drawIsoPoly(
-    ctx,
-    [
-      [centerX - towerW, towerTopY + 58],
-      [centerX, towerTopY + 116],
-      [centerX, baseY + 18],
-      [centerX - towerW, baseY - 40],
-    ],
-    darkMode ? '#b45309' : '#f59e0b',
-    '#141414'
-  );
-
-  // Right shaded hotel wing face
-  drawIsoPoly(
-    ctx,
-    [
-      [centerX, towerTopY + 116],
-      [centerX + towerW, towerTopY + 58],
-      [centerX + towerW, baseY - 40],
-      [centerX, baseY + 18],
-    ],
-    darkMode ? '#92400e' : '#d97706',
-    '#141414'
-  );
-
-  // Rooftop Lido Deck & Swimming Pool
-  drawIsoPoly(
-    ctx,
-    [
-      [centerX, towerTopY],
-      [centerX + towerW, towerTopY + 58],
-      [centerX, towerTopY + 116],
-      [centerX - towerW, towerTopY + 58],
-    ],
-    '#fde68a',
-    '#141414'
-  );
-
-  // Sparkling Rooftop Lido Water Pool
-  const waterCol = animTick % 2 === 0 ? '#0ea5e9' : '#38bdf8';
-  drawIsoPoly(
-    ctx,
-    [
-      [centerX, towerTopY + 24],
-      [centerX + 68, towerTopY + 58],
-      [centerX, towerTopY + 92],
-      [centerX - 68, towerTopY + 58],
-    ],
-    waterCol,
-    '#0284c7'
-  );
-
-  // Glowing isometric hotel windows along left and right facades
-  for (let floor = 0; floor < 6; floor++) {
-    for (let col = 0; col < 4; col++) {
-      const lx = centerX - towerW + 18 + col * 24;
-      const ly = towerTopY + 78 + floor * 26 + col * 12;
-      const isLit = darkMode || (floor + col) % 3 !== 0;
-      const winCol = isLit ? '#fef08a' : '#bae6fd';
-      px(ctx, lx, ly, 12, 14, '#141414');
-      px(ctx, lx + 1, ly + 1, 10, 12, winCol);
-
-      const rx = centerX + 14 + col * 24;
-      const ry = towerTopY + 114 + floor * 26 - col * 12;
-      px(ctx, rx, ry, 12, 14, '#141414');
-      px(ctx, rx + 1, ry + 1, 10, 12, isLit ? '#fde047' : '#7dd3fc');
+  // Subtle 2:1 isometric grass tile checker pattern across the resort grounds
+  const grassTileCol = darkMode ? '#184230' : '#58b34b';
+  for (let gy = horizonY + 20; gy < height; gy += 28) {
+    for (let gx = -40; gx < width + 40; gx += 56) {
+      const offset = ((gy - horizonY) / 28) % 2 === 0 ? 0 : 28;
+      drawIsoPoly(
+        ctx,
+        [
+          [gx + offset, gy],
+          [gx + offset + 24, gy + 12],
+          [gx + offset, gy + 24],
+          [gx + offset - 24, gy + 12],
+        ],
+        grassTileCol
+      );
     }
   }
 
-  // Grand Red Carpet Entrance Canopy at base of tower
+  // =========================================================================
+  // 3. WATERFRONT SANDY BEACH & ROLLING TURQUOISE OCEAN WAVES (RIGHT / BOTTOM)
+  // =========================================================================
+  // Golden sandy beach polygon covering right & bottom-right coast
   drawIsoPoly(
     ctx,
     [
-      [centerX - 38, baseY - 10],
-      [centerX, baseY + 10],
-      [centerX - 36, baseY + 28],
-      [centerX - 74, baseY + 8],
+      [Math.round(width * 0.66), horizonY + 14],
+      [width + 40, horizonY + 14],
+      [width + 40, height + 40],
+      [Math.round(width * 0.34), height + 40],
+    ],
+    darkMode ? '#78623b' : '#f3d078',
+    '#b48a3e'
+  );
+  // Warm inner sand dune highlight band
+  drawIsoPoly(
+    ctx,
+    [
+      [Math.round(width * 0.7), horizonY + 14],
+      [width + 40, horizonY + 14],
+      [width + 40, height + 40],
+      [Math.round(width * 0.4), height + 40],
+    ],
+    darkMode ? '#856d43' : '#fae094'
+  );
+
+  // Turquoise ocean bay in far bottom-right & right edge
+  const oceanBase = darkMode ? '#0369a1' : '#06b6d4';
+  const oceanDeep = darkMode ? '#075985' : '#0284c7';
+  drawIsoPoly(
+    ctx,
+    [
+      [Math.round(width * 0.82), horizonY + 14],
+      [width + 40, horizonY + 14],
+      [width + 40, height + 40],
+      [Math.round(width * 0.56), height + 40],
+    ],
+    oceanBase,
+    '#0e7490'
+  );
+  drawIsoPoly(
+    ctx,
+    [
+      [Math.round(width * 0.88), horizonY + 14],
+      [width + 40, horizonY + 14],
+      [width + 40, height + 40],
+      [Math.round(width * 0.65), height + 40],
+    ],
+    oceanDeep
+  );
+
+  // Animated white pixel surf foam & wave crests along shoreline
+  const waveShift = (animTick % 4) * 2;
+  for (let t = 0; t <= 12; t++) {
+    const frac = t / 12;
+    const wx = Math.round(width * (0.82 - frac * 0.26)) + waveShift;
+    const wy = Math.round(horizonY + 20 + frac * (height - horizonY - 10));
+    px(ctx, wx - 4, wy, 10, 3, '#e0f2fe');
+    px(ctx, wx + 14, wy + 6, 12, 2, '#bae6fd');
+  }
+
+  // =========================================================================
+  // 4. DIAGONAL 2:1 PALM BOULEVARD PROMENADE (SEPARATING PLAZA & BEACH)
+  // =========================================================================
+  const roadTopX = Math.round(width * 0.68);
+  const roadTopY = horizonY + 14;
+  const roadBotX = Math.round(width * 0.22);
+  const roadBotY = height + 24;
+  const roadW = 54;
+
+  // Stone sidewalk curbs
+  drawIsoPoly(
+    ctx,
+    [
+      [roadTopX - 12, roadTopY],
+      [roadTopX + roadW + 12, roadTopY],
+      [roadBotX + roadW + 12, roadBotY],
+      [roadBotX - 12, roadBotY],
+    ],
+    darkMode ? '#64748b' : '#cbd5e1',
+    '#334155'
+  );
+  // Asphalt roadway
+  drawIsoPoly(
+    ctx,
+    [
+      [roadTopX, roadTopY],
+      [roadTopX + roadW, roadTopY],
+      [roadBotX + roadW, roadBotY],
+      [roadBotX, roadBotY],
+    ],
+    darkMode ? '#1e293b' : '#475569',
+    '#0f172a'
+  );
+  // Dashed white 2:1 pixel center stripes
+  for (let step = 0; step < 14; step++) {
+    const f = (step + 0.3) / 14;
+    const sx = Math.round(roadTopX + roadW * 0.5 + (roadBotX - roadTopX) * f);
+    const sy = Math.round(roadTopY + (roadBotY - roadTopY) * f);
+    px(ctx, sx - 3, sy, 6, 3, '#f8fafc');
+  }
+
+  // =========================================================================
+  // 5. PIXL PLAZA COURTYARD, FOUNTAIN & LIDO POOL DECK (CENTER & FOREGROUND)
+  // =========================================================================
+  // Responsive anchor so both mobile (360-430px) and desktop show tower + plaza + pool
+  const isCompact = width < 540;
+  const plazaX = Math.round(width * (isCompact ? 0.42 : 0.41));
+  const plazaY = Math.round(height * (isCompact ? 0.63 : 0.65));
+
+  // Grand terraced cobblestone plaza diamond
+  drawIsoBlock(
+    plazaX,
+    plazaY + 12,
+    isCompact ? 185 : 250,
+    isCompact ? 92 : 125,
+    10,
+    darkMode ? '#94a3b8' : '#f3ead8',
+    darkMode ? '#64748b' : '#d6c7ae',
+    darkMode ? '#475569' : '#b8a68a'
+  );
+
+  // Decorative warm sandstone checkerboard inlay on the plaza
+  const innerRx = isCompact ? 156 : 214;
+  const innerRy = isCompact ? 78 : 107;
+  drawIsoPoly(
+    ctx,
+    [
+      [plazaX, plazaY + 2 - innerRy],
+      [plazaX + innerRx, plazaY + 2],
+      [plazaX, plazaY + 2 + innerRy],
+      [plazaX - innerRx, plazaY + 2],
+    ],
+    darkMode ? '#cbd5e1' : '#faf3e3',
+    '#94a3b8'
+  );
+
+  // Manicured emerald flower beds on the plaza flanks
+  const drawFlowerBed = (fx: number, fy: number) => {
+    drawIsoBlock(
+      fx,
+      fy,
+      26,
+      13,
+      6,
+      darkMode ? '#15803d' : '#22c55e',
+      '#cbd5e1',
+      '#94a3b8'
+    );
+    // Tiny red/yellow/magenta pixel blossoms
+    px(ctx, fx - 10, fy - 9, 3, 3, '#ef4444');
+    px(ctx, fx - 2, fy - 12, 3, 3, '#facc15');
+    px(ctx, fx + 6, fy - 8, 3, 3, '#ec4899');
+    px(ctx, fx + 1, fy - 5, 3, 3, '#38bdf8');
+  };
+  drawFlowerBed(plazaX - (isCompact ? 88 : 118), plazaY + 16);
+  drawFlowerBed(plazaX + (isCompact ? 18 : 34), plazaY - (isCompact ? 42 : 56));
+
+  // =========================================================================
+  // 6. THE LIDO SWIMMING POOL, SUN LOUNGERS & HIGH DIVING BOARD (FOREGROUND)
+  // =========================================================================
+  const poolX = plazaX + (isCompact ? 34 : 58);
+  const poolY = plazaY + (isCompact ? 34 : 44);
+  const poolRx = isCompact ? 62 : 84;
+  const poolRy = isCompact ? 31 : 42;
+
+  // White marble pool coping rim
+  drawIsoPoly(
+    ctx,
+    [
+      [poolX, poolY - poolRy - 5],
+      [poolX + poolRx + 10, poolY],
+      [poolX, poolY + poolRy + 5],
+      [poolX - poolRx - 10, poolY],
+    ],
+    darkMode ? '#cbd5e1' : '#ffffff',
+    '#141414'
+  );
+
+  // Shimmering turquoise Lido water
+  const lidoWaterCol =
+    animTick % 2 === 0
+      ? darkMode
+        ? '#0284c7'
+        : '#06b6d4'
+      : darkMode
+        ? '#0369a1'
+        : '#22d3ee';
+  drawIsoPoly(
+    ctx,
+    [
+      [poolX, poolY - poolRy],
+      [poolX + poolRx, poolY],
+      [poolX, poolY + poolRy],
+      [poolX - poolRx, poolY],
+    ],
+    lidoWaterCol,
+    '#0369a1'
+  );
+
+  // Animated water caustics & swim lanes inside the Lido Pool
+  for (let i = -2; i <= 2; i++) {
+    const sx = poolX + i * 16 + ((animTick % 3) - 1) * 2;
+    const sy = poolY + i * 6;
+    px(ctx, sx - 6, sy, 12, 2, '#e0f2fe');
+  }
+
+  // Miniature High Diving Board at North-East rim of the Lido Pool
+  const diveX = poolX + Math.round(poolRx * 0.55);
+  const diveY = poolY - Math.round(poolRy * 0.45);
+  // Steel ladder tower
+  px(ctx, diveX + 6, diveY - 34, 3, 34, '#334155');
+  px(ctx, diveX + 14, diveY - 34, 3, 34, '#1e293b');
+  for (let rung = 6; rung < 32; rung += 6) {
+    px(ctx, diveX + 8, diveY - rung, 7, 2, '#94a3b8');
+  }
+  // White springboard jutting over water
+  px(ctx, diveX - 14, diveY - 36, 32, 5, '#141414');
+  px(ctx, diveX - 13, diveY - 35, 30, 3, '#f8fafc');
+  // Animated diving guest jumping off the board
+  const diveOffset = (animTick % 6) * 3;
+  drawTinyGuest(diveX - 12, diveY - 35 + diveOffset, '#ef4444', '#78350f', animTick);
+  if (diveOffset >= 12) {
+    // Water splash ring
+    px(ctx, diveX - 20, diveY - 10, 16, 4, '#ffffff');
+  }
+
+  // Striped sun loungers & beach parasols around the Lido Pool
+  const loungers: [number, number, string][] = [
+    [poolX - poolRx + 8, poolY + 20, '#ef4444'],
+    [poolX - poolRx + 28, poolY + 30, '#3b82f6'],
+    [poolX - poolRx + 48, poolY + 40, '#f59e0b'],
+  ];
+  for (const [lx, ly, col] of loungers) {
+    drawIsoPoly(
+      ctx,
+      [
+        [lx, ly - 5],
+        [lx + 14, ly + 2],
+        [lx + 4, ly + 7],
+        [lx - 10, ly],
+      ],
+      col,
+      '#141414'
+    );
+    px(ctx, lx - 3, ly - 2, 6, 2, '#ffffff');
+  }
+
+  // Poolside sun umbrella
+  const umbX = poolX - poolRx + 14;
+  const umbY = poolY + 8;
+  px(ctx, umbX - 1, umbY - 18, 3, 18, '#475569');
+  drawIsoPoly(
+    ctx,
+    [
+      [umbX, umbY - 26],
+      [umbX + 16, umbY - 18],
+      [umbX, umbY - 12],
+      [umbX - 16, umbY - 18],
+    ],
+    '#f43f5e',
+    '#141414'
+  );
+  px(ctx, umbX - 4, umbY - 23, 8, 8, '#ffffff');
+
+  // =========================================================================
+  // 7. PIXL PLAZA WATER FOUNTAIN (CENTER-LEFT COURTYARD)
+  // =========================================================================
+  const fntX = plazaX - (isCompact ? 32 : 44);
+  const fntY = plazaY + (isCompact ? 10 : 14);
+  drawIsoBlock(fntX, fntY, 28, 14, 7, '#38bdf8', '#e2e8f0', '#94a3b8');
+  drawIsoBlock(fntX, fntY - 7, 10, 5, 12, '#f8fafc', '#cbd5e1', '#94a3b8');
+  // Animated bubbling water spray jets
+  const sprayH = animTick % 2 === 0 ? 11 : 15;
+  px(ctx, fntX - 2, fntY - 19 - sprayH, 4, sprayH, '#e0f2fe');
+  px(ctx, fntX - 8, fntY - 16, 4, 6, '#bae6fd');
+  px(ctx, fntX + 4, fntY - 16, 4, 6, '#bae6fd');
+
+  // =========================================================================
+  // 8. STEPPED MULTI-WING "PIXL HOTEL" MAIN TOWER (LEFT & CENTER-LEFT)
+  // =========================================================================
+  const towerX = plazaX - (isCompact ? 46 : 64);
+  const towerBaseY = plazaY - (isCompact ? 18 : 24);
+
+  const leftShade = darkMode ? '#d97706' : '#f59e0b';
+  const rightShade = darkMode ? '#92400e' : '#d97706';
+  const roofShade = darkMode ? '#cbd5e1' : '#fef3c7';
+
+  // --- A. Left Terraced Annex Wing ---
+  const leftWingX = towerX - (isCompact ? 62 : 84);
+  const leftWingY = towerBaseY + (isCompact ? 26 : 34);
+  const wingRx = isCompact ? 38 : 48;
+  const wingRy = isCompact ? 19 : 24;
+  const wingH = isCompact ? 112 : 138;
+  drawIsoBlock(
+    leftWingX,
+    leftWingY,
+    wingRx,
+    wingRy,
+    wingH,
+    roofShade,
+    leftShade,
+    rightShade
+  );
+
+  // Annex wing framed windows
+  for (let fl = 0; fl < 4; fl++) {
+    for (let c = 0; c < 2; c++) {
+      const wx = leftWingX - wingRx + 10 + c * 16;
+      const wy = leftWingY - wingH + 18 + fl * 24 + c * 8;
+      const lit = darkMode || (fl + c) % 2 === 0;
+      px(ctx, wx, wy, 10, 13, '#141414');
+      px(ctx, wx + 1, wy + 1, 8, 11, lit ? '#fef08a' : '#bae6fd');
+      // Window sill
+      px(ctx, wx - 1, wy + 12, 12, 2, '#f8fafc');
+    }
+  }
+
+  // --- B. Right Terraced Annex Wing ---
+  const rightWingX = towerX + (isCompact ? 64 : 88);
+  const rightWingY = towerBaseY - (isCompact ? 24 : 32);
+  drawIsoBlock(
+    rightWingX,
+    rightWingY,
+    wingRx,
+    wingRy,
+    wingH,
+    roofShade,
+    leftShade,
+    rightShade
+  );
+  for (let fl = 0; fl < 4; fl++) {
+    for (let c = 0; c < 2; c++) {
+      const wx = rightWingX + 8 + c * 16;
+      const wy = rightWingY - wingH + 28 + fl * 24 - c * 8;
+      const lit = darkMode || (fl + c) % 2 === 1;
+      px(ctx, wx, wy, 10, 13, '#141414');
+      px(ctx, wx + 1, wy + 1, 8, 11, lit ? '#fde047' : '#7dd3fc');
+      px(ctx, wx - 1, wy + 12, 12, 2, '#e2e8f0');
+    }
+  }
+
+  // --- C. Central Grand PIXL Hotel Main Tower ---
+  const mainRx = isCompact ? 68 : 88;
+  const mainRy = isCompact ? 34 : 44;
+  const mainH = isCompact ? 168 : 204;
+  drawIsoBlock(
+    towerX,
+    towerBaseY,
+    mainRx,
+    mainRy,
+    mainH,
+    roofShade,
+    leftShade,
+    rightShade
+  );
+
+  // Cream stone corner pilasters & cornice bands on main tower
+  px(ctx, towerX - mainRx, towerBaseY - mainH, 5, mainH, '#fef3c7');
+  px(ctx, towerX - 2, towerBaseY + mainRy - mainH, 5, mainH, '#fde68a');
+  px(ctx, towerX + mainRx - 5, towerBaseY - mainH, 5, mainH, '#d97706');
+
+  // Recessed vertical blue-glass atrium strip on right facade (facing plaza)
+  const atrX = towerX + Math.round(mainRx * 0.42);
+  const atrTopY = towerBaseY + Math.round(mainRy * 0.52) - mainH + 18;
+  const atrH = mainH - 52;
+  px(ctx, atrX - 8, atrTopY, 18, atrH, '#141414');
+  px(
+    ctx,
+    atrX - 6,
+    atrTopY + 2,
+    14,
+    atrH - 4,
+    darkMode ? '#38bdf8' : '#0284c7'
+  );
+  // Glass mullion bars & specular highlight
+  px(ctx, atrX - 4, atrTopY + 4, 3, atrH - 8, '#bae6fd');
+  for (let gy = atrTopY + 14; gy < atrTopY + atrH - 6; gy += 16) {
+    px(ctx, atrX - 6, gy, 14, 2, '#1e3a8a');
+  }
+
+  // Framed pixel hotel guestroom windows with curtains on left & right main faces
+  const floors = isCompact ? 5 : 6;
+  for (let fl = 0; fl < floors; fl++) {
+    for (let col = 0; col < 3; col++) {
+      // Left facade windows
+      const lx = towerX - mainRx + 12 + col * (isCompact ? 18 : 24);
+      const ly = towerBaseY - mainH + 22 + fl * 26 + col * (isCompact ? 9 : 12);
+      const isLit = darkMode || (fl * 3 + col) % 4 !== 0;
+      px(ctx, lx, ly, 12, 15, '#141414');
+      px(ctx, lx + 1, ly + 1, 10, 13, isLit ? '#fef08a' : '#7dd3fc');
+      // Red/gold pixel curtain drapes
+      px(ctx, lx + 1, ly + 1, 3, 6, '#dc2626');
+      px(ctx, lx + 8, ly + 1, 3, 6, '#dc2626');
+      px(ctx, lx - 1, ly + 14, 14, 2, '#fef3c7');
+
+      // Right facade windows (skipping the center glass atrium column)
+      if (col !== 1) {
+        const rx = towerX + 10 + col * (isCompact ? 18 : 24);
+        const ry =
+          towerBaseY + mainRy - mainH + 14 + fl * 26 - col * (isCompact ? 9 : 12);
+        px(ctx, rx, ry, 12, 15, '#141414');
+        px(ctx, rx + 1, ry + 1, 10, 13, isLit ? '#fde047' : '#38bdf8');
+        px(ctx, rx + 1, ry + 1, 3, 6, '#b91c1c');
+        px(ctx, rx + 8, ry + 1, 3, 6, '#b91c1c');
+        px(ctx, rx - 1, ry + 14, 14, 2, '#fde68a');
+      }
+    }
+  }
+
+  // --- D. Rooftop Penthouse Pavilion & Sky-Café Terrace ---
+  const pentY = towerBaseY - mainH;
+  const pentRx = Math.round(mainRx * 0.56);
+  const pentRy = Math.round(mainRy * 0.56);
+  const pentH = 32;
+
+  // Rooftop Café striped parasols & glowing club string lights on main roof deck
+  const cafePositions: [number, number, string][] = [
+    [towerX - Math.round(mainRx * 0.52), pentY + 6, '#ef4444'],
+    [towerX + Math.round(mainRx * 0.52), pentY + 6, '#3b82f6'],
+  ];
+  for (const [cx, cy, uCol] of cafePositions) {
+    px(ctx, cx - 4, cy - 3, 8, 3, '#f8fafc');
+    px(ctx, cx - 1, cy - 13, 2, 10, '#334155');
+    drawIsoPoly(
+      ctx,
+      [
+        [cx, cy - 18],
+        [cx + 10, cy - 13],
+        [cx, cy - 9],
+        [cx - 10, cy - 13],
+      ],
+      uCol,
+      '#141414'
+    );
+  }
+
+  // Penthouse structure
+  drawIsoBlock(
+    towerX,
+    pentY,
+    pentRx,
+    pentRy,
+    pentH,
+    '#fef9c3',
+    '#fbbf24',
+    '#d97706'
+  );
+
+  // --- E. 3D-Beveled "PIXL HOTEL" Rooftop Sign & 4-Tile PIXL Cube Emblem ---
+  const signW = isCompact ? 136 : 162;
+  const signH = 28;
+  const signX = towerX - Math.round(signW / 2);
+  const signY = pentY - pentH - pentRy - 26;
+
+  // Steel roof girders supporting the billboard
+  px(ctx, signX + 24, signY + signH, 4, 18, '#334155');
+  px(ctx, signX + signW - 28, signY + signH, 4, 18, '#334155');
+  px(ctx, towerX - 2, signY + signH, 4, 18, '#334155');
+
+  // 3D beveled deep-navy billboard frame
+  px(ctx, signX + 3, signY + 3, signW, signH, '#0f172a');
+  outlinedRect(
+    ctx,
+    signX,
+    signY,
+    signW,
+    signH,
+    darkMode ? '#0f172a' : '#1e3a8a',
+    '#60a5fa',
+    '#172554'
+  );
+
+  // Animated marquee chase bulbs around the sign perimeter
+  for (let bx = 4; bx < signW - 4; bx += 10) {
+    const bulbOn = ((bx / 10 + animTick) | 0) % 2 === 0;
+    px(ctx, signX + bx, signY + 2, 3, 2, bulbOn ? '#fef08a' : '#ca8a04');
+    px(ctx, signX + bx, signY + signH - 4, 3, 2, !bulbOn ? '#fef08a' : '#ca8a04');
+  }
+
+  // Iconic 4-Tile PIXL Pixel-Cube Logo (Gold, Cyan, Magenta, Lime) on left of billboard
+  const logoX = signX + 9;
+  const logoY = signY + 6;
+  const tile = 7;
+  // Gold top-left
+  px(ctx, logoX, logoY, tile, tile, '#141414');
+  px(ctx, logoX + 1, logoY + 1, tile - 2, tile - 2, '#facc15');
+  // Cyan top-right
+  px(ctx, logoX + tile + 1, logoY, tile, tile, '#141414');
+  px(ctx, logoX + tile + 2, logoY + 1, tile - 2, tile - 2, '#22d3ee');
+  // Magenta bottom-left
+  px(ctx, logoX, logoY + tile + 1, tile, tile, '#141414');
+  px(ctx, logoX + 1, logoY + tile + 2, tile - 2, tile - 2, '#ec4899');
+  // Lime bottom-right
+  px(ctx, logoX + tile + 1, logoY + tile + 1, tile, tile, '#141414');
+  px(ctx, logoX + tile + 2, logoY + tile + 2, tile - 2, tile - 2, '#4ade80');
+
+  // Bold 3D pixel text "PIXL HOTEL"
+  ctx.font = `bold ${isCompact ? 10 : 12}px "Press Start 2P", Tahoma, monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const textCenterX = signX + 26 + Math.round((signW - 28) / 2);
+  const textCenterY = signY + Math.round(signH / 2) + 1;
+  ctx.fillStyle = '#000000';
+  ctx.fillText('PIXL HOTEL', textCenterX + 1, textCenterY + 1);
+  ctx.fillStyle = darkMode ? '#fef08a' : '#facc15';
+  ctx.fillText('PIXL HOTEL', textCenterX, textCenterY);
+
+  // --- F. Grand Crimson-Carpeted Entrance Canopy & Flanking Golden Dragon Statues ---
+  const entX = towerX + Math.round(mainRx * 0.36);
+  const entY = towerBaseY + Math.round(mainRy * 0.68);
+
+  // Stepped marble entrance stairs & royal red carpet runner
+  drawIsoPoly(
+    ctx,
+    [
+      [entX, entY - 12],
+      [entX + 34, entY + 5],
+      [entX + 10, entY + 17],
+      [entX - 24, entY],
     ],
     '#dc2626',
     '#141414'
   );
+  // Gold carpet trim
+  drawIsoPoly(
+    ctx,
+    [
+      [entX, entY - 9],
+      [entX + 28, entY + 5],
+      [entX + 10, entY + 14],
+      [entX - 18, entY],
+    ],
+    '#ef4444',
+    '#facc15'
+  );
+  // Crimson-and-gold striped entrance canopy awning above doors
+  drawIsoBlock(entX - 4, entY - 4, 22, 11, 18, '#dc2626', '#b91c1c', '#991b1b');
+  px(ctx, entX - 20, entY - 4, 3, 14, '#facc15');
+  px(ctx, entX + 10, entY + 2, 3, 14, '#facc15');
 
-  // Rooftop "PIXL HOTEL" Billboard Sign
-  const signW = 132;
-  const signH = 26;
-  const signX = centerX - Math.round(signW / 2);
-  const signY = towerTopY - 22;
-  px(ctx, signX + 20, signY + signH, 4, 16, '#334155');
-  px(ctx, signX + signW - 24, signY + signH, 4, 16, '#334155');
-  outlinedRect(ctx, signX, signY, signW, signH, '#1e3a8a', '#3b82f6', '#172554');
-  ctx.font = 'bold 13px "Press Start 2P", Tahoma, monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#facc15';
-  ctx.fillText('PIXL HOTEL', centerX, signY + Math.round(signH / 2) + 1);
+  // Two miniature Golden Dragon Lamp statues on stone pedestals flanking entrance steps
+  drawMiniGoldenDragon(entX - 22, entY + 12, false);
+  drawMiniGoldenDragon(entX + 28, entY - 4, true);
 
-  // Palm trees framing the hotel courtyard
-  const palmSpots: [number, number][] = [
-    [centerX - 150, baseY + 12],
-    [centerX + 145, baseY + 14],
-    [centerX - 55, baseY + 66],
-    [centerX + 65, baseY + 62],
+  // =========================================================================
+  // 9. PALM TREES, PARK BENCHES, STREETLAMPS, BEACH TOWELS & LIFEGUARD CHAIR
+  // =========================================================================
+  // Wrought-iron streetlamps along Palm Boulevard (glowing amber halo at night)
+  const lamps: [number, number][] = [
+    [plazaX + (isCompact ? 96 : 138), plazaY - 48],
+    [plazaX + (isCompact ? 62 : 94), plazaY + 26],
+    [plazaX + (isCompact ? 24 : 46), plazaY + 94],
   ];
-  for (const [pxPos, pyPos] of palmSpots) {
-    px(ctx, pxPos - 3, pyPos - 28, 6, 28, '#92400e');
-    px(ctx, pxPos - 14, pyPos - 34, 14, 6, '#16a34a');
-    px(ctx, pxPos + 2, pyPos - 34, 14, 6, '#15803d');
-    px(ctx, pxPos - 8, pyPos - 40, 16, 6, '#22c55e');
+  for (const [lx, ly] of lamps) {
+    px(ctx, lx - 1, ly - 24, 3, 24, '#1e293b');
+    px(ctx, lx - 4, ly - 28, 9, 5, '#141414');
+    px(ctx, lx - 3, ly - 27, 7, 3, darkMode ? '#fef08a' : '#fef9c3');
+    if (darkMode) {
+      px(ctx, lx - 10, ly - 32, 21, 12, 'rgba(254, 240, 138, 0.24)');
+    }
   }
+
+  // Wooden park benches along the promenade
+  const benches: [number, number][] = [
+    [plazaX + (isCompact ? 78 : 114), plazaY - 12],
+    [plazaX + (isCompact ? 42 : 68), plazaY + 62],
+  ];
+  for (const [bx, by] of benches) {
+    drawIsoBlock(bx, by, 12, 6, 5, '#d97706', '#b45309', '#78350f');
+  }
+
+  // Colorful striped beach towels & lifeguard chair on the sandy beach
+  const beachX = Math.round(width * (isCompact ? 0.78 : 0.76));
+  const beachY = Math.round(height * 0.72);
+  drawIsoPoly(
+    ctx,
+    [
+      [beachX, beachY - 6],
+      [beachX + 18, beachY + 3],
+      [beachX + 6, beachY + 9],
+      [beachX - 12, beachY],
+    ],
+    '#ec4899',
+    '#141414'
+  );
+  drawIsoPoly(
+    ctx,
+    [
+      [beachX - 24, beachY + 18],
+      [beachX - 6, beachY + 27],
+      [beachX - 18, beachY + 33],
+      [beachX - 36, beachY + 24],
+    ],
+    '#3b82f6',
+    '#141414'
+  );
+  // White pixel lifeguard high chair with red cross emblem
+  const lgX = beachX + 18;
+  const lgY = beachY - 22;
+  px(ctx, lgX - 5, lgY - 20, 2, 20, '#f8fafc');
+  px(ctx, lgX + 5, lgY - 20, 2, 20, '#cbd5e1');
+  px(ctx, lgX - 6, lgY - 28, 14, 10, '#141414');
+  px(ctx, lgX - 5, lgY - 27, 12, 8, '#ffffff');
+  px(ctx, lgX - 1, lgY - 26, 4, 6, '#ef4444');
+  px(ctx, lgX - 3, lgY - 24, 8, 2, '#ef4444');
+
+  // Lush multi-frond coconut palm trees & manicured bushes framing resort
+  const palmLocations: [number, number, number][] = [
+    [towerX - mainRx - 18, towerBaseY + 38, 42],
+    [plazaX - (isCompact ? 98 : 138), plazaY + 46, 38],
+    [plazaX + (isCompact ? 88 : 132), plazaY - 26, 44],
+    [plazaX + (isCompact ? 54 : 84), plazaY + 48, 40],
+    [beachX - 12, beachY - 36, 42],
+    [beachX - 42, beachY + 38, 36],
+  ];
+  for (const [pxPos, pyPos, th] of palmLocations) {
+    drawPalmTree(pxPos, pyPos, th);
+  }
+
+  // Round pixel topiary bushes
+  const bushes: [number, number][] = [
+    [towerX - mainRx + 6, towerBaseY + 52],
+    [plazaX - 72, plazaY + 64],
+    [plazaX + 20, plazaY - 68],
+  ];
+  for (const [bx, by] of bushes) {
+    px(ctx, bx - 8, by - 10, 16, 10, '#141414');
+    px(ctx, bx - 7, by - 9, 14, 8, darkMode ? '#15803d' : '#22c55e');
+    px(ctx, bx - 5, by - 11, 10, 4, darkMode ? '#22c55e' : '#4ade80');
+  }
+
+  // =========================================================================
+  // 10. ANIMATED TINY PIXEL HOTEL GUESTS STROLLING ACROSS PLAZA & BEACH
+  // =========================================================================
+  const drift = ((animTick % 16) - 8) * 1.5;
+  drawTinyGuest(entX + 18 + drift * 0.5, entY + 24, '#3b82f6', '#451a03', animTick);
+  drawTinyGuest(fntX + 24 - drift * 0.4, fntY + 12, '#ec4899', '#facc15', animTick + 1);
+  drawTinyGuest(poolX - 28 + drift * 0.3, poolY - 12, '#10b981', '#1e293b', animTick);
+  drawTinyGuest(
+    plazaX + (isCompact ? 56 : 86),
+    plazaY + 12 + drift * 0.5,
+    '#f97316',
+    '#78350f',
+    animTick + 1
+  );
+  drawTinyGuest(beachX - 16 + drift * 0.4, beachY + 12, '#a855f7', '#fde047', animTick);
+  drawTinyGuest(towerX - 14, pentY - 4, '#eab308', '#0f172a', animTick + 1);
 
   ctx.restore();
 }
+
 
 
 

@@ -266,6 +266,21 @@ export const WALL_THEME_OPTIONS: { id: RoomWallTheme; label: string }[] = [
 
 export const DEFAULT_PLAYER_TAGS = ['rares', 'lido', 'trading', 'hc', 'banzai'];
 
+export const HOT_HOTEL_TAGS: { tag: string; count: number }[] = [
+  { tag: 'rares', count: 142 },
+  { tag: 'lido', count: 118 },
+  { tag: 'trading', count: 105 },
+  { tag: 'pixl-club', count: 96 },
+  { tag: 'banzai', count: 84 },
+  { tag: 'dragons', count: 79 },
+  { tag: 'thrones', count: 74 },
+  { tag: 'rooftop', count: 68 },
+  { tag: 'mazes', count: 61 },
+  { tag: 'pets', count: 57 },
+  { tag: 'badges', count: 53 },
+  { tag: 'music', count: 48 },
+];
+
 export function normalizePlayerTag(raw: string): string {
   return raw
     .trim()

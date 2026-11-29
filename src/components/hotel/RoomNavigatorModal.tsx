@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Crown, DoorOpen, Lock, PlusCircle, Trash2, Users, X } from 'lucide-react';
+import { Crown, DoorOpen, Lock, PlusCircle, Trash2, X } from 'lucide-react';
 import { HABBO_2008_FLOORPLAN_MODELS, type FloorplanModelDef } from '../../game/data';
 import { t } from '../../game/i18n';
 import { canDeleteRoom } from '../../game/moderation';
 import { getRoomThumbnailImage } from '../../game/pixelSprites';
 import type { LanguageCode, PlayerState, RoomDef } from '../../game/types';
+import { IconEnterRoom, RoomOccupancyIcon } from '../PixelCmsIcons';
 
 interface RoomNavigatorModalProps {
   rooms: RoomDef[];
@@ -434,12 +435,15 @@ export function RoomNavigatorModal({
                             ? 'border-[#dc2626] bg-[#fee2e2] text-[#7f1d1d]'
                             : 'border-[#16a34a] bg-[#dcfce7] text-[#14532d]';
                         return (
-                          <span
-                            data-testid={`nav-room-occ-${room.id}`}
-                            className={`inline-flex items-center gap-1 border px-1.5 py-0.5 font-mono-num text-[10px] font-bold rounded-[2px] ${pillStyle}`}
-                          >
-                            <Users className="h-3 w-3" /> {liveCount}/{maxUsers}
-                          </span>
+                          <div className="inline-flex items-center gap-1">
+                            <RoomOccupancyIcon current={liveCount} max={maxUsers} />
+                            <span
+                              data-testid={`nav-room-occ-${room.id}`}
+                              className={`inline-flex items-center gap-1 border px-1.5 py-0.5 font-mono-num text-[10px] font-bold rounded-[2px] ${pillStyle}`}
+                            >
+                              {liveCount}/{maxUsers}
+                            </span>
+                          </div>
                         );
                       })()}
                       <button
@@ -449,13 +453,14 @@ export function RoomNavigatorModal({
                           onSelectRoom(room.id);
                           onClose();
                         }}
-                        className={`px-2.5 py-1 text-[11px] font-bold ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold ${
                           isCurrent
                             ? 'border border-[#999999] bg-[#d4d4d4] text-[#525252] cursor-default rounded-[2px]'
                             : 'habbo-btn-green cursor-pointer'
                         }`}
                       >
-                        {isCurrent ? 'Current' : 'Enter'}
+                        {!isCurrent && <IconEnterRoom />}
+                        <span>{isCurrent ? 'Current' : 'Enter'}</span>
                       </button>
                       {allowedToDelete && (
                         <button
