@@ -78,6 +78,11 @@ const SECTION_DESCRIPTIONS: Record<string, { banner: string; headerBg: string; t
     banner: 'Royal Persian Carpets, Ocean Breeze Mats, Emerald Diamond Rugs, Pink Faux-Fur & Cyber Grids.',
     headerBg: 'from-[#16a34a] to-[#15803d]',
   },
+  'Credit Exchange': {
+    banner: 'WECHSELSTUBE / TALER-MÖBEL — Official Bronze (1c), Silver (5c) & Gold Coins (10c), PIXL Money Bags (20c) & 24k Gold Bars (50c). Place in any room and double-click or click Redeem to cash out Taler!',
+    headerBg: 'from-[#d97706] to-[#78350f]',
+    tag: 'TALER',
+  },
 };
 
 export function CatalogueModal({
@@ -90,10 +95,13 @@ export function CatalogueModal({
   onRedeemVoucher,
   onClose,
 }: CatalogueModalProps) {
-  // Deduplicate pages by normalized caption (merges duplicate 'HC Classics' / 'PIXL Club' into 1 single 'PIXL Club' tab)
+  // Deduplicate pages by normalized caption and ensure all seed pages (including Credit Exchange) exist
   const { pages, pageIdRedirectMap } = useMemo(() => {
-    const src = catalogPages && catalogPages.length > 0 ? catalogPages : CATALOG_PAGES_SEED;
-    const visibleSrc = src.filter((p) => p.visible && p.min_rank <= player.rank);
+    const rawPages =
+      catalogPages && catalogPages.length > 0
+        ? [...catalogPages, ...CATALOG_PAGES_SEED]
+        : CATALOG_PAGES_SEED;
+    const visibleSrc = rawPages.filter((p) => p.visible && p.min_rank <= player.rank);
     const byCaption = new Map<string, CatalogPageRow>();
     const redirect = new Map<number, number>();
 
@@ -137,10 +145,15 @@ export function CatalogueModal({
     for (const row of combinedRaw) {
       const def = findFurniDef(row.item_type);
       const furniId = def?.id ?? row.item_type;
+      const sectionName = def?.catalogSection;
+      const sectionMatchPageId = sectionName
+        ? pages.find((p) => p.caption.toLowerCase() === sectionName.toLowerCase())?.id
+        : undefined;
       const mappedPageId =
-        def?.catalogSection === 'PIXL Club'
+        sectionMatchPageId ??
+        (def?.catalogSection === 'PIXL Club'
           ? pixlClubPageId
-          : pageIdRedirectMap.get(row.page_id) ?? row.page_id;
+          : pageIdRedirectMap.get(row.page_id) ?? row.page_id);
 
       const dedupKey = `${mappedPageId}::${furniId}`;
       if (seenPageType.has(dedupKey)) continue;
@@ -416,6 +429,39 @@ export function CatalogueModal({
                       <p className="font-pixel text-[9px] font-bold text-[#991b1b]">Rares &amp; Dragons</p>
                       <p className="truncate text-[10px] font-bold">Thrones &amp; Dragon Lamps</p>
                     </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="cat-frontpage-credit-exchange"
+                    onClick={() => {
+                      const cePage =
+                        pages.find((p) => p.caption === 'Credit Exchange') ??
+                        pages[pages.length - 1] ??
+                        pages[0];
+                      if (cePage) {
+                        setSelectedTab('page');
+                        setActivePageId(cePage.id);
+                        const first = allEntries.find((e) => e.pageId === cePage.id);
+                        if (first) setSelectedFurniId(first.furniId);
+                      }
+                    }}
+                    className="col-span-2 flex items-center justify-between gap-2 border border-black bg-[#fef08a] p-1.5 text-left text-[#111827] hover:bg-[#fde047] cursor-pointer shadow-[inset_0_1px_0_#ffffff]"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Coins className="h-4 w-4 shrink-0 text-[#b45309]" />
+                      <div className="min-w-0">
+                        <p className="font-pixel text-[9px] font-bold text-[#92400e]">
+                          Credit Exchange / Taler-Möbel
+                        </p>
+                        <p className="truncate text-[10px] font-bold">
+                          Bronze (1c), Silver (5c), Gold (10c), Money Bag (20c) &amp; 24k Gold Bar (50c)
+                        </p>
+                      </div>
+                    </div>
+                    <span className="border border-black bg-[#d97706] px-1.5 py-0.5 font-pixel text-[8px] font-bold text-white shrink-0">
+                      WECHSELSTUBE &raquo;
+                    </span>
                   </button>
                 </div>
 

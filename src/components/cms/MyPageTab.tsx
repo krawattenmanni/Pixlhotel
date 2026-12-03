@@ -74,6 +74,7 @@ interface MyPageTabProps {
   onEnterRoom: (roomId: string) => void;
   onToggleFriend: (targetId: string) => void;
   notify: (msg: string) => void;
+  onFriendlyAction?: () => void;
   lang?: LanguageCode;
 }
 
@@ -297,6 +298,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
   onEnterRoom,
   onToggleFriend,
   notify,
+  onFriendlyAction,
   lang = 'en',
 }) => {
   // Accepted friends of the logged-in player
@@ -575,6 +577,7 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
     saveUserMyPageLayout(ownerUsername, nextLayout, matchingAccount);
     setGuestbookInput('');
     habboAudio.playChatPop();
+    onFriendlyAction?.();
     notify(`Signed ${ownerUsername}'s Guestbook!`);
   };
 

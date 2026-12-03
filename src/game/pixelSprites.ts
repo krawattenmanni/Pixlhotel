@@ -14,6 +14,7 @@ import type {
   BanzaiTileState,
   CustomBadgeDef,
   Direction,
+  Direction8,
   LookConfig,
   PetAnim,
   PetSpecies,
@@ -186,12 +187,30 @@ export function getLookHash(look: LookConfig): string {
     look.skinColor,
     look.hairStyle,
     look.hairColor,
+    look.hairSecondaryColor ?? '',
     look.expression,
     look.shirtStyle,
     look.shirtColor,
+    look.shirtSecondaryColor ?? '',
+    look.bottomsStyle ?? '',
     look.pantsColor,
+    look.pantsSecondaryColor ?? '',
+    look.shoesStyle ?? '',
     look.shoesColor,
+    look.shoesSecondaryColor ?? '',
+    look.hatStyle ?? '',
+    look.hatColor ?? '',
+    look.hatSecondaryColor ?? '',
+    look.glassesStyle ?? '',
+    look.glassesColor ?? '',
+    look.beardStyle ?? '',
+    look.beardColor ?? '',
+    look.neckStyle ?? '',
+    look.beltStyle ?? '',
+    look.backStyle ?? '',
     look.accessory,
+    look.accessoryColor ?? '',
+    look.accessorySecondaryColor ?? '',
   ].join('|');
 }
 
@@ -207,7 +226,8 @@ export function getAvatarSprite(
   inWater = false,
   swimwearColor = '#0ea5e9',
   wearingSwimwear = false,
-  danceStyle: 1 | 2 | 3 | 4 = 1
+  danceStyle: 1 | 2 | 3 | 4 = 1,
+  dir8Override?: Direction8
 ): HTMLCanvasElement {
   const animStep = frame % 4;
   const swimKey = inWater
@@ -216,7 +236,8 @@ export function getAvatarSprite(
     ? `decksw:${swimwearColor}`
     : '0';
   const danceKey = pose === 'dance' ? danceStyle : 0;
-  const key = `av52v2|${getLookHash(look)}|${dir}|${pose}|d${danceKey}|${animStep}|${swimKey}`;
+  const dirKey = dir8Override !== undefined ? `d8:${dir8Override}` : `d4:${dir}`;
+  const key = `av52v3|${getLookHash(look)}|${dirKey}|${pose}|d${danceKey}|${animStep}|${swimKey}`;
   const cached = spriteCache.get(key);
   if (cached) return cached;
 
@@ -228,7 +249,8 @@ export function getAvatarSprite(
     inWater,
     swimwearColor,
     wearingSwimwear,
-    danceStyle
+    danceStyle,
+    dir8Override
   );
   spriteCache.set(key, rendered);
   return rendered;
@@ -849,6 +871,9 @@ export function getFurniSprite(
 
   const isFlatFloorRugOrTile =
     furniId === 'disco_floor' ||
+    furniId === 'roller' ||
+    furniId === 'roller_red' ||
+    furniId === 'roller_blue' ||
     furniId === 'petal_patch' ||
     furniId === 'persian_rug' ||
     furniId === 'hc_rug' ||
@@ -860,6 +885,7 @@ export function getFurniSprite(
 
   const isWallItem =
     furniId === 'sticky_note' ||
+    furniId === 'moodlight_wall' ||
     furniId.startsWith('poster_') ||
     furniId === 'neon_habbo_sign' ||
     furniId === 'lifebuoy_wall' ||
@@ -1645,6 +1671,33 @@ export function getFurniSprite(
     px(s, cx - 8, cy - 29, 14, 1, '#334155');
     px(s, cx - 8, cy - 25, 11, 1, '#334155');
     px(s, cx - 8, cy - 21, 13, 1, '#475569');
+  } else if (furniId === 'roller' || furniId === 'roller_red' || furniId === 'roller_blue') {
+    const isBlue = furniId === 'roller_blue';
+    const beltBase = isBlue ? '#0284c7' : '#dc2626';
+    const beltHi = isBlue ? '#38bdf8' : '#f87171';
+    const beltLo = isBlue ? '#0369a1' : '#991b1b';
+    // Steel roller conveyor frame & side rollers
+    drawSelOutIsoBox(s, cx, cy, 5, 5, 28, 14, '#64748b');
+    fillIsoDiamond(s, cx, cy - 5, 24, 12, beltBase, beltHi, beltLo, shadeHex(beltBase, -12));
+    // Animated yellow conveyor chevron arrow pointing in slide direction
+    const pulseCol = frame % 2 === 0 ? '#fef08a' : '#facc15';
+    fillIsoDiamond(s, cx + (frame - 1) * 2, cy - 5 + (frame - 1), 8, 4, pulseCol, '#ffffff', '#ca8a04');
+    // Metallic corner gears
+    px(s, cx - 22, cy - 4, 3, 3, '#e2e8f0');
+    px(s, cx + 19, cy - 4, 3, 3, '#e2e8f0');
+    px(s, cx - 1, cy + 6, 3, 3, '#e2e8f0');
+    px(s, cx - 1, cy - 15, 3, 3, '#e2e8f0');
+  } else if (furniId === 'moodlight_wall') {
+    // 2008 Wall Moodlight (Stimmungslampe): industrial dark steel dimmer casing with 3 glowing color bulbs
+    drawSelOutRect(s, cx - 12, cy - 44, 24, 28, '#334155', '#94a3b8', '#0f172a');
+    drawSelOutRect(s, cx - 10, cy - 42, 20, 24, '#1e293b', '#475569', '#020617');
+    const bulb1 = state === 1 ? '#a855f7' : '#38bdf8';
+    const bulb2 = state === 1 ? '#38bdf8' : '#f59e0b';
+    const bulb3 = state === 1 ? '#22c55e' : '#ec4899';
+    drawSelOutRect(s, cx - 7, cy - 39, 14, 6, bulb1, '#ffffff', shadeHex(bulb1, -35));
+    drawSelOutRect(s, cx - 7, cy - 31, 14, 6, bulb2, '#ffffff', shadeHex(bulb2, -35));
+    drawSelOutRect(s, cx - 7, cy - 23, 14, 5, bulb3, '#ffffff', shadeHex(bulb3, -35));
+    px(s, cx + 7, cy - 15, 2, 2, '#22c55e');
   } else if (!drawExtendedFurniSprite(s, furniId, dir, state, frame, cx, cy, drawIsoBox)) {
     drawSelOutIsoBox(s, cx, cy, 16, 14, 20, 10, '#cbd5e1');
   }

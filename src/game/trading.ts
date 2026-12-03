@@ -1,13 +1,14 @@
 import { FURNI_CATALOGUE, RARE_VALUES } from './data';
 import type { InventoryEntry, PlayerState, TradeSlotItem } from './types';
 
-export const MAX_TRADE_SLOTS = 6;
+export const MAX_TRADE_SLOTS = 9;
 
 export function getFurniTradeValue(furniId: string): number {
   const rare = RARE_VALUES.find((r) => r.furniId === furniId);
   if (rare) return rare.creditsValue;
   const def = FURNI_CATALOGUE.find((f) => f.id === furniId);
   if (!def) return 10;
+  if (def.redeemCredits && def.redeemCredits > 0) return def.redeemCredits;
   return Math.max(8, def.costCredits + Math.round(def.costDuckets / 10));
 }
 
@@ -20,11 +21,11 @@ export function computeOfferTotalValue(items: TradeSlotItem[], credits: number):
 }
 
 const PARTNER_TRADE_STASH: Record<string, string[]> = {
-  'npc-pixie': ['throne', 'fire_dragon', 'petal_patch', 'amber_lamp', 'hc_sofa', 'gold_trophy'],
-  'npc-bobby': ['holo_dice', 'hc_sofa', 'majestic_chair', 'golden_fountain', 'silver_trophy', 'mode_bar'],
-  'npc-marco': ['mode_bar', 'mini_fridge', 'palm_tree', 'area_table', 'bronze_trophy', 'pod_chair'],
-  'npc-frank': ['jukebox', 'disco_floor', 'lava_lamp', 'plasma_tv', 'arcade_cabinet', 'hc_sofa'],
-  default: ['hc_sofa', 'holo_dice', 'majestic_chair', 'palm_tree', 'petal_patch', 'silver_trophy'],
+  'npc-pixie': ['throne', 'fire_dragon', 'petal_patch', 'amber_lamp', 'hc_sofa', 'gold_trophy', 'credit_gold_bar', 'credit_coin_gold'],
+  'npc-bobby': ['holo_dice', 'hc_sofa', 'majestic_chair', 'golden_fountain', 'silver_trophy', 'mode_bar', 'credit_money_bag', 'credit_coin_silver'],
+  'npc-marco': ['mode_bar', 'mini_fridge', 'palm_tree', 'area_table', 'bronze_trophy', 'pod_chair', 'credit_coin_gold', 'credit_coin_bronze'],
+  'npc-frank': ['jukebox', 'disco_floor', 'lava_lamp', 'plasma_tv', 'arcade_cabinet', 'hc_sofa', 'credit_money_bag', 'credit_coin_gold'],
+  default: ['hc_sofa', 'holo_dice', 'majestic_chair', 'palm_tree', 'petal_patch', 'silver_trophy', 'credit_coin_gold', 'credit_coin_silver'],
 };
 
 /**

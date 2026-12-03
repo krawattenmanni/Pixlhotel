@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import { findBadgeDefById } from '../../game/customBadges';
 import { t } from '../../game/i18n';
 import type { CustomBadgeDef, LanguageCode, LookConfig } from '../../game/types';
+import { IconCoin, IconPcBadge, IconPurse } from '../PixelCmsIcons';
 import { PixelAvatarCanvas, PixelBadge, PixelBadgeSprite } from '../PixelSpriteCanvas';
 
 export interface InfoStandTarget {
@@ -235,21 +237,25 @@ export function AvatarInfoStand({
         >
           <span
             data-testid="infostand-credits"
-            className="border border-black bg-[#fef08a] px-2 py-0.5 font-mono-num text-[10px] font-bold text-black"
+            className="inline-flex items-center gap-1.5 border border-[#ca8a04] bg-[#fef08a] px-2 py-0.5 font-mono-num text-[10px] font-bold text-black"
           >
-            {target.credits ?? 0} Taler
+            <IconCoin />
+            <IconPurse />
+            <span>{target.credits ?? 0} Taler</span>
           </span>
           <span
             data-testid="infostand-duckets"
-            className="border border-black bg-[#e9d5ff] px-2 py-0.5 font-mono-num text-[10px] font-bold text-black"
+            className="inline-flex items-center gap-1.5 border border-[#9333ea]/40 bg-[#f3e8ff] px-2 py-0.5 font-mono-num text-[10px] font-bold text-[#6b21a8]"
           >
-            {target.duckets ?? 0} Duckets
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#7c3aed]" />
+            <span>{target.duckets ?? 0} Duckets</span>
           </span>
           <span
             data-testid="infostand-pc-days"
-            className="border border-black bg-[#fed7aa] px-2 py-0.5 font-mono-num text-[10px] font-bold text-black"
+            className="inline-flex items-center gap-1.5 border border-[#d97706]/50 bg-[#fef3c7] px-2 py-0.5 font-mono-num text-[10px] font-bold text-[#92400e]"
           >
-            {target.hcDays ?? 0}d PIXL Club
+            <IconPcBadge />
+            <span>{target.hcDays ?? 0}d PC</span>
           </span>
         </div>
       )}

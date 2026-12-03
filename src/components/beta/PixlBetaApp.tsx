@@ -447,6 +447,7 @@ export function PixlBetaApp({
         setState((prev) => ({ ...prev, betaMotto: motto }))
       }
       wallet={state.wallet}
+      onUpdateWallet={handleUpdateWallet}
       rooms={state.rooms}
       quests={state.quests}
       onClaimQuest={handleClaimQuest}

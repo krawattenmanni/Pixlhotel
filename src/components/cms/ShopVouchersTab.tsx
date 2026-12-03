@@ -52,20 +52,53 @@ export function ShopVouchersTab({
   const [statusMsg, setStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const visiblePages = useMemo(() => {
-    const pages = catalogPages && catalogPages.length > 0 ? catalogPages : CATALOG_PAGES_SEED;
-    return pages.filter((p) => p.visible && p.min_rank <= player.rank);
+    const rawPages =
+      catalogPages && catalogPages.length > 0
+        ? [...catalogPages, ...CATALOG_PAGES_SEED]
+        : CATALOG_PAGES_SEED;
+    const byCaption = new Map<string, CatalogPageRow>();
+    for (const p of rawPages) {
+      if (!p.visible || p.min_rank > player.rank) continue;
+      const key = p.caption.trim().toLowerCase();
+      if (!byCaption.has(key)) {
+        byCaption.set(key, p);
+      }
+    }
+    return Array.from(byCaption.values());
   }, [catalogPages, player.rank]);
 
   const mergedItems = useMemo(() => {
-    const rawItems = catalogItems && catalogItems.length > 0 ? catalogItems : CATALOG_ITEMS_SEED;
+    const baseItems = catalogItems && catalogItems.length > 0 ? catalogItems : CATALOG_ITEMS_SEED;
+    const seenTypes = new Set(baseItems.map((i) => i.item_type));
+    const rawItems = [
+      ...baseItems,
+      ...CATALOG_ITEMS_SEED.filter((seed) => !seenTypes.has(seed.item_type)),
+    ];
     const allowedPageIds = new Set(visiblePages.map((p) => p.id));
+    const seenFurni = new Set<string>();
     return rawItems
-      .filter((it) => allowedPageIds.has(it.page_id) || visiblePages.length === 0)
+      .filter((it) => {
+        if (seenFurni.has(it.item_type)) return false;
+        const def = findFurniDef(it.item_type);
+        const sectionName = def?.catalogSection;
+        const sectionPage = sectionName
+          ? visiblePages.find((p) => p.caption.toLowerCase() === sectionName.toLowerCase())
+          : undefined;
+        if (!allowedPageIds.has(it.page_id) && !sectionPage && visiblePages.length > 0) {
+          return false;
+        }
+        seenFurni.add(it.item_type);
+        return true;
+      })
       .map((it) => {
         const def = findFurniDef(it.item_type);
+        const sectionName = def?.catalogSection;
+        const sectionPage = sectionName
+          ? visiblePages.find((p) => p.caption.toLowerCase() === sectionName.toLowerCase())
+          : undefined;
         return {
           key: `${it.id}-${it.item_type}`,
-          pageId: it.page_id,
+          pageId: sectionPage?.id ?? it.page_id,
           furniId: it.item_type,
           name: it.catalog_name || def?.name || it.item_type,
           description: def?.description ?? 'Classic PIXL Hotel furni item.',

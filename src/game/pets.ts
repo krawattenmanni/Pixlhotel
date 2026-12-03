@@ -90,19 +90,44 @@ export interface PetCommandOutcome {
   anim: PetAnim;
   reaction: string;
   happinessBoost: number;
+  walkToOwner?: boolean;
 }
 
 export function parsePetChatCommand(
   chatText: string,
-  species: PetSpecies
+  species: PetSpecies,
+  petName?: string
 ): PetCommandOutcome | null {
   const normalized = chatText.trim().toLowerCase();
   if (!normalized) return null;
 
-  // Match standalone command words or "petname command"
+  // If petName is provided and message has multiple words starting with a name, check if it addresses this pet or a generic pet command
   const tokens = normalized.split(/\s+/);
+  if (petName && tokens.length >= 2) {
+    const cleanPetName = petName.trim().toLowerCase();
+    const speciesWord =
+      species === 'golden_terrier'
+        ? 'dog'
+        : species === 'tabby_kitten'
+          ? 'cat'
+          : 'dragon';
+    // Allow if first token matches petName, species alias, or if the command is a direct trick
+    const first = tokens[0].replace(/[^a-z0-9äöüß]/g, '');
+    const isAddressed =
+      first === cleanPetName ||
+      first === speciesWord ||
+      first === 'croc' ||
+      first === 'sparky' ||
+      first === 'bello' ||
+      first === 'mimi';
+    if (!isAddressed && tokens.length > 2 && !normalized.includes('play dead')) {
+      return null;
+    }
+  }
+
   const last = tokens[tokens.length - 1];
-  const has = (words: string[]) => words.some((w) => normalized === w || last === w || tokens.includes(w));
+  const has = (words: string[]) =>
+    words.some((w) => normalized === w || last === w || tokens.includes(w) || normalized.endsWith(` ${w}`));
 
   const def = getPetDef(species);
 
@@ -113,11 +138,20 @@ export function parsePetChatCommand(
       happinessBoost: 4,
     };
   }
-  if (has(['lay', 'platz'])) {
+  if (has(['lay', 'platz']) || normalized.includes('play dead') || has(['tot', 'dead'])) {
+    const isPlayDead = normalized.includes('play dead') || has(['tot', 'dead']);
     return {
       anim: 'lay',
-      reaction: def.reactionLine,
-      happinessBoost: 4,
+      reaction: isPlayDead ? '*plays dead*' : def.reactionLine,
+      happinessBoost: isPlayDead ? 7 : 4,
+    };
+  }
+  if (has(['come', 'komm', 'here', 'hier'])) {
+    return {
+      anim: 'walk',
+      reaction: `${def.reactionLine} *trots over!*`,
+      happinessBoost: 6,
+      walkToOwner: true,
     };
   }
   if (has(['jump', 'spring'])) {

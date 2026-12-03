@@ -15,10 +15,13 @@ export type LanguageCode = 'en' | 'de';
 export type AppScreen = 'cms' | 'loading' | 'hotel';
 
 export type Direction = 0 | 1 | 2 | 3; // 0: SE (front-right), 1: SW (front-left), 2: NW (back-left), 3: NE (back-right)
+export type Direction8 = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7; // 0: SE, 1: S, 2: SW, 3: W, 4: NW, 5: N, 6: NE, 7: E
 
 export type AvatarPose = 'stand' | 'walk' | 'sit' | 'wave' | 'dance' | 'lay';
 
 export type HairStyle =
+  | 'none'
+  | 'bald'
   | 'spiky'
   | 'bob'
   | 'quiff'
@@ -33,7 +36,9 @@ export type HairStyle =
   | 'messy'
   | 'buzzcut'
   | 'side_part'
-  | 'pompadour';
+  | 'pompadour'
+  | 'dreadlocks'
+  | 'bowl_cut';
 
 export type ShirtStyle =
   | 'tee'
@@ -49,9 +54,74 @@ export type ShirtStyle =
   | 'varsity'
   | 'leather_jacket'
   | 'track_jacket'
-  | 'turtleneck';
+  | 'turtleneck'
+  | 'vneck_sweater'
+  | 'zip_hoodie';
+
+export type BottomsStyle =
+  | 'jeans'
+  | 'cargo_pants'
+  | 'chinos'
+  | 'track_pants'
+  | 'cargo_shorts'
+  | 'pleated_skirt'
+  | 'denim_skirt'
+  | 'swim_trunks';
+
+export type ShoesStyle =
+  | 'sneakers'
+  | 'boots'
+  | 'loafers'
+  | 'high_tops'
+  | 'barefoot';
 
 export type ExpressionStyle = 'happy' | 'cool' | 'cheeky' | 'serene' | 'wink' | 'surprised';
+
+export type HatStyle =
+  | 'none'
+  | 'rasta_beanie'
+  | 'skull_cap'
+  | 'santa_hat'
+  | 'reindeer_antlers'
+  | 'bunny_ears'
+  | 'paper_bag_mask'
+  | 'top_hat'
+  | 'wizard_hat'
+  | 'knight_helmet'
+  | 'army_helmet'
+  | 'cowboy_hat'
+  | 'sombrero'
+  | 'pom_beanie'
+  | 'crown'
+  | 'headphones'
+  | 'bear_earflap_hat'
+  | 'cap'
+  | 'beanie'
+  | 'beret'
+  | 'tiara'
+  | 'devil_horns'
+  | 'angel_halo'
+  | 'cat_ears'
+  | 'flower_clip';
+
+export type GlassesStyle =
+  | 'none'
+  | 'sunglasses'
+  | 'aviator_shades'
+  | 'visor_shades'
+  | 'nerd_glasses'
+  | 'eye_patch'
+  | 'monocle';
+
+export type BeardMaskStyle =
+  | 'none'
+  | 'full_beard'
+  | 'beard'
+  | 'mustache'
+  | 'goatee'
+  | 'paper_bag_mask'
+  | 'bandit_mask'
+  | 'gas_mask';
 
 export type AccessoryStyle =
   | 'none'
@@ -68,19 +138,68 @@ export type AccessoryStyle =
   | 'cat_ears'
   | 'flower_clip'
   | 'gold_chain'
-  | 'scarf';
+  | 'scarf'
+  | 'rasta_beanie'
+  | 'skull_cap'
+  | 'santa_hat'
+  | 'reindeer_antlers'
+  | 'bunny_ears'
+  | 'paper_bag_mask'
+  | 'wizard_hat'
+  | 'knight_helmet'
+  | 'army_helmet'
+  | 'cowboy_hat'
+  | 'sombrero'
+  | 'pom_beanie'
+  | 'bear_earflap_hat'
+  | 'aviator_shades'
+  | 'visor_shades'
+  | 'nerd_glasses'
+  | 'eye_patch'
+  | 'monocle'
+  | 'full_beard'
+  | 'beard'
+  | 'mustache'
+  | 'goatee'
+  | 'bandit_mask'
+  | 'gas_mask'
+  | 'bowtie'
+  | 'necktie'
+  | 'studded_belt'
+  | 'hc_belt'
+  | 'backpack'
+  | 'messenger_bag'
+  | 'angel_wings';
 
 export interface LookConfig {
   gender?: 'M' | 'F';
   skinColor: string;
   hairStyle: HairStyle;
   hairColor: string;
+  hairSecondaryColor?: string;
   expression: ExpressionStyle;
   shirtStyle: ShirtStyle;
   shirtColor: string;
+  shirtSecondaryColor?: string;
+  bottomsStyle?: BottomsStyle;
   pantsColor: string;
+  pantsSecondaryColor?: string;
+  shoesStyle?: ShoesStyle;
   shoesColor: string;
+  shoesSecondaryColor?: string;
+  hatStyle?: HatStyle;
+  hatColor?: string;
+  hatSecondaryColor?: string;
+  glassesStyle?: GlassesStyle;
+  glassesColor?: string;
+  beardStyle?: BeardMaskStyle;
+  beardColor?: string;
+  neckStyle?: AccessoryStyle;
+  beltStyle?: AccessoryStyle;
+  backStyle?: AccessoryStyle;
   accessory: AccessoryStyle;
+  accessoryColor?: string;
+  accessorySecondaryColor?: string;
 }
 
 export type FurniCategory =
@@ -146,6 +265,7 @@ export interface FurniItemDef {
   engravable?: boolean;
   isStickyNote?: boolean;
   isWallItem?: boolean;
+  redeemCredits?: number;
 }
 
 export interface CatalogPageRow {
@@ -521,6 +641,16 @@ export interface RemotePlayerState {
   updatedAt: number;
 }
 
+export type DailyQuestId = 'lido_dive' | 'hotel_explorer' | 'friendly_pixl';
+
+export interface DailyQuestProgress {
+  dateKey: string;
+  lidoDived?: boolean;
+  visitedRoomIds?: string[];
+  friendlyActionDone?: boolean;
+  claimedQuestIds?: DailyQuestId[];
+}
+
 export interface PlayerState {
   numericId?: number;
   username: string;
@@ -543,6 +673,10 @@ export interface PlayerState {
   currentRoomId: string;
   pets: OwnedPet[];
   pendingEngravings: Record<string, TrophyMetadata[]>;
+  dailyStreakCount?: number;
+  lastDailyClaimAt?: number;
+  dailyQuests?: DailyQuestProgress;
+  wardrobeSlots?: (LookConfig | null)[];
 }
 
 export interface PlayerProfileRecord {

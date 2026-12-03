@@ -1,4 +1,5 @@
-import type { AvatarPose, Direction, LookConfig } from './types';
+import type { AvatarPose, Direction, Direction8, LookConfig } from './types';
+import { resolveLookLayers, type WardrobeSubCategory as WardrobeSubCategoryId } from './wardrobeOptions';
 
 function makeOffscreen(w: number, h: number): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
   const canvas = document.createElement('canvas');
@@ -14,6 +15,40 @@ function px(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
   ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }
 
+function applyCharcoalOutline(srcCtx: CanvasRenderingContext2D, W: number, H: number): HTMLCanvasElement {
+  const srcImg = srcCtx.getImageData(0, 0, W, H);
+  const srcData = srcImg.data;
+  const outlined = makeOffscreen(W, H);
+  const outImg = outlined.ctx.createImageData(W, H);
+  const outData = outImg.data;
+
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const idx = (y * W + x) * 4;
+      if (srcData[idx + 3] > 128) {
+        outData[idx] = srcData[idx];
+        outData[idx + 1] = srcData[idx + 1];
+        outData[idx + 2] = srcData[idx + 2];
+        outData[idx + 3] = 255;
+      } else {
+        const hasNeighbor =
+          (x > 0 && srcData[idx - 4 + 3] > 128) ||
+          (x < W - 1 && srcData[idx + 4 + 3] > 128) ||
+          (y > 0 && srcData[idx - W * 4 + 3] > 128) ||
+          (y < H - 1 && srcData[idx + W * 4 + 3] > 128);
+        if (hasNeighbor) {
+          outData[idx] = 0x14;
+          outData[idx + 1] = 0x14;
+          outData[idx + 2] = 0x14;
+          outData[idx + 3] = 255;
+        }
+      }
+    }
+  }
+  outlined.ctx.putImageData(outImg, 0, 0);
+  return outlined.canvas;
+}
+
 export function renderExtendedAvatarSprite(
   look: LookConfig,
   dir: Direction,
@@ -22,7 +57,8 @@ export function renderExtendedAvatarSprite(
   inWater = false,
   swimwearColor = '#0ea5e9',
   wearingSwimwear = false,
-  danceStyle: 1 | 2 | 3 | 4 = 1
+  danceStyle: 1 | 2 | 3 | 4 = 1,
+  dir8Override?: Direction8
 ): HTMLCanvasElement {
   const animStep = frame % 4;
   const hasSwimwear = inWater || wearingSwimwear;
@@ -31,33 +67,73 @@ export function renderExtendedAvatarSprite(
   const { canvas, ctx } = makeOffscreen(W, H);
   const { canvas: scratch, ctx: s } = makeOffscreen(W, H);
 
-  const facingBack = dir === 2 || dir === 3;
-  const mirrorX = dir === 1 || dir === 2;
+  // Map 4-dir (0=SE, 1=SW, 2=NW, 3=NE) or explicit dir8 (0=S,1=SW,2=W,3=NW,4=N,5=NE,6=E,7=SE)
+  const d8: Direction8 =
+    dir8Override !== undefined
+      ? dir8Override
+      : dir === 0
+        ? 7
+        : dir === 1
+          ? 1
+          : dir === 2
+            ? 3
+            : 5;
+
+  const facingBack = d8 === 3 || d8 === 4 || d8 === 5;
+  const isFrontOrtho = d8 === 0;
+  const isBackOrtho = d8 === 4;
+  const isProfileSide = d8 === 2 || d8 === 6;
+  const mirrorX = d8 === 1 || d8 === 2 || d8 === 3;
   const isFemale = look.gender === 'F';
+
+  const layers = resolveLookLayers(look);
+  const hatStyle = layers.hatStyle;
+  const glassesStyle = layers.glassesStyle;
+  const beardStyle = isFemale && (layers.beardStyle === 'beard' || layers.beardStyle === 'full_beard' || layers.beardStyle === 'mustache' || layers.beardStyle === 'goatee')
+    ? 'none'
+    : layers.beardStyle;
+  const neckStyle = layers.neckStyle;
+  const beltStyle = layers.beltStyle;
+  const backStyle = layers.backStyle;
+  const bottomsStyle = layers.bottomsStyle;
+  const shoesStyle = layers.shoesStyle;
 
   const skin = look.skinColor || '#f5cba7';
   const skinHi = shadeHex(skin, 18);
   const skinSoftLo = shadeHex(skin, -12);
   const skinLo = shadeHex(skin, isFemale ? -14 : -22);
-  // Female avatars never use dark brown/black chin pixels
   const skinChin = isFemale ? skinSoftLo : shadeHex(skin, -24);
 
   const shirt = hasSwimwear ? skin : look.shirtColor || '#2b7de9';
   const shirtHi = shadeHex(shirt, 22);
   const shirtLo = shadeHex(shirt, -24);
   const shirtDeep = shadeHex(shirt, -38);
+  const shirtSec = look.shirtSecondaryColor || '#f8fafc';
 
   const pants = hasSwimwear ? swimwearColor : look.pantsColor || '#343a40';
   const pantsHi = shadeHex(pants, 20);
   const pantsLo = shadeHex(pants, -24);
+  const pantsSec = look.pantsSecondaryColor || '#eab308';
 
-  const shoes = hasSwimwear ? skinLo : look.shoesColor || '#232024';
+  const shoes = hasSwimwear || shoesStyle === 'barefoot' ? skinLo : look.shoesColor || '#232024';
   const shoesHi = shadeHex(shoes, 24);
   const shoesLo = shadeHex(shoes, -20);
+  const shoesSec = look.shoesSecondaryColor || '#f8fafc';
 
   const hair = look.hairColor || '#6e3f23';
   const hairHi = shadeHex(hair, 26);
   const hairLo = shadeHex(hair, -26);
+  const hairSec = look.hairSecondaryColor || '#f43f5e';
+
+  const hatCol = look.hatColor || look.accessoryColor || '#dc2626';
+  const hatHi = shadeHex(hatCol, 26);
+  const hatLo = shadeHex(hatCol, -28);
+  const hatSec = look.hatSecondaryColor || look.accessorySecondaryColor || '#facc15';
+
+  const glassesCol = look.glassesColor || '#09090b';
+  const beardCol = look.beardColor || hair;
+  const accCol = look.accessoryColor || '#facc15';
+  const accSec = look.accessorySecondaryColor || '#dc2626';
 
   const cx = 26;
   const baseY = 66;
@@ -65,8 +141,6 @@ export function renderExtendedAvatarSprite(
   const hairStyle = (look.hairStyle || 'quiff') as string;
   const shirtStyle = (look.shirtStyle || 'tee') as string;
   const expression = (look.expression || 'happy') as string;
-  const rawAccessory = (look.accessory || 'none') as string;
-  const accessory = isFemale && rawAccessory === 'beard' ? 'none' : rawAccessory;
 
   // Special horizontal reclining pose (:lay / lounger / bed)
   if (pose === 'lay') {
@@ -76,19 +150,16 @@ export function renderExtendedAvatarSprite(
     if (hasSwimwear) {
       px(s, cx + 3, baseY - 15, 6, 6, pants);
     }
-    // Chunky rounded shoes at foot end
     px(s, cx + 17, baseY - 16, 5, 7, shoes);
     px(s, cx + 18, baseY - 16, 2, 2, shoesHi);
-    px(s, cx + 21, baseY - 15, 1, 5, '#f8fafc');
+    px(s, cx + 21, baseY - 15, 1, 5, shoesSec);
 
-    // Reclining chunky torso
     px(s, cx - 9, baseY - 18, 14, 10, shirt);
     px(s, cx - 8, baseY - 19, 12, 2, shirtHi);
     px(s, cx - 9, baseY - 10, 14, 2, shirtLo);
     px(s, cx - 5, baseY - 14, 9, 4, shirtHi);
     px(s, cx + 4, baseY - 14, 4, 4, skin);
 
-    // Chunky head propped on left
     const hx = cx - 22;
     const hy = baseY - 28;
     px(s, hx + 3, hy, 12, 1, skinHi);
@@ -101,20 +172,14 @@ export function renderExtendedAvatarSprite(
       px(s, hx + 12, hy + 7, 1, 1, '#ffffff');
       px(s, hx + 9, hy + 12, 2, 1, isFemale ? '#e11d48' : '#9a3412');
     }
-    px(s, hx, hy - 2, 17, 6, hair);
-    px(s, hx + 2, hy - 2, 11, 2, hairHi);
-    if (
-      hairStyle === 'long' ||
-      hairStyle === 'bob' ||
-      hairStyle === 'ponytail' ||
-      hairStyle === 'pigtails' ||
-      hairStyle === 'side_fringe'
-    ) {
-      px(s, hx - 2, hy + 2, 5, 12, hairLo);
+    if (hairStyle !== 'bald') {
+      px(s, hx, hy - 2, 17, 6, hair);
+      px(s, hx + 2, hy - 2, 11, 2, hairHi);
     }
-    if (accessory === 'sunglasses' && !facingBack) {
-      px(s, hx + 6, hy + 6, 10, 4, '#09090b');
-    } else if (accessory === 'crown' || accessory === 'tiara') {
+    if (glassesStyle !== 'none' && !facingBack) {
+      px(s, hx + 6, hy + 6, 10, 4, glassesCol);
+    }
+    if (hatStyle === 'crown' || hatStyle === 'tiara') {
       px(s, hx + 3, hy - 6, 11, 4, '#facc15');
     }
 
@@ -130,40 +195,10 @@ export function renderExtendedAvatarSprite(
     ctx.ellipse(cx, baseY - 3, 18, 5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const srcImg = oriented.ctx.getImageData(0, 0, W, H);
-    const srcData = srcImg.data;
-    const outlined = makeOffscreen(W, H);
-    const outImg = outlined.ctx.createImageData(W, H);
-    const outData = outImg.data;
-    for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++) {
-        const idx = (y * W + x) * 4;
-        if (srcData[idx + 3] > 128) {
-          outData[idx] = srcData[idx];
-          outData[idx + 1] = srcData[idx + 1];
-          outData[idx + 2] = srcData[idx + 2];
-          outData[idx + 3] = 255;
-        } else {
-          const hasNeighbor =
-            (x > 0 && srcData[idx - 4 + 3] > 128) ||
-            (x < W - 1 && srcData[idx + 4 + 3] > 128) ||
-            (y > 0 && srcData[idx - W * 4 + 3] > 128) ||
-            (y < H - 1 && srcData[idx + W * 4 + 3] > 128);
-          if (hasNeighbor) {
-            outData[idx] = 0x14;
-            outData[idx + 1] = 0x14;
-            outData[idx + 2] = 0x14;
-            outData[idx + 3] = 255;
-          }
-        }
-      }
-    }
-    outlined.ctx.putImageData(outImg, 0, 0);
-    ctx.drawImage(outlined.canvas, 0, 0);
+    ctx.drawImage(applyCharcoalOutline(oriented.ctx, W, H), 0, 0);
     return canvas;
   }
 
-  // Multi-frame animation offsets for walk, wave, and 4 Habbo dance styles
   let bobY = 0;
   let nearLegDX = 0;
   let nearLegDY = 0;
@@ -193,28 +228,24 @@ export function renderExtendedAvatarSprite(
     }
   } else if (pose === 'dance') {
     if (danceStyle === 2) {
-      // Pogo Mogo
       bobY = animStep === 0 ? 2 : animStep === 1 ? -5 : animStep === 2 ? -3 : 0;
       nearLegDY = animStep === 1 ? -3 : 0;
       farLegDY = animStep === 1 ? -3 : 0;
       nearArmDY = animStep === 1 || animStep === 2 ? -6 : 2;
       farArmDY = animStep === 1 || animStep === 2 ? -6 : 2;
     } else if (danceStyle === 3) {
-      // Duck Funk
       bobY = animStep % 2 === 0 ? -1 : 1;
       nearLegDX = animStep === 0 ? -2 : animStep === 2 ? 2 : 0;
       farLegDX = animStep === 0 ? -2 : animStep === 2 ? 2 : 0;
       nearArmDY = animStep % 2 === 0 ? -4 : 2;
       farArmDY = animStep % 2 === 0 ? -4 : 2;
     } else if (danceStyle === 4) {
-      // The Rollie
       bobY = animStep === 1 || animStep === 3 ? -2 : 0;
       nearLegDY = animStep === 1 ? -2 : 0;
       farLegDY = animStep === 3 ? -2 : 0;
       nearArmDY = animStep === 0 ? -5 : animStep === 2 ? 3 : -1;
       farArmDY = animStep === 2 ? -5 : animStep === 0 ? 3 : -1;
     } else {
-      // Classic Habbo Hop
       bobY = animStep % 2 === 0 ? -2 : 0;
       nearLegDX = animStep === 1 ? -1 : 0;
       farLegDX = animStep === 3 ? 1 : 0;
@@ -226,23 +257,34 @@ export function renderExtendedAvatarSprite(
     bobY = waveUp ? -1 : 0;
   }
 
-  // Chunky 2008 Habbo proportions: 18px tall sturdy torso + 15px grounded legs + 20x21 rounded head
   const torsoY = (pose === 'sit' ? baseY - 32 : baseY - 31) + bobY;
   const bareShoulderStyle =
     !hasSwimwear &&
     (shirtStyle === 'tank' || shirtStyle === 'halter' || shirtStyle === 'offshoulder');
 
+  // 0. BACK ACCESSORIES BEHIND TORSO (when facing front/side)
+  if (!facingBack && !inWater) {
+    if (backStyle === 'angel_wings') {
+      px(s, cx - 15, torsoY - 3, 7, 13, '#ffffff');
+      px(s, cx - 14, torsoY - 2, 5, 10, '#e2e8f0');
+      px(s, cx + 8, torsoY - 3, 7, 13, '#ffffff');
+      px(s, cx + 9, torsoY - 2, 5, 10, '#e2e8f0');
+    } else if (backStyle === 'backpack') {
+      px(s, cx - 9, torsoY + 1, 3, 11, shadeHex(accCol, -20));
+    }
+  }
+
   const drawFarArm = () => {
+    if (isProfileSide) return; // Occluded in exact profile view
     const ax = cx + 6;
     const ay = torsoY + 2 + farArmDY;
-    const armUpper = bareShoulderStyle ? skinLo : shirtLo;
-    const armMid = bareShoulderStyle ? skin : shirt;
+    const armUpper = bareShoulderStyle ? skinLo : shirtStyle === 'varsity' ? shirtSec : shirtLo;
+    const armMid = bareShoulderStyle ? skin : shirtStyle === 'varsity' ? shirtSec : shirt;
     const armDeep = bareShoulderStyle ? skinLo : shirtDeep;
     if (pose === 'wave' && !facingBack) {
       const wy = waveUp ? torsoY - 9 : torsoY - 6;
       px(s, cx + 6, wy + 3, 4, 10, armUpper);
       px(s, cx + 7, wy + 3, 2, 8, armMid);
-      // Open waving Habbo hand
       px(s, cx + 6, wy - 1, 4, 4, skin);
       px(s, cx + 7, wy - 1, 2, 2, skinHi);
       return;
@@ -258,9 +300,9 @@ export function renderExtendedAvatarSprite(
   };
 
   const drawNearArm = () => {
-    const ax = cx - 10;
+    const ax = isProfileSide ? cx - 4 : cx - 10;
     const ay = torsoY + 2 + nearArmDY;
-    const armBase = bareShoulderStyle ? skin : shirtStyle === 'varsity' ? '#f8fafc' : shirt;
+    const armBase = bareShoulderStyle ? skin : shirtStyle === 'varsity' ? shirtSec : shirt;
     const armHi = bareShoulderStyle ? skinHi : shirtStyle === 'varsity' ? '#ffffff' : shirtHi;
     const armLo = bareShoulderStyle ? skinLo : shirtStyle === 'varsity' ? '#cbd5e1' : shirtLo;
     if (pose === 'dance' && nearArmDY < 0) {
@@ -269,7 +311,6 @@ export function renderExtendedAvatarSprite(
       px(s, ax - 1, ay - 3, 4, 4, skinHi);
       return;
     }
-    // Chunky articulated upper arm + forearm + visible pixel hand
     px(s, ax, ay, 5, 6, armBase);
     px(s, ax, ay, 1, 6, armLo);
     px(s, ax + 1, ay, 2, 5, armHi);
@@ -282,7 +323,12 @@ export function renderExtendedAvatarSprite(
   const wearsSkirtOrDress =
     !hasSwimwear &&
     (shirtStyle === 'dress' ||
-      (isFemale && (shirtStyle === 'sailor_blouse' || shirtStyle === 'crop_cardigan')));
+      bottomsStyle === 'pleated_skirt' ||
+      bottomsStyle === 'denim_skirt' ||
+      (isFemale && !look.bottomsStyle && (shirtStyle === 'sailor_blouse' || shirtStyle === 'crop_cardigan')));
+
+  const wearsShorts =
+    !hasSwimwear && (bottomsStyle === 'cargo_shorts' || bottomsStyle === 'swim_trunks');
 
   // 1. CHUNKY GROUNDED ISOMETRIC LEGS & ROUNDED HABBO SHOES
   if (inWater) {
@@ -291,58 +337,71 @@ export function renderExtendedAvatarSprite(
     px(s, cx - 7, torsoY + 15 + swimBob, 14, 1, '#fef08a');
   } else if (pose === 'sit') {
     const sy = baseY - 16;
-    const legCol = wearsSkirtOrDress ? skin : pants;
-    const legLo = wearsSkirtOrDress ? skinLo : pantsLo;
-    const legHi = wearsSkirtOrDress ? skinHi : pantsHi;
-    // Far seated leg bent at isometric knee
-    px(s, cx + 1, sy, 6, 5, wearsSkirtOrDress ? pantsLo : legLo);
+    const legCol = wearsSkirtOrDress || wearsShorts ? skin : pants;
+    const legLo = wearsSkirtOrDress || wearsShorts ? skinLo : pantsLo;
+    const legHi = wearsSkirtOrDress || wearsShorts ? skinHi : pantsHi;
+    px(s, cx + 1, sy, 6, 5, wearsSkirtOrDress || wearsShorts ? pantsLo : legLo);
     px(s, cx + 3, sy + 4, 5, 6, legLo);
     px(s, cx + 3, sy + 9, 7, 4, shoesLo);
-    px(s, cx + 3, sy + 12, 7, 1, '#e2e8f0');
-    // Near seated leg
-    px(s, cx - 6, sy + 2, 6, 5, wearsSkirtOrDress ? pants : legCol);
+    if (shoesStyle !== 'barefoot') px(s, cx + 3, sy + 12, 7, 1, shoesSec);
+
+    px(s, cx - 6, sy + 2, 6, 5, wearsSkirtOrDress || wearsShorts ? pants : legCol);
     px(s, cx - 4, sy + 6, 5, 6, legCol);
     px(s, cx - 3, sy + 6, 2, 5, legHi);
     px(s, cx - 4, sy + 11, 8, 4, shoes);
     px(s, cx - 3, sy + 11, 4, 1, shoesHi);
-    px(s, cx - 4, sy + 14, 8, 1, '#f8fafc');
+    if (shoesStyle !== 'barefoot') px(s, cx - 4, sy + 14, 8, 1, shoesSec);
   } else {
-    const legMain = hasSwimwear || wearsSkirtOrDress ? skin : pants;
-    const legMainLo = hasSwimwear || wearsSkirtOrDress ? skinLo : pantsLo;
-    const legMainHi = hasSwimwear || wearsSkirtOrDress ? skinHi : pantsHi;
+    const legMain = hasSwimwear || wearsSkirtOrDress || wearsShorts ? skin : pants;
+    const legMainLo = hasSwimwear || wearsSkirtOrDress || wearsShorts ? skinLo : pantsLo;
+    const legMainHi = hasSwimwear || wearsSkirtOrDress || wearsShorts ? skinHi : pantsHi;
 
-    // Far leg (staggered 2px higher & right for 2:1 isometric depth)
-    const flx = cx + 1 + farLegDX;
-    const fly = baseY - 16 + farLegDY;
-    px(s, flx, fly, 6, 11, legMainLo);
-    px(s, flx + 1, fly + 1, 3, 9, legMain);
-    if (hasSwimwear) {
-      px(s, flx, fly, 6, 5, pantsLo);
+    const flx = (isFrontOrtho || isBackOrtho ? cx + 1 : isProfileSide ? cx - 1 : cx + 1) + farLegDX;
+    const fly = (isFrontOrtho || isBackOrtho ? baseY - 15 : baseY - 16) + farLegDY;
+    if (!isProfileSide) {
+      px(s, flx, fly, 6, 11, legMainLo);
+      px(s, flx + 1, fly + 1, 3, 9, legMain);
+      if (hasSwimwear || wearsShorts) {
+        px(s, flx, fly, 6, 6, pantsLo);
+      }
+      if (bottomsStyle === 'track_pants' && !hasSwimwear && !wearsSkirtOrDress) {
+        px(s, flx + 5, fly + 1, 1, 9, pantsSec);
+      }
+      const shoeH = shoesStyle === 'boots' || shoesStyle === 'high_tops' ? 6 : 4;
+      const shoeY = fly + (14 - shoeH);
+      px(s, flx, shoeY, 7, shoeH, shoesLo);
+      px(s, flx + 2, shoeY, 3, 1, shoes);
+      if (!hasSwimwear && shoesStyle !== 'barefoot') px(s, flx, fly + 13, 7, 1, shoesSec);
     }
-    // Chunky rounded far shoe with 1px light sole trim
-    px(s, flx, fly + 10, 7, 4, shoesLo);
-    px(s, flx + 2, fly + 10, 3, 1, shoes);
-    if (!hasSwimwear) px(s, flx, fly + 13, 7, 1, '#e2e8f0');
 
-    // Near leg (foreground-left, 2px lower)
-    const nlx = cx - 6 + nearLegDX;
-    const nly = baseY - 14 + nearLegDY;
+    const nlx = (isFrontOrtho || isBackOrtho ? cx - 7 : isProfileSide ? cx - 3 : cx - 6) + nearLegDX;
+    const nly = (isFrontOrtho || isBackOrtho ? baseY - 15 : baseY - 14) + nearLegDY;
     px(s, nlx, nly, 6, 11, legMain);
     px(s, nlx + 2, nly + 1, 2, 9, legMainHi);
     px(s, nlx, nly + 1, 1, 9, legMainLo);
-    if (hasSwimwear) {
-      px(s, nlx, nly, 6, 5, pants);
-      px(s, nlx + 1, nly, 4, 4, pantsHi);
+    if (hasSwimwear || wearsShorts) {
+      px(s, nlx, nly, 6, 6, pants);
+      px(s, nlx + 1, nly, 4, 5, pantsHi);
+      if (bottomsStyle === 'cargo_shorts') {
+        px(s, nlx, nly + 2, 2, 3, pantsLo);
+      }
+    } else if (bottomsStyle === 'cargo_pants') {
+      px(s, nlx, nly + 3, 2, 4, pantsLo);
+      px(s, nlx + 1, nly + 3, 1, 1, pantsSec);
+    } else if (bottomsStyle === 'track_pants') {
+      px(s, nlx + 1, nly + 1, 1, 9, pantsSec);
     }
-    // Chunky rounded near shoe with white sole & toe shine
-    px(s, nlx, nly + 10, 8, 4, shoes);
-    px(s, nlx + 2, nly + 10, 4, 1, shoesHi);
-    if (!hasSwimwear) {
-      px(s, nlx + 5, nly + 11, 2, 1, '#ffffff');
-      px(s, nlx, nly + 13, 8, 1, '#f8fafc');
+    const nearShoeH = shoesStyle === 'boots' || shoesStyle === 'high_tops' ? 6 : 4;
+    const nearShoeY = nly + (14 - nearShoeH);
+    px(s, nlx, nearShoeY, isProfileSide ? 9 : 8, nearShoeH, shoes);
+    px(s, nlx + 2, nearShoeY, 4, 1, shoesHi);
+    if (!hasSwimwear && shoesStyle !== 'barefoot') {
+      if (shoesStyle === 'sneakers' || shoesStyle === 'high_tops') {
+        px(s, nlx + 5, nly + 11, 2, 2, shoesSec);
+      }
+      px(s, nlx, nly + 13, isProfileSide ? 9 : 8, 1, shoesSec);
     }
 
-    // Pleated skirt / dress overlay
     if (wearsSkirtOrDress) {
       const skCol = shirtStyle === 'dress' ? shirt : pants;
       const skHi = shirtStyle === 'dress' ? shirtHi : pantsHi;
@@ -352,24 +411,39 @@ export function renderExtendedAvatarSprite(
       px(s, cx - 2, baseY - 16, 3, 6, skHi);
       px(s, cx + 2, baseY - 16, 3, 6, skLo);
       px(s, cx + 5, baseY - 16, 2, 6, skHi);
+      if (bottomsStyle === 'denim_skirt') {
+        px(s, cx - 7, baseY - 11, 15, 1, pantsSec);
+      }
     }
   }
 
   // 2. FAR ARM
   drawFarArm();
 
-  // 3. CHUNKY 3/4 ISOMETRIC TORSO (16-17px wide x 16px tall)
-  const torsoW = isFemale ? 14 : 15;
-  const torsoLeft = cx - 7;
+  // 3. CHUNKY 3/4 ISOMETRIC TORSO
+  const torsoW = isProfileSide ? 11 : isFemale ? 14 : 15;
+  const torsoLeft = isProfileSide ? cx - 5 : cx - 7;
   px(s, torsoLeft, torsoY + 1, torsoW, 15, shirt);
   px(s, torsoLeft + 1, torsoY, torsoW - 2, 2, shirtHi);
   px(s, torsoLeft, torsoY + 2, 2, 13, shirtLo);
   px(s, torsoLeft + torsoW - 5, torsoY + 2, 4, 13, shirtHi);
   px(s, torsoLeft + 1, torsoY + 15, torsoW - 2, 2, shirtDeep);
-  if (isFemale && !inWater) {
-    // Subtle feminine waist contour & bust highlight
+  if (isFemale && !inWater && !isProfileSide) {
     px(s, torsoLeft, torsoY + 9, 1, 4, shirtDeep);
     px(s, cx, torsoY + 4, 5, 3, shirtHi);
+  }
+
+  // Belt layer at waist
+  if (!inWater && !wearingSwimwear && beltStyle !== 'none') {
+    px(s, torsoLeft, torsoY + 14, torsoW, 2, '#1e293b');
+    if (beltStyle === 'studded_belt') {
+      for (let bx = torsoLeft + 1; bx < torsoLeft + torsoW - 1; bx += 3) {
+        px(s, bx, torsoY + 14, 1, 2, '#e2e8f0');
+      }
+    } else if (beltStyle === 'hc_belt') {
+      px(s, cx - 1, torsoY + 13, 4, 3, '#facc15');
+      px(s, cx, torsoY + 14, 2, 1, '#dc2626');
+    }
   }
 
   if (inWater) {
@@ -395,33 +469,40 @@ export function renderExtendedAvatarSprite(
   } else if (!facingBack) {
     if (shirtStyle === 'suit') {
       px(s, cx, torsoY + 1, 5, 9, '#f8fafc');
-      px(s, cx + 2, torsoY + 2, 2, 8, '#b91c1c');
+      px(s, cx + 2, torsoY + 2, 2, 8, shirtSec === '#f8fafc' ? '#b91c1c' : shirtSec);
       px(s, cx + 2, torsoY + 1, 2, 2, '#991b1b');
       px(s, cx - 1, torsoY + 2, 1, 7, shirtDeep);
       px(s, cx + 5, torsoY + 2, 1, 7, shirtDeep);
       px(s, cx + 2, torsoY + 11, 2, 1, '#cbd5e1');
-    } else if (shirtStyle === 'hoodie') {
-      px(s, cx + 1, torsoY + 2, 1, 6, '#f8fafc');
-      px(s, cx + 4, torsoY + 2, 1, 6, '#f8fafc');
+    } else if (shirtStyle === 'hoodie' || shirtStyle === 'zip_hoodie') {
+      px(s, cx + 1, torsoY + 2, 1, 6, shirtSec);
+      px(s, cx + 4, torsoY + 2, 1, 6, shirtSec);
+      if (shirtStyle === 'zip_hoodie') {
+        px(s, cx + 2, torsoY + 1, 2, 14, shirtSec);
+      }
       px(s, cx - 3, torsoY + 10, 9, 4, shirtLo);
       px(s, cx - 5, torsoY - 1, 10, 2, shirtLo);
+    } else if (shirtStyle === 'vneck_sweater') {
+      px(s, cx, torsoY + 1, 5, 4, '#ffffff');
+      px(s, cx + 1, torsoY + 1, 3, 2, skin);
+      px(s, cx - 1, torsoY + 3, 7, 2, shirtSec);
     } else if (shirtStyle === 'stripes') {
-      px(s, torsoLeft + 1, torsoY + 4, torsoW - 2, 2, '#f8fafc');
-      px(s, torsoLeft + 1, torsoY + 9, torsoW - 2, 2, '#f8fafc');
-      px(s, torsoLeft + 1, torsoY + 13, torsoW - 2, 1, '#f8fafc');
+      px(s, torsoLeft + 1, torsoY + 4, torsoW - 2, 2, shirtSec);
+      px(s, torsoLeft + 1, torsoY + 9, torsoW - 2, 2, shirtSec);
+      px(s, torsoLeft + 1, torsoY + 13, torsoW - 2, 1, shirtSec);
     } else if (shirtStyle === 'tank') {
       px(s, cx - 1, torsoY + 1, 6, 2, skin);
       px(s, torsoLeft, torsoY + 1, 2, 4, skin);
       px(s, torsoLeft + torsoW - 2, torsoY + 1, 2, 4, skin);
     } else if (shirtStyle === 'dress') {
       px(s, cx, torsoY + 1, 5, 3, skin);
-      px(s, torsoLeft + 1, torsoY + 9, torsoW - 2, 2, '#fef08a');
+      px(s, torsoLeft + 1, torsoY + 9, torsoW - 2, 2, shirtSec);
       px(s, cx + 1, torsoY + 9, 3, 3, '#facc15');
     } else if (shirtStyle === 'offshoulder') {
       px(s, torsoLeft + 1, torsoY, torsoW - 2, 3, skin);
       px(s, torsoLeft + 1, torsoY + 3, torsoW - 2, 2, shirtHi);
     } else if (shirtStyle === 'crop_cardigan') {
-      px(s, cx, torsoY + 2, 5, 9, '#ffffff');
+      px(s, cx, torsoY + 2, 5, 9, shirtSec);
       px(s, torsoLeft + 2, torsoY + 12, torsoW - 4, 3, skin);
       px(s, cx - 1, torsoY + 4, 1, 7, shirtDeep);
     } else if (shirtStyle === 'halter') {
@@ -434,35 +515,50 @@ export function renderExtendedAvatarSprite(
       px(s, cx - 4, torsoY + 2, 9, 1, '#ffffff');
       px(s, cx + 1, torsoY + 4, 3, 3, '#ef4444');
     } else if (shirtStyle === 'varsity') {
-      px(s, cx + 1, torsoY + 1, 2, 14, '#f8fafc');
-      px(s, torsoLeft + 1, torsoY + 14, torsoW - 2, 2, '#f8fafc');
+      px(s, cx + 1, torsoY + 1, 2, 14, shirtSec);
+      px(s, torsoLeft + 1, torsoY + 14, torsoW - 2, 2, shirtSec);
       px(s, cx - 3, torsoY + 5, 3, 4, '#fef08a');
     } else if (shirtStyle === 'leather_jacket') {
-      px(s, cx, torsoY + 1, 5, 6, '#e2e8f0');
+      px(s, cx, torsoY + 1, 5, 6, shirtSec);
       px(s, cx + 2, torsoY + 3, 1, 11, '#cbd5e1');
       px(s, cx - 3, torsoY + 3, 2, 2, '#94a3b8');
     } else if (shirtStyle === 'track_jacket') {
-      px(s, cx + 2, torsoY + 1, 1, 14, '#ffffff');
-      px(s, torsoLeft + 1, torsoY + 3, 2, 11, '#ffffff');
+      px(s, cx + 2, torsoY + 1, 1, 14, shirtSec);
+      px(s, torsoLeft + 1, torsoY + 3, 2, 11, shirtSec);
     } else if (shirtStyle === 'turtleneck') {
       px(s, cx - 2, torsoY - 2, 6, 3, shirtHi);
       px(s, cx - 1, torsoY + 2, 5, 12, shirtHi);
     } else {
-      // Classic crew tee collar
       px(s, cx + 1, torsoY + 1, 4, 2, skin);
       px(s, cx + 2, torsoY + 3, 2, 1, skinSoftLo);
     }
 
-    if (accessory === 'gold_chain') {
+    // Neck Accessories
+    if (neckStyle === 'gold_chain') {
       px(s, cx - 1, torsoY + 2, 7, 2, '#facc15');
       px(s, cx + 1, torsoY + 4, 3, 3, '#fef08a');
-    } else if (accessory === 'scarf') {
-      px(s, torsoLeft + 1, torsoY, torsoW - 2, 4, '#dc2626');
-      px(s, torsoLeft + 2, torsoY + 1, torsoW - 4, 1, '#fca5a5');
-      px(s, cx + 2, torsoY + 4, 3, 6, '#b91c1c');
+    } else if (neckStyle === 'scarf') {
+      px(s, torsoLeft + 1, torsoY, torsoW - 2, 4, accCol);
+      px(s, torsoLeft + 2, torsoY + 1, torsoW - 4, 1, shadeHex(accCol, 30));
+      px(s, cx + 2, torsoY + 4, 3, 6, shadeHex(accCol, -20));
+    } else if (neckStyle === 'bowtie') {
+      px(s, cx, torsoY + 1, 5, 3, accCol);
+      px(s, cx + 2, torsoY + 1, 1, 3, accSec);
+    } else if (neckStyle === 'necktie') {
+      px(s, cx + 1, torsoY + 1, 3, 2, accCol);
+      px(s, cx + 1, torsoY + 3, 2, 8, accCol);
+      px(s, cx + 1, torsoY + 5, 2, 1, accSec);
+    }
+
+    // Messenger bag strap across chest
+    if (backStyle === 'messenger_bag') {
+      for (let step = 0; step < 11; step++) {
+        px(s, torsoLeft + 2 + Math.floor(step * 0.8), torsoY + 1 + step, 2, 2, '#78350f');
+      }
+      px(s, torsoLeft + torsoW - 3, torsoY + 10, 5, 6, '#92400e');
     }
   } else {
-    if (shirtStyle === 'hoodie') {
+    if (shirtStyle === 'hoodie' || shirtStyle === 'zip_hoodie') {
       px(s, cx - 5, torsoY, 11, 4, shirtLo);
       px(s, cx - 4, torsoY + 1, 8, 2, shirtDeep);
     } else if (shirtStyle === 'suit') {
@@ -471,300 +567,465 @@ export function renderExtendedAvatarSprite(
       px(s, cx - 5, torsoY + 1, 11, 5, '#1e3a8a');
       px(s, cx - 4, torsoY + 5, 9, 1, '#ffffff');
     }
+    if (backStyle === 'backpack') {
+      px(s, cx - 5, torsoY + 2, 10, 11, accCol);
+      px(s, cx - 4, torsoY + 3, 8, 4, shadeHex(accCol, 22));
+      px(s, cx - 3, torsoY + 8, 6, 4, shadeHex(accCol, -22));
+      px(s, cx - 1, torsoY + 6, 2, 2, accSec);
+    } else if (backStyle === 'angel_wings') {
+      px(s, cx - 14, torsoY - 3, 11, 14, '#ffffff');
+      px(s, cx - 12, torsoY - 1, 8, 10, '#e2e8f0');
+      px(s, cx + 3, torsoY - 3, 11, 14, '#ffffff');
+      px(s, cx + 4, torsoY - 1, 8, 10, '#e2e8f0');
+    }
   }
 
   // 4. NEAR ARM
   drawNearArm();
 
-  // 5. VOLUMETRIC CHUNKY 2008 HABBO HEAD (18px wide x 19px tall, rounded jawline, clean chin)
+  // 5. VOLUMETRIC CHUNKY 2008 HABBO HEAD
   const hx = cx - 8;
   const hy = torsoY - 19;
 
-  // Neck shadow under chin (warm skin tone so it never looks like a beard)
   px(s, hx + 6, hy + 18, 6, 2, skinSoftLo);
 
-  // Rounded isometric head silhouette
-  px(s, hx + 3, hy, 12, 1, skinHi);
-  px(s, hx + 1, hy + 1, 16, 2, skin);
-  px(s, hx, hy + 3, 18, 12, skin);
-  px(s, hx + 1, hy + 15, 16, 2, skin);
-  px(s, hx + 3, hy + 17, 11, 1, skinChin);
+  // If wearing Paper Bag Mask, replace head skin & hair with brown kraft paper box head!
+  const hasPaperBag = hatStyle === 'paper_bag_mask' || beardStyle === 'paper_bag_mask';
+  if (hasPaperBag) {
+    const bagBase = '#c89d66';
+    const bagHi = '#dfc196';
+    const bagLo = '#966c3b';
+    const bagDeep = '#6b4922';
+    px(s, hx - 1, hy - 3, 20, 21, bagBase);
+    px(s, hx, hy - 3, 18, 2, bagHi);
+    px(s, hx - 1, hy - 2, 3, 19, bagLo);
+    px(s, hx + 15, hy - 1, 3, 18, bagHi);
+    // Jagged kraft paper bottom edge
+    for (let bx = 0; bx < 18; bx += 3) {
+      px(s, hx + bx, hy + 17, 2, 2, bagLo);
+      px(s, hx + bx + 1, hy + 16, 1, 1, bagDeep);
+    }
+    if (!facingBack) {
+      const eyeOffset = isFrontOrtho ? -2 : 0;
+      // Cutout eye holes + drawn marker smile
+      px(s, hx + 7 + eyeOffset, hy + 6, 3, 3, '#141414');
+      px(s, hx + 13 + eyeOffset, hy + 6, 3, 3, '#141414');
+      px(s, hx + 8 + eyeOffset, hy + 13, 6, 1, '#451a03');
+      px(s, hx + 7 + eyeOffset, hy + 12, 1, 1, '#451a03');
+      px(s, hx + 14 + eyeOffset, hy + 12, 1, 1, '#451a03');
+    }
+  } else {
+    px(s, hx + 3, hy, 12, 1, skinHi);
+    px(s, hx + 1, hy + 1, 16, 2, skin);
+    px(s, hx, hy + 3, 18, 12, skin);
+    px(s, hx + 1, hy + 15, 16, 2, skin);
+    px(s, hx + 3, hy + 17, 11, 1, skinChin);
 
-  // Volumetric 3/4 skin shading (sunlit forehead & near cheek, warm far-side contour)
-  px(s, hx + 4, hy + 1, 10, 2, skinHi);
-  px(s, hx, hy + 4, 2, 10, skinSoftLo);
-  px(s, hx + 14, hy + 4, 3, 10, skinHi);
-  // Subtle lower cheek contour (never dark brown/black on female avatars)
-  if (!isFemale) {
-    px(s, hx + 2, hy + 15, 11, 1, skinSoftLo);
-  }
-
-  // Shaded pixel ear on near side
-  px(s, hx - 2, hy + 8, 2, 5, skin);
-  px(s, hx - 1, hy + 9, 1, 3, skinSoftLo);
-
-  // 6. EXPRESSIVE 3/4 EYES, EYEBROWS, NOSE BUMP & CLEAN MOUTH
-  if (!facingBack) {
-    const eyeY = hy + 8;
-    const nearEyeX = hx + 8;
-    const farEyeX = hx + 14;
-
-    // Subtle pixel nose bump between eyes
-    px(s, hx + 12, hy + 10, 1, 2, skinSoftLo);
-
-    if (isFemale) {
-      // Delicate 1px side eyelash & soft rosy cheek blush
-      px(s, nearEyeX - 1, eyeY, 1, 1, '#141414');
-      px(s, farEyeX + 2, eyeY, 1, 1, '#141414');
-      px(s, nearEyeX - 2, eyeY + 3, 2, 1, '#fda4af');
-    } else {
-      // Subtle eyebrows for male avatars
-      px(s, nearEyeX, eyeY - 2, 2, 1, hairLo);
-      px(s, farEyeX, eyeY - 2, 2, 1, hairLo);
+    px(s, hx + 4, hy + 1, 10, 2, skinHi);
+    px(s, hx, hy + 4, 2, 10, skinSoftLo);
+    px(s, hx + 14, hy + 4, 3, 10, skinHi);
+    if (!isFemale) {
+      px(s, hx + 2, hy + 15, 11, 1, skinSoftLo);
     }
 
-    if (expression === 'serene') {
-      px(s, nearEyeX, eyeY + 1, 2, 1, '#141414');
-      px(s, farEyeX, eyeY + 1, 2, 1, '#141414');
-      px(s, nearEyeX + 3, hy + 14, 2, 1, isFemale ? '#e11d48' : '#9a3412');
-    } else if (expression === 'wink') {
-      px(s, nearEyeX, eyeY + 1, 2, 1, '#141414');
-      px(s, farEyeX, eyeY, 2, 3, '#141414');
-      px(s, farEyeX, eyeY, 1, 1, '#ffffff');
-      px(s, nearEyeX + 2, hy + 14, isFemale ? 2 : 3, 1, isFemale ? '#e11d48' : '#9a3412');
-    } else if (expression === 'surprised') {
-      px(s, nearEyeX, eyeY, 2, 3, '#141414');
-      px(s, nearEyeX, eyeY, 1, 1, '#ffffff');
-      px(s, farEyeX, eyeY, 2, 3, '#141414');
-      px(s, farEyeX, eyeY, 1, 1, '#ffffff');
-      px(s, nearEyeX + 3, hy + 13, 2, 2, isFemale ? '#e11d48' : '#7f1d1d');
-    } else {
-      px(s, nearEyeX, eyeY, 2, 3, '#141414');
-      px(s, nearEyeX, eyeY, 1, 1, '#ffffff');
-      px(s, farEyeX, eyeY, 2, 3, '#141414');
-      px(s, farEyeX, eyeY, 1, 1, '#ffffff');
+    px(s, hx - 2, hy + 8, 2, 5, skin);
+    px(s, hx - 1, hy + 9, 1, 3, skinSoftLo);
 
-      if (expression === 'cool') {
-        px(s, nearEyeX - 1, eyeY - 2, 3, 1, hairLo);
-        px(s, farEyeX - 1, eyeY - 2, 3, 1, hairLo);
-        px(s, nearEyeX + 3, hy + 14, isFemale ? 2 : 3, 1, isFemale ? '#e11d48' : '#9a3412');
-      } else if (expression === 'cheeky') {
-        if (isFemale) {
-          px(s, nearEyeX + 2, hy + 14, 3, 1, '#e11d48');
-          px(s, nearEyeX + 3, hy + 13, 2, 1, '#fda4af');
-        } else {
-          px(s, nearEyeX + 2, hy + 13, 4, 2, '#991b1b');
-          px(s, nearEyeX + 3, hy + 13, 2, 1, '#ffffff');
-        }
+    // 6. EXPRESSIVE EYES, EYEBROWS, NOSE BUMP, MOUTH & FACIAL HAIR / MASKS
+    if (!facingBack) {
+      const faceShiftX = isFrontOrtho ? -2 : isProfileSide ? 2 : 0;
+      const eyeY = hy + 8;
+      const nearEyeX = hx + 8 + faceShiftX;
+      const farEyeX = hx + 14 + faceShiftX;
+
+      px(s, hx + 12 + faceShiftX, hy + 10, 1, 2, skinSoftLo);
+
+      if (isFemale) {
+        px(s, nearEyeX - 1, eyeY, 1, 1, '#141414');
+        if (!isProfileSide) px(s, farEyeX + 2, eyeY, 1, 1, '#141414');
+        px(s, nearEyeX - 2, eyeY + 3, 2, 1, '#fda4af');
       } else {
-        // Clean 2px rosy mouth for female, warm smile for male (never beard-like!)
-        if (isFemale) {
+        px(s, nearEyeX, eyeY - 2, 2, 1, hairLo);
+        if (!isProfileSide) px(s, farEyeX, eyeY - 2, 2, 1, hairLo);
+      }
+
+      const drawFarEye = !isProfileSide;
+      if (expression === 'serene') {
+        px(s, nearEyeX, eyeY + 1, 2, 1, '#141414');
+        if (drawFarEye) px(s, farEyeX, eyeY + 1, 2, 1, '#141414');
+        px(s, nearEyeX + 3, hy + 14, 2, 1, isFemale ? '#e11d48' : '#9a3412');
+      } else if (expression === 'wink') {
+        px(s, nearEyeX, eyeY + 1, 2, 1, '#141414');
+        if (drawFarEye) {
+          px(s, farEyeX, eyeY, 2, 3, '#141414');
+          px(s, farEyeX, eyeY, 1, 1, '#ffffff');
+        }
+        px(s, nearEyeX + 2, hy + 14, isFemale ? 2 : 3, 1, isFemale ? '#e11d48' : '#9a3412');
+      } else if (expression === 'surprised') {
+        px(s, nearEyeX, eyeY, 2, 3, '#141414');
+        px(s, nearEyeX, eyeY, 1, 1, '#ffffff');
+        if (drawFarEye) {
+          px(s, farEyeX, eyeY, 2, 3, '#141414');
+          px(s, farEyeX, eyeY, 1, 1, '#ffffff');
+        }
+        px(s, nearEyeX + 3, hy + 13, 2, 2, isFemale ? '#e11d48' : '#7f1d1d');
+      } else {
+        px(s, nearEyeX, eyeY, 2, 3, '#141414');
+        px(s, nearEyeX, eyeY, 1, 1, '#ffffff');
+        if (drawFarEye) {
+          px(s, farEyeX, eyeY, 2, 3, '#141414');
+          px(s, farEyeX, eyeY, 1, 1, '#ffffff');
+        }
+        if (expression === 'cool') {
+          px(s, nearEyeX - 1, eyeY - 2, 3, 1, hairLo);
+          if (drawFarEye) px(s, farEyeX - 1, eyeY - 2, 3, 1, hairLo);
+          px(s, nearEyeX + 3, hy + 14, isFemale ? 2 : 3, 1, isFemale ? '#e11d48' : '#9a3412');
+        } else if (expression === 'cheeky') {
+          if (isFemale) {
+            px(s, nearEyeX + 2, hy + 14, 3, 1, '#e11d48');
+            px(s, nearEyeX + 3, hy + 13, 2, 1, '#fda4af');
+          } else {
+            px(s, nearEyeX + 2, hy + 13, 4, 2, '#991b1b');
+            px(s, nearEyeX + 3, hy + 13, 2, 1, '#ffffff');
+          }
+        } else if (isFemale) {
           px(s, nearEyeX + 3, hy + 14, 2, 1, '#e11d48');
           px(s, nearEyeX + 3, hy + 13, 2, 1, '#fda4af');
         } else {
           px(s, nearEyeX + 2, hy + 14, 3, 1, '#9a3412');
         }
       }
-    }
 
-    // Optional beard ONLY when explicitly selected on a male avatar
-    if (accessory === 'beard' && !isFemale) {
-      px(s, hx + 6, hy + 14, 11, 4, hairLo);
-      px(s, hx + 8, hy + 13, 7, 1, hair);
-    }
-  }
-
-  // 7. VOLUMETRIC LAYERED HAIR (3-tone highlights & shadows)
-  if (facingBack) {
-    px(s, hx + 1, hy - 2, 16, 3, hairHi);
-    px(s, hx - 1, hy + 1, 19, 13, hair);
-    px(s, hx - 1, hy + 3, 3, 10, hairLo);
-    if (hairStyle === 'long' || hairStyle === 'side_fringe') {
-      px(s, hx - 1, hy + 12, 18, 11, hair);
-      px(s, hx, hy + 13, 4, 10, hairLo);
-      px(s, hx + 12, hy + 13, 3, 9, hairHi);
-    } else if (hairStyle === 'ponytail') {
-      px(s, hx + 5, hy + 4, 7, 15, hairLo);
-      px(s, hx + 6, hy + 5, 5, 13, hairHi);
-    } else if (hairStyle === 'pigtails') {
-      px(s, hx - 4, hy + 4, 4, 14, hairLo);
-      px(s, hx + 17, hy + 4, 4, 14, hair);
-    } else if (hairStyle === 'princess_bun' || hairStyle === 'bun') {
-      px(s, hx + 5, hy - 7, 8, 6, hair);
-      px(s, hx + 6, hy - 6, 6, 3, hairHi);
-    } else if (hairStyle === 'mohawk') {
-      px(s, hx, hy + 2, 17, 11, skinSoftLo);
-      px(s, hx + 6, hy - 6, 5, 17, hair);
-      px(s, hx + 7, hy - 5, 3, 14, hairHi);
-    } else if (hairStyle === 'spiky' || hairStyle === 'messy') {
-      px(s, hx + 2, hy - 5, 4, 4, hairHi);
-      px(s, hx + 8, hy - 6, 4, 5, hair);
-      px(s, hx + 13, hy - 4, 3, 3, hairHi);
-    }
-  } else {
-    if (hairStyle === 'spiky') {
-      px(s, hx + 1, hy - 2, 16, 6, hair);
-      px(s, hx - 1, hy + 2, 4, 7, hairLo);
-      px(s, hx + 3, hy + 3, 13, 3, hairHi);
-      px(s, hx + 2, hy - 5, 4, 4, hairHi);
-      px(s, hx + 7, hy - 6, 4, 5, hair);
-      px(s, hx + 12, hy - 5, 4, 4, hairHi);
-    } else if (hairStyle === 'messy') {
-      px(s, hx, hy - 3, 18, 7, hair);
-      px(s, hx - 2, hy + 1, 4, 7, hairLo);
-      px(s, hx + 2, hy - 5, 5, 3, hairHi);
-      px(s, hx + 9, hy - 4, 6, 3, hairHi);
-      px(s, hx + 4, hy + 3, 5, 3, hair);
-      px(s, hx + 11, hy + 3, 5, 2, hairHi);
-    } else if (hairStyle === 'quiff') {
-      px(s, hx, hy - 1, 17, 5, hair);
-      px(s, hx - 1, hy + 2, 3, 6, hairLo);
-      px(s, hx + 5, hy - 5, 11, 5, hair);
-      px(s, hx + 7, hy - 4, 8, 2, hairHi);
-      px(s, hx + 4, hy + 3, 11, 2, hairLo);
-    } else if (hairStyle === 'pompadour') {
-      px(s, hx, hy - 2, 17, 6, hair);
-      px(s, hx - 1, hy + 2, 3, 6, hairLo);
-      px(s, hx + 3, hy - 7, 14, 6, hair);
-      px(s, hx + 5, hy - 6, 11, 3, hairHi);
-    } else if (hairStyle === 'side_part') {
-      px(s, hx, hy - 2, 18, 5, hair);
-      px(s, hx + 4, hy - 2, 11, 2, hairHi);
-      px(s, hx - 1, hy + 2, 3, 5, hairLo);
-      px(s, hx + 7, hy + 2, 10, 2, hair);
-    } else if (hairStyle === 'buzzcut') {
-      px(s, hx + 1, hy - 1, 16, 4, hairLo);
-      px(s, hx + 3, hy - 1, 11, 2, hair);
-      px(s, hx, hy + 2, 2, 4, hairLo);
-    } else if (hairStyle === 'bob') {
-      px(s, hx, hy - 2, 18, 6, hair);
-      px(s, hx + 2, hy - 1, 12, 2, hairHi);
-      px(s, hx - 2, hy + 3, 5, 13, hairLo);
-      px(s, hx + 16, hy + 3, 2, 12, hair);
-      px(s, hx + 4, hy + 3, 11, 3, hairHi);
-    } else if (hairStyle === 'long') {
-      px(s, hx, hy - 2, 18, 6, hair);
-      px(s, hx + 2, hy - 1, 12, 2, hairHi);
-      px(s, hx - 2, hy + 3, 5, 19, hairLo);
-      px(s, hx - 1, hy + 5, 2, 16, hair);
-      px(s, hx + 16, hy + 3, 2, 17, hair);
-      px(s, hx + 5, hy + 3, 10, 3, hairHi);
-    } else if (hairStyle === 'ponytail') {
-      px(s, hx, hy - 2, 18, 6, hair);
-      px(s, hx + 3, hy - 1, 11, 2, hairHi);
-      px(s, hx + 4, hy + 3, 11, 2, hairHi);
-      px(s, hx - 2, hy - 3, 4, 4, '#f43f5e');
-      px(s, hx - 6, hy - 2, 5, 15, hairLo);
-      px(s, hx - 5, hy - 1, 3, 12, hair);
-    } else if (hairStyle === 'pigtails') {
-      px(s, hx, hy - 2, 18, 6, hair);
-      px(s, hx + 3, hy - 1, 11, 2, hairHi);
-      px(s, hx + 4, hy + 3, 11, 2, hairHi);
-      px(s, hx - 3, hy, 3, 3, '#ec4899');
-      px(s, hx - 5, hy + 2, 4, 15, hairLo);
-      px(s, hx - 4, hy + 3, 2, 13, hair);
-      px(s, hx + 17, hy + 1, 3, 14, hair);
-      px(s, hx + 18, hy + 2, 2, 11, hairHi);
-    } else if (hairStyle === 'side_fringe' || hairStyle === 'fringe') {
-      px(s, hx, hy - 2, 18, 6, hair);
-      px(s, hx + 2, hy - 1, 13, 2, hairHi);
-      px(s, hx - 2, hy + 3, 4, 15, hairLo);
-      px(s, hx + 3, hy + 2, 13, 3, hair);
-      px(s, hx + 9, hy + 4, 7, 3, hairHi);
-    } else if (hairStyle === 'braided_crown' || hairStyle === 'braids') {
-      px(s, hx, hy - 3, 18, 7, hair);
-      for (let bx = 1; bx <= 14; bx += 3) {
-        px(s, hx + bx, hy - 2, 2, 3, hairHi);
-        px(s, hx + bx + 1, hy - 1, 2, 3, hairLo);
+      // Facial Hair & Lower-Face Masks
+      const bLo = shadeHex(beardCol, -24);
+      if ((beardStyle === 'beard' || beardStyle === 'full_beard') && !isFemale) {
+        px(s, hx + 5 + faceShiftX, hy + 13, 12, 5, bLo);
+        px(s, hx + 7 + faceShiftX, hy + 12, 8, 2, beardCol);
+        px(s, hx + 9 + faceShiftX, hy + 14, 3, 1, '#9a3412');
+      } else if (beardStyle === 'mustache' && !isFemale) {
+        px(s, hx + 8 + faceShiftX, hy + 12, 7, 2, beardCol);
+        px(s, hx + 7 + faceShiftX, hy + 13, 2, 1, bLo);
+        px(s, hx + 14 + faceShiftX, hy + 13, 2, 1, bLo);
+      } else if (beardStyle === 'goatee' && !isFemale) {
+        px(s, hx + 9 + faceShiftX, hy + 13, 5, 1, beardCol);
+        px(s, hx + 9 + faceShiftX, hy + 15, 5, 3, bLo);
+      } else if (beardStyle === 'bandit_mask') {
+        px(s, hx + 2, hy + 11, 16, 7, '#18181b');
+        px(s, hx + 4, hy + 12, 12, 2, '#3f3f46');
+      } else if (beardStyle === 'gas_mask') {
+        px(s, hx + 4, hy + 10, 13, 7, '#334155');
+        px(s, hx + 9, hy + 12, 6, 5, '#0f172a');
+        px(s, hx + 11, hy + 13, 3, 3, '#22c55e');
       }
-      px(s, hx - 2, hy + 3, 4, 12, hairLo);
-    } else if (hairStyle === 'princess_bun' || hairStyle === 'bun') {
-      px(s, hx, hy - 2, 18, 6, hair);
-      px(s, hx + 3, hy - 1, 11, 2, hairHi);
-      px(s, hx + 4, hy - 8, 9, 6, hair);
-      px(s, hx + 5, hy - 7, 7, 3, hairHi);
-      px(s, hx + 6, hy - 3, 5, 1, '#fef08a');
-      px(s, hx - 1, hy + 3, 3, 9, hairLo);
-    } else if (hairStyle === 'mohawk') {
-      px(s, hx + 5, hy - 7, 7, 11, hair);
-      px(s, hx + 7, hy - 6, 4, 9, hairHi);
-      px(s, hx, hy + 3, 2, 4, hairLo);
-    } else {
-      // curls / afro
-      px(s, hx - 2, hy - 4, 21, 8, hair);
-      px(s, hx + 2, hy - 4, 6, 3, hairHi);
-      px(s, hx + 10, hy - 3, 6, 3, hairHi);
-      px(s, hx - 3, hy + 2, 5, 8, hairLo);
-      px(s, hx + 16, hy + 2, 3, 7, hair);
-    }
-  }
 
-  // 8. 3/4 HEADWEAR & ACCESSORIES
-  if (accessory === 'crown') {
-    px(s, hx + 3, hy - 6, 13, 5, '#facc15');
-    px(s, hx + 4, hy - 8, 2, 3, '#fef08a');
-    px(s, hx + 8, hy - 9, 3, 4, '#fef08a');
-    px(s, hx + 13, hy - 8, 2, 3, '#facc15');
-    px(s, hx + 8, hy - 4, 2, 2, '#dc2626');
-    px(s, hx + 5, hy - 4, 1, 1, '#38bdf8');
-    px(s, hx + 12, hy - 4, 1, 1, '#38bdf8');
-    px(s, hx + 3, hy - 2, 13, 1, '#ca8a04');
-  } else if (accessory === 'tiara') {
-    px(s, hx + 4, hy - 5, 11, 3, '#e2e8f0');
-    px(s, hx + 6, hy - 7, 7, 3, '#f8fafc');
-    px(s, hx + 8, hy - 8, 3, 3, '#ffffff');
-    px(s, hx + 8, hy - 5, 2, 2, '#ec4899');
-  } else if (accessory === 'headphones') {
-    px(s, hx + 1, hy - 3, 16, 3, '#475569');
-    px(s, hx - 2, hy + 6, 4, 7, '#1e293b');
-    px(s, hx - 1, hy + 7, 2, 4, '#38bdf8');
-    px(s, hx + 16, hy + 6, 3, 6, '#1e293b');
-    px(s, hx + 17, hy + 7, 1, 3, '#38bdf8');
-  } else if (accessory === 'sunglasses' && !facingBack) {
-    px(s, hx + 7, hy + 7, 5, 4, '#09090b');
-    px(s, hx + 13, hy + 7, 5, 4, '#09090b');
-    px(s, hx + 8, hy + 8, 2, 1, '#e4e4e7');
-    px(s, hx + 14, hy + 8, 2, 1, '#e4e4e7');
-    px(s, hx + 1, hy + 8, 6, 1, '#18181b');
-  } else if (accessory === 'cap') {
-    px(s, hx, hy - 3, 17, 6, '#dc2626');
-    px(s, hx + 2, hy - 3, 11, 2, '#f87171');
-    if (!facingBack) {
-      px(s, hx + 7, hy + 2, 12, 3, '#991b1b');
-      px(s, hx + 8, hy + 2, 10, 1, '#ef4444');
+      // Eyewear / Glasses
+      if (glassesStyle === 'sunglasses' || glassesStyle === 'aviator_shades') {
+        px(s, nearEyeX - 1, eyeY - 1, 5, 4, glassesCol);
+        if (drawFarEye) px(s, farEyeX - 1, eyeY - 1, 5, 4, glassesCol);
+        px(s, nearEyeX, eyeY, 2, 1, '#e4e4e7');
+        if (drawFarEye) px(s, farEyeX, eyeY, 2, 1, '#e4e4e7');
+        px(s, hx + 1, eyeY, nearEyeX - hx - 1, 1, '#18181b');
+      } else if (glassesStyle === 'visor_shades') {
+        px(s, nearEyeX - 2, eyeY - 1, drawFarEye ? 13 : 7, 4, '#0284c7');
+        px(s, nearEyeX - 1, eyeY, drawFarEye ? 11 : 5, 1, '#7dd3fc');
+        px(s, hx + 1, eyeY, nearEyeX - hx - 2, 1, '#0f172a');
+      } else if (glassesStyle === 'nerd_glasses') {
+        px(s, nearEyeX - 1, eyeY - 1, 5, 4, '#18181b');
+        px(s, nearEyeX, eyeY, 3, 2, '#e0f2fe');
+        px(s, nearEyeX, eyeY, 1, 2, '#141414');
+        if (drawFarEye) {
+          px(s, farEyeX - 1, eyeY - 1, 5, 4, '#18181b');
+          px(s, farEyeX, eyeY, 3, 2, '#e0f2fe');
+          px(s, farEyeX, eyeY, 1, 2, '#141414');
+        }
+        px(s, nearEyeX + 4, eyeY, 2, 1, '#fef08a');
+      } else if (glassesStyle === 'eye_patch') {
+        px(s, nearEyeX - 1, eyeY - 1, 5, 4, '#09090b');
+        px(s, hx + 1, eyeY - 2, 8, 1, '#18181b');
+        px(s, nearEyeX + 3, eyeY - 2, 7, 1, '#18181b');
+      } else if (glassesStyle === 'monocle') {
+        px(s, nearEyeX - 1, eyeY - 1, 5, 5, '#eab308');
+        px(s, nearEyeX, eyeY, 3, 3, '#bae6fd');
+        px(s, nearEyeX, eyeY, 1, 2, '#141414');
+        px(s, nearEyeX - 1, eyeY + 4, 1, 4, '#facc15');
+      }
     }
-  } else if (accessory === 'beanie') {
-    px(s, hx, hy - 5, 18, 7, '#0284c7');
-    px(s, hx + 2, hy - 5, 12, 3, '#38bdf8');
-    px(s, hx - 1, hy, 19, 3, '#0369a1');
-    px(s, hx + 6, hy - 8, 5, 3, '#f8fafc');
-  } else if (accessory === 'beret') {
-    px(s, hx - 2, hy - 4, 19, 5, '#be123c');
-    px(s, hx, hy - 4, 13, 2, '#f43f5e');
-    px(s, hx + 6, hy - 6, 3, 2, '#881337');
-  } else if (accessory === 'top_hat') {
-    px(s, hx - 2, hy, 22, 2, '#1e293b');
-    px(s, hx + 1, hy - 10, 16, 10, '#0f172a');
-    px(s, hx + 3, hy - 9, 5, 8, '#334155');
-    px(s, hx + 1, hy - 2, 16, 2, '#dc2626');
-  } else if (accessory === 'devil_horns') {
-    px(s, hx + 1, hy - 6, 3, 5, '#dc2626');
-    px(s, hx, hy - 8, 2, 3, '#ef4444');
-    px(s, hx + 14, hy - 6, 3, 5, '#dc2626');
-    px(s, hx + 16, hy - 8, 2, 3, '#ef4444');
-  } else if (accessory === 'angel_halo') {
-    px(s, hx + 3, hy - 8, 12, 2, '#fde047');
-    px(s, hx + 5, hy - 9, 8, 1, '#ffffff');
-    px(s, hx + 5, hy - 6, 8, 1, '#ca8a04');
-  } else if (accessory === 'cat_ears' || accessory === 'bunny_ears') {
-    px(s, hx + 1, hy - 6, 4, 5, '#18181b');
-    px(s, hx + 2, hy - 4, 2, 3, '#f472b6');
-    px(s, hx + 13, hy - 6, 4, 5, '#18181b');
-    px(s, hx + 14, hy - 4, 2, 3, '#f472b6');
-  } else if (accessory === 'flower_clip') {
-    px(s, hx + 1, hy, 5, 5, '#fb7185');
-    px(s, hx + 2, hy + 1, 3, 3, '#fda4af');
-    px(s, hx + 3, hy + 2, 1, 1, '#fef08a');
+
+    // 7. VOLUMETRIC LAYERED HAIR (unless covered by full helmet or bald)
+    const hideTopHair =
+      hairStyle === 'bald' ||
+      hatStyle === 'knight_helmet' ||
+      hatStyle === 'skull_cap' ||
+      hatStyle === 'rasta_beanie' ||
+      hatStyle === 'pom_beanie' ||
+      hatStyle === 'bear_earflap_hat';
+
+    if (!hideTopHair) {
+      if (facingBack) {
+        px(s, hx + 1, hy - 2, 16, 3, hairHi);
+        px(s, hx - 1, hy + 1, 19, 13, hair);
+        px(s, hx - 1, hy + 3, 3, 10, hairLo);
+        if (hairStyle === 'long' || hairStyle === 'side_fringe') {
+          px(s, hx - 1, hy + 12, 18, 11, hair);
+          px(s, hx, hy + 13, 4, 10, hairLo);
+          px(s, hx + 12, hy + 13, 3, 9, hairHi);
+        } else if (hairStyle === 'ponytail') {
+          px(s, hx + 5, hy + 4, 7, 15, hairLo);
+          px(s, hx + 6, hy + 5, 5, 13, hairHi);
+        } else if (hairStyle === 'pigtails') {
+          px(s, hx - 4, hy + 4, 4, 14, hairLo);
+          px(s, hx + 17, hy + 4, 4, 14, hair);
+        } else if (hairStyle === 'princess_bun' || hairStyle === 'bun') {
+          px(s, hx + 5, hy - 7, 8, 6, hair);
+          px(s, hx + 6, hy - 6, 6, 3, hairHi);
+        } else if (hairStyle === 'mohawk') {
+          px(s, hx, hy + 2, 17, 11, skinSoftLo);
+          px(s, hx + 6, hy - 6, 5, 17, hair);
+          px(s, hx + 7, hy - 5, 3, 14, hairHi);
+        } else if (hairStyle === 'spiky' || hairStyle === 'messy') {
+          px(s, hx + 2, hy - 5, 4, 4, hairHi);
+          px(s, hx + 8, hy - 6, 4, 5, hair);
+          px(s, hx + 13, hy - 4, 3, 3, hairHi);
+        }
+      } else {
+        if (hairStyle === 'spiky') {
+          px(s, hx + 1, hy - 2, 16, 6, hair);
+          px(s, hx - 1, hy + 2, 4, 7, hairLo);
+          px(s, hx + 3, hy + 3, 13, 3, hairHi);
+          px(s, hx + 2, hy - 5, 4, 4, hairHi);
+          px(s, hx + 7, hy - 6, 4, 5, hair);
+          px(s, hx + 12, hy - 5, 4, 4, hairHi);
+        } else if (hairStyle === 'messy') {
+          px(s, hx, hy - 3, 18, 7, hair);
+          px(s, hx - 2, hy + 1, 4, 7, hairLo);
+          px(s, hx + 2, hy - 5, 5, 3, hairHi);
+          px(s, hx + 9, hy - 4, 6, 3, hairHi);
+          px(s, hx + 4, hy + 3, 5, 3, hair);
+          px(s, hx + 11, hy + 3, 5, 2, hairHi);
+        } else if (hairStyle === 'quiff') {
+          px(s, hx, hy - 1, 17, 5, hair);
+          px(s, hx - 1, hy + 2, 3, 6, hairLo);
+          px(s, hx + 5, hy - 5, 11, 5, hair);
+          px(s, hx + 7, hy - 4, 8, 2, hairHi);
+          px(s, hx + 4, hy + 3, 11, 2, hairLo);
+        } else if (hairStyle === 'pompadour') {
+          px(s, hx, hy - 2, 17, 6, hair);
+          px(s, hx - 1, hy + 2, 3, 6, hairLo);
+          px(s, hx + 3, hy - 7, 14, 6, hair);
+          px(s, hx + 5, hy - 6, 11, 3, hairHi);
+        } else if (hairStyle === 'side_part') {
+          px(s, hx, hy - 2, 18, 5, hair);
+          px(s, hx + 4, hy - 2, 11, 2, hairHi);
+          px(s, hx - 1, hy + 2, 3, 5, hairLo);
+          px(s, hx + 7, hy + 2, 10, 2, hair);
+        } else if (hairStyle === 'buzzcut') {
+          px(s, hx + 1, hy - 1, 16, 4, hairLo);
+          px(s, hx + 3, hy - 1, 11, 2, hair);
+          px(s, hx, hy + 2, 2, 4, hairLo);
+        } else if (hairStyle === 'bob') {
+          px(s, hx, hy - 2, 18, 6, hair);
+          px(s, hx + 2, hy - 1, 12, 2, hairHi);
+          px(s, hx - 2, hy + 3, 5, 13, hairLo);
+          px(s, hx + 16, hy + 3, 2, 12, hair);
+          px(s, hx + 4, hy + 3, 11, 3, hairHi);
+        } else if (hairStyle === 'long') {
+          px(s, hx, hy - 2, 18, 6, hair);
+          px(s, hx + 2, hy - 1, 12, 2, hairHi);
+          px(s, hx - 2, hy + 3, 5, 19, hairLo);
+          px(s, hx - 1, hy + 5, 2, 16, hair);
+          px(s, hx + 16, hy + 3, 2, 17, hair);
+          px(s, hx + 5, hy + 3, 10, 3, hairHi);
+        } else if (hairStyle === 'ponytail') {
+          px(s, hx, hy - 2, 18, 6, hair);
+          px(s, hx + 3, hy - 1, 11, 2, hairHi);
+          px(s, hx + 4, hy + 3, 11, 2, hairHi);
+          px(s, hx - 2, hy - 3, 4, 4, hairSec);
+          px(s, hx - 6, hy - 2, 5, 15, hairLo);
+          px(s, hx - 5, hy - 1, 3, 12, hair);
+        } else if (hairStyle === 'pigtails') {
+          px(s, hx, hy - 2, 18, 6, hair);
+          px(s, hx + 3, hy - 1, 11, 2, hairHi);
+          px(s, hx + 4, hy + 3, 11, 2, hairHi);
+          px(s, hx - 3, hy, 3, 3, hairSec);
+          px(s, hx - 5, hy + 2, 4, 15, hairLo);
+          px(s, hx - 4, hy + 3, 2, 13, hair);
+          px(s, hx + 17, hy + 1, 3, 14, hair);
+          px(s, hx + 18, hy + 2, 2, 11, hairHi);
+        } else if (hairStyle === 'side_fringe' || hairStyle === 'fringe') {
+          px(s, hx, hy - 2, 18, 6, hair);
+          px(s, hx + 2, hy - 1, 13, 2, hairHi);
+          px(s, hx - 2, hy + 3, 4, 15, hairLo);
+          px(s, hx + 3, hy + 2, 13, 3, hair);
+          px(s, hx + 9, hy + 4, 7, 3, hairHi);
+        } else if (hairStyle === 'braided_crown' || hairStyle === 'braids') {
+          px(s, hx, hy - 3, 18, 7, hair);
+          for (let bx = 1; bx <= 14; bx += 3) {
+            px(s, hx + bx, hy - 2, 2, 3, hairHi);
+            px(s, hx + bx + 1, hy - 1, 2, 3, hairLo);
+          }
+          px(s, hx - 2, hy + 3, 4, 12, hairLo);
+        } else if (hairStyle === 'princess_bun' || hairStyle === 'bun') {
+          px(s, hx, hy - 2, 18, 6, hair);
+          px(s, hx + 3, hy - 1, 11, 2, hairHi);
+          px(s, hx + 4, hy - 8, 9, 6, hair);
+          px(s, hx + 5, hy - 7, 7, 3, hairHi);
+          px(s, hx + 6, hy - 3, 5, 1, hairSec);
+          px(s, hx - 1, hy + 3, 3, 9, hairLo);
+        } else if (hairStyle === 'mohawk') {
+          px(s, hx + 5, hy - 7, 7, 11, hair);
+          px(s, hx + 7, hy - 6, 4, 9, hairHi);
+          px(s, hx, hy + 3, 2, 4, hairLo);
+        } else {
+          // curls / afro
+          px(s, hx - 2, hy - 4, 21, 8, hair);
+          px(s, hx + 2, hy - 4, 6, 3, hairHi);
+          px(s, hx + 10, hy - 3, 6, 3, hairHi);
+          px(s, hx - 3, hy + 2, 5, 8, hairLo);
+          px(s, hx + 16, hy + 2, 3, 7, hair);
+        }
+      }
+    }
+
+    // 8. 2008 HATS & HEADGEAR SUITE
+    if (hatStyle === 'crown') {
+      px(s, hx + 3, hy - 6, 13, 5, '#facc15');
+      px(s, hx + 4, hy - 8, 2, 3, '#fef08a');
+      px(s, hx + 8, hy - 9, 3, 4, '#fef08a');
+      px(s, hx + 13, hy - 8, 2, 3, '#facc15');
+      px(s, hx + 8, hy - 4, 2, 2, '#dc2626');
+      px(s, hx + 5, hy - 4, 1, 1, '#38bdf8');
+      px(s, hx + 12, hy - 4, 1, 1, '#38bdf8');
+      px(s, hx + 3, hy - 2, 13, 1, '#ca8a04');
+    } else if (hatStyle === 'tiara') {
+      px(s, hx + 4, hy - 5, 11, 3, '#e2e8f0');
+      px(s, hx + 6, hy - 7, 7, 3, '#f8fafc');
+      px(s, hx + 8, hy - 8, 3, 3, '#ffffff');
+      px(s, hx + 8, hy - 5, 2, 2, '#ec4899');
+    } else if (hatStyle === 'headphones') {
+      px(s, hx + 1, hy - 3, 16, 3, '#475569');
+      px(s, hx - 2, hy + 6, 4, 7, '#1e293b');
+      px(s, hx - 1, hy + 7, 2, 4, hatCol);
+      px(s, hx + 16, hy + 6, 3, 6, '#1e293b');
+      px(s, hx + 17, hy + 7, 1, 3, hatCol);
+    } else if (hatStyle === 'cap') {
+      px(s, hx, hy - 3, 17, 6, hatCol);
+      px(s, hx + 2, hy - 3, 11, 2, hatHi);
+      if (!facingBack) {
+        px(s, hx + 7, hy + 2, 12, 3, hatLo);
+        px(s, hx + 8, hy + 2, 10, 1, hatCol);
+      }
+    } else if (hatStyle === 'beanie' || hatStyle === 'pom_beanie') {
+      px(s, hx, hy - 5, 18, 8, hatCol);
+      px(s, hx + 1, hy - 3, 16, 2, hatSec);
+      px(s, hx + 2, hy - 5, 12, 2, hatHi);
+      px(s, hx - 1, hy + 1, 19, 3, hatLo);
+      px(s, hx + 6, hy - 9, 5, 4, '#f8fafc');
+    } else if (hatStyle === 'rasta_beanie') {
+      px(s, hx - 1, hy - 5, 20, 8, '#16a34a');
+      px(s, hx, hy - 3, 18, 2, '#eab308');
+      px(s, hx - 1, hy - 1, 20, 3, '#dc2626');
+      px(s, hx - 1, hy + 2, 18, 2, '#18181b');
+      // Dark dreadlocks hanging on sides
+      px(s, hx - 3, hy + 4, 4, 12, '#27272a');
+      px(s, hx + 16, hy + 4, 3, 11, '#18181b');
+    } else if (hatStyle === 'skull_cap') {
+      px(s, hx, hy - 4, 18, 8, '#18181b');
+      px(s, hx + 2, hy - 4, 11, 2, '#3f3f46');
+      // Pixel skull emblem on front
+      if (!facingBack) {
+        px(s, hx + 8, hy - 2, 5, 4, '#f8fafc');
+        px(s, hx + 9, hy - 1, 1, 1, '#18181b');
+        px(s, hx + 11, hy - 1, 1, 1, '#18181b');
+      }
+    } else if (hatStyle === 'santa_hat') {
+      px(s, hx, hy - 6, 17, 7, '#dc2626');
+      px(s, hx + 3, hy - 9, 11, 4, '#ef4444');
+      px(s, hx - 2, hy - 6, 6, 6, '#b91c1c');
+      // White fluffy trim & pom-pom
+      px(s, hx - 1, hy, 20, 4, '#ffffff');
+      px(s, hx, hy + 1, 18, 2, '#e2e8f0');
+      px(s, hx - 5, hy - 2, 5, 5, '#ffffff');
+    } else if (hatStyle === 'reindeer_antlers') {
+      px(s, hx + 1, hy - 1, 16, 2, '#78350f');
+      // Left antler branches
+      px(s, hx - 2, hy - 9, 3, 9, '#92400e');
+      px(s, hx - 5, hy - 7, 3, 2, '#b45309');
+      px(s, hx + 1, hy - 6, 2, 2, '#b45309');
+      // Right antler branches
+      px(s, hx + 16, hy - 9, 3, 9, '#92400e');
+      px(s, hx + 19, hy - 7, 3, 2, '#b45309');
+      px(s, hx + 14, hy - 6, 2, 2, '#b45309');
+    } else if (hatStyle === 'bunny_ears') {
+      px(s, hx + 2, hy - 12, 5, 11, '#ffffff');
+      px(s, hx + 3, hy - 10, 3, 8, '#f472b6');
+      px(s, hx + 11, hy - 12, 5, 11, '#ffffff');
+      px(s, hx + 12, hy - 10, 3, 8, '#f472b6');
+    } else if (hatStyle === 'cat_ears') {
+      px(s, hx + 1, hy - 6, 5, 5, hatCol);
+      px(s, hx + 2, hy - 4, 3, 3, '#f472b6');
+      px(s, hx + 12, hy - 6, 5, 5, hatCol);
+      px(s, hx + 13, hy - 4, 3, 3, '#f472b6');
+    } else if (hatStyle === 'beret') {
+      px(s, hx - 2, hy - 4, 19, 5, hatCol);
+      px(s, hx, hy - 4, 13, 2, hatHi);
+      px(s, hx + 6, hy - 6, 3, 2, hatLo);
+    } else if (hatStyle === 'top_hat') {
+      px(s, hx - 3, hy, 24, 3, '#1e293b');
+      px(s, hx + 1, hy - 11, 16, 11, '#0f172a');
+      px(s, hx + 3, hy - 10, 5, 9, '#334155');
+      px(s, hx + 1, hy - 3, 16, 2, hatSec);
+    } else if (hatStyle === 'wizard_hat') {
+      px(s, hx - 4, hy, 26, 3, hatLo);
+      px(s, hx + 1, hy - 5, 16, 5, hatCol);
+      px(s, hx + 4, hy - 10, 11, 5, hatCol);
+      px(s, hx + 7, hy - 14, 6, 4, hatHi);
+      px(s, hx + 9, hy - 12, 2, 2, '#fde047');
+      px(s, hx + 5, hy - 4, 2, 2, '#fde047');
+    } else if (hatStyle === 'knight_helmet') {
+      px(s, hx - 1, hy - 4, 20, 19, '#94a3b8');
+      px(s, hx + 2, hy - 3, 12, 4, '#e2e8f0');
+      px(s, hx + 6, hy - 9, 5, 5, '#dc2626');
+      if (!facingBack) {
+        px(s, hx + 4, hy + 5, 13, 6, '#475569');
+        px(s, hx + 6, hy + 7, 10, 2, '#0f172a');
+      }
+    } else if (hatStyle === 'army_helmet') {
+      px(s, hx - 1, hy - 5, 20, 8, '#3f6212');
+      px(s, hx + 2, hy - 4, 13, 3, '#65a30d');
+      px(s, hx + 7, hy - 9, 3, 4, '#eab308');
+      px(s, hx + 8, hy - 11, 1, 2, '#fef08a');
+    } else if (hatStyle === 'cowboy_hat') {
+      px(s, hx - 4, hy, 26, 3, '#78350f');
+      px(s, hx - 3, hy - 1, 24, 1, '#b45309');
+      px(s, hx + 1, hy - 7, 16, 7, '#92400e');
+      px(s, hx + 3, hy - 6, 5, 4, '#b45309');
+      px(s, hx + 1, hy - 2, 16, 2, '#451a03');
+    } else if (hatStyle === 'sombrero') {
+      px(s, hx - 6, hy - 1, 30, 4, '#eab308');
+      px(s, hx - 5, hy, 28, 2, '#dc2626');
+      px(s, hx + 2, hy - 8, 14, 7, '#ca8a04');
+      px(s, hx + 4, hy - 7, 10, 3, '#fde047');
+    } else if (hatStyle === 'bear_earflap_hat') {
+      px(s, hx - 1, hy - 5, 20, 8, '#78350f');
+      px(s, hx + 2, hy - 4, 14, 4, '#92400e');
+      px(s, hx - 1, hy - 8, 5, 4, '#78350f');
+      px(s, hx + 14, hy - 8, 5, 4, '#78350f');
+      px(s, hx - 2, hy + 2, 4, 10, '#78350f');
+      px(s, hx + 16, hy + 2, 3, 9, '#78350f');
+    } else if (hatStyle === 'devil_horns') {
+      px(s, hx + 1, hy - 6, 3, 5, '#dc2626');
+      px(s, hx, hy - 8, 2, 3, '#ef4444');
+      px(s, hx + 14, hy - 6, 3, 5, '#dc2626');
+      px(s, hx + 16, hy - 8, 2, 3, '#ef4444');
+    } else if (hatStyle === 'angel_halo') {
+      px(s, hx + 3, hy - 8, 12, 2, '#fde047');
+      px(s, hx + 5, hy - 9, 8, 1, '#ffffff');
+      px(s, hx + 5, hy - 6, 8, 1, '#ca8a04');
+    } else if (hatStyle === 'flower_clip') {
+      px(s, hx + 1, hy, 5, 5, '#fb7185');
+      px(s, hx + 2, hy + 1, 3, 3, '#fda4af');
+      px(s, hx + 3, hy + 2, 1, 1, '#fef08a');
+    }
   }
 
   const oriented = makeOffscreen(W, H);
@@ -787,46 +1048,95 @@ export function renderExtendedAvatarSprite(
     ctx.fill();
   }
 
-  // Crisp 1px solid #141414 outer silhouette outline pass
-  const srcImg = oriented.ctx.getImageData(0, 0, W, H);
-  const srcData = srcImg.data;
-  const outlined = makeOffscreen(W, H);
-  const outImg = outlined.ctx.createImageData(W, H);
-  const outData = outImg.data;
-
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const idx = (y * W + x) * 4;
-      if (srcData[idx + 3] > 128) {
-        outData[idx] = srcData[idx];
-        outData[idx + 1] = srcData[idx + 1];
-        outData[idx + 2] = srcData[idx + 2];
-        outData[idx + 3] = 255;
-      } else {
-        const hasNeighbor =
-          (x > 0 && srcData[idx - 4 + 3] > 128) ||
-          (x < W - 1 && srcData[idx + 4 + 3] > 128) ||
-          (y > 0 && srcData[idx - W * 4 + 3] > 128) ||
-          (y < H - 1 && srcData[idx + W * 4 + 3] > 128);
-        if (hasNeighbor) {
-          outData[idx] = 0x14;
-          outData[idx + 1] = 0x14;
-          outData[idx + 2] = 0x14;
-          outData[idx + 3] = 255;
-        }
-      }
-    }
-  }
-
-  outlined.ctx.putImageData(outImg, 0, 0);
+  const outlinedCanvas = applyCharcoalOutline(oriented.ctx, W, H);
   if (inWater) {
     const clipH = baseY - 14;
-    ctx.drawImage(outlined.canvas, 0, 0, W, clipH, 0, 8, W, clipH);
+    ctx.drawImage(outlinedCanvas, 0, 0, W, clipH, 0, 8, W, clipH);
     px(ctx, cx - 11, baseY - 7, 22, 2, 'rgba(224, 242, 254, 0.85)');
   } else {
-    ctx.drawImage(outlined.canvas, 0, 0);
+    ctx.drawImage(outlinedCanvas, 0, 0);
   }
 
+  return canvas;
+}
+
+const wardrobeThumbCache = new Map<string, HTMLCanvasElement>();
+
+/**
+ * Renders a 40x40 offscreen-cached 2008 pixel-art garment/hat/hair/accessory thumbnail
+ * for the Wardrobe ("Change Your Looks") grid.
+ */
+export function renderWardrobeItemThumbnail(
+  subCategory: WardrobeSubCategoryId | string,
+  itemId: string,
+  primaryColor: string,
+  secondaryColor: string,
+  gender: 'M' | 'F'
+): HTMLCanvasElement {
+  const key = `${subCategory}|${itemId}|${primaryColor}|${secondaryColor}|${gender}`;
+  const cached = wardrobeThumbCache.get(key);
+  if (cached) return cached;
+
+  const { canvas, ctx } = makeOffscreen(40, 40);
+  const baseLook: LookConfig = {
+    gender,
+    skinColor: '#f5cba7',
+    hairStyle: subCategory === 'hair' ? (itemId as LookConfig['hairStyle']) : 'bald',
+    hairColor: primaryColor || '#6e3f23',
+    hairSecondaryColor: secondaryColor || '#f43f5e',
+    expression: subCategory === 'face' ? (itemId as LookConfig['expression']) : 'happy',
+    shirtStyle: subCategory === 'tops' ? (itemId as LookConfig['shirtStyle']) : 'tee',
+    shirtColor: subCategory === 'tops' ? primaryColor : '#cbd5e1',
+    shirtSecondaryColor: secondaryColor || '#f8fafc',
+    bottomsStyle: subCategory === 'bottoms' ? (itemId as LookConfig['bottomsStyle']) : 'jeans',
+    pantsColor: subCategory === 'bottoms' ? primaryColor : '#475569',
+    pantsSecondaryColor: secondaryColor || '#eab308',
+    shoesStyle: subCategory === 'shoes' ? (itemId as LookConfig['shoesStyle']) : 'sneakers',
+    shoesColor: subCategory === 'shoes' ? primaryColor : '#1e293b',
+    shoesSecondaryColor: secondaryColor || '#f8fafc',
+    hatStyle: subCategory === 'hats' ? (itemId as LookConfig['hatStyle']) : 'none',
+    hatColor: primaryColor || '#dc2626',
+    hatSecondaryColor: secondaryColor || '#facc15',
+    glassesStyle: subCategory === 'glasses' ? (itemId as LookConfig['glassesStyle']) : 'none',
+    glassesColor: primaryColor || '#18181b',
+    beardStyle: subCategory === 'beards_masks' ? (itemId as LookConfig['beardStyle']) : 'none',
+    beardColor: primaryColor || '#6e3f23',
+    neckStyle: subCategory === 'neck' ? (itemId as LookConfig['neckStyle']) : 'none',
+    beltStyle: subCategory === 'belts' ? (itemId as LookConfig['beltStyle']) : 'none',
+    backStyle: subCategory === 'back' ? (itemId as LookConfig['backStyle']) : 'none',
+    accessory: 'none',
+    accessoryColor: primaryColor || '#facc15',
+    accessorySecondaryColor: secondaryColor || '#dc2626',
+  };
+
+  const fullAvatar = renderExtendedAvatarSprite(
+    baseLook,
+    0,
+    'stand',
+    0,
+    false,
+    '#0ea5e9',
+    false,
+    1,
+    subCategory === 'back' ? 3 : 7
+  );
+
+  // Crop the relevant anatomical region into the 40x40 thumbnail cell
+  if (subCategory === 'hair' || subCategory === 'hats' || subCategory === 'face' || subCategory === 'glasses' || subCategory === 'beards_masks') {
+    ctx.drawImage(fullAvatar, 6, 3, 40, 36, 0, 2, 40, 36);
+  } else if (subCategory === 'tops' || subCategory === 'neck' || subCategory === 'back') {
+    ctx.drawImage(fullAvatar, 6, 22, 40, 30, 0, 5, 40, 30);
+  } else if (subCategory === 'belts') {
+    ctx.drawImage(fullAvatar, 6, 32, 40, 24, 0, 8, 40, 24);
+  } else if (subCategory === 'bottoms') {
+    ctx.drawImage(fullAvatar, 6, 36, 40, 30, 0, 5, 40, 30);
+  } else if (subCategory === 'shoes') {
+    ctx.drawImage(fullAvatar, 6, 44, 40, 28, 0, 6, 40, 28);
+  } else {
+    ctx.drawImage(fullAvatar, 6, 8, 40, 58, 4, 1, 32, 38);
+  }
+
+  wardrobeThumbCache.set(key, canvas);
   return canvas;
 }
 
@@ -1885,6 +2195,86 @@ export function drawExtendedFurniSprite(
     fillIsoDiamond(ctx, cx, cy, 18, 9, shadeHex(rCol, 22), '#ffffff', rTrim);
     return true;
   }
+
+  // --- REDEEMABLE CREDIT FURNI (Taler-Möbel: Coins, Money Sack & 24k Gold Bar) ---
+  if (
+    furniId === 'credit_coin_bronze' ||
+    furniId === 'credit_coin_silver' ||
+    furniId === 'credit_coin_gold'
+  ) {
+    const isGold = furniId === 'credit_coin_gold';
+    const isSilver = furniId === 'credit_coin_silver';
+    const rim = isGold ? '#ca8a04' : isSilver ? '#64748b' : '#9a3412';
+    const face = isGold ? '#facc15' : isSilver ? '#cbd5e1' : '#ea580c';
+    const hi = isGold ? '#fef9c3' : isSilver ? '#ffffff' : '#fed7aa';
+    const deep = isGold ? '#78350f' : isSilver ? '#334155' : '#431407';
+
+    // Velvet display cushion pad underneath coin stack
+    drawSelOutIsoBox(ctx, cx, cy, 5, 4, 18, 9, '#7f1d1d', 0, 0, true);
+    fillIsoDiamond(ctx, cx, cy - 5, 16, 8, '#b91c1c', '#f87171', '#450a0a');
+
+    // Stacked metallic coins + upright main embossed PIXL coin medallion
+    drawSelOutIsoBox(ctx, cx, cy, 9, 4, 11, 5, face, -5, 1);
+    drawSelOutIsoBox(ctx, cx, cy, 12, 4, 11, 5, face, 4, -1);
+    drawSelOutRect(ctx, cx - 10, cy - 33, 20, 20, rim, hi, deep);
+    drawSelOutRect(ctx, cx - 8, cy - 31, 16, 16, face, hi, rim);
+    // Embossed 'P' & numeral pixel detail
+    px(ctx, cx - 4, cy - 28, 2, 10, deep);
+    px(ctx, cx - 3, cy - 29, 2, 10, hi);
+    px(ctx, cx - 1, cy - 29, 5, 2, hi);
+    px(ctx, cx + 2, cy - 27, 2, 3, hi);
+    px(ctx, cx - 1, cy - 24, 4, 2, hi);
+    // Animated sparkle glint
+    if (frame % 2 === 0) {
+      px(ctx, cx - 7, cy - 30, 3, 1, '#ffffff');
+      px(ctx, cx - 6, cy - 31, 1, 3, '#ffffff');
+    }
+    return true;
+  }
+
+  if (furniId === 'credit_money_bag') {
+    // 2008 Canvas Money Sack (20c): tied with crimson ribbon, spilling gold Taler coins
+    drawSelOutIsoBox(ctx, cx, cy, 5, 4, 18, 9, '#78350f');
+    // Spilling gold coins around base
+    drawSelOutRect(ctx, cx - 15, cy - 8, 6, 4, '#facc15', '#fef9c3', '#a16207');
+    drawSelOutRect(ctx, cx + 10, cy - 7, 6, 4, '#eab308', '#fef9c3', '#854d0e');
+    // Plump canvas sack belly
+    drawSelOutRect(ctx, cx - 12, cy - 24, 24, 17, '#d97706', '#fde68a', '#78350f');
+    drawSelOutRect(ctx, cx - 14, cy - 21, 28, 12, '#f59e0b', '#fef3c7', '#92400e');
+    ditherIsoFace(ctx, cx - 10, cy - 22, 20, 12, '#f59e0b', '#d97706');
+    // Crimson ribbon tie neck + flared sack ruffled top
+    drawSelOutRect(ctx, cx - 7, cy - 28, 14, 4, '#dc2626', '#fca5a5', '#7f1d1d');
+    drawSelOutRect(ctx, cx - 9, cy - 34, 18, 6, '#f59e0b', '#fef3c7', '#92400e');
+    px(ctx, cx - 5, cy - 35, 10, 2, '#facc15');
+    // Embossed gold '$' / '20' emblem on front of sack
+    px(ctx, cx - 3, cy - 20, 6, 2, '#fef9c3');
+    px(ctx, cx - 3, cy - 18, 2, 2, '#fef9c3');
+    px(ctx, cx - 3, cy - 16, 6, 2, '#fef9c3');
+    px(ctx, cx + 1, cy - 14, 2, 2, '#fef9c3');
+    px(ctx, cx - 3, cy - 12, 6, 2, '#fef9c3');
+    px(ctx, cx - 1, cy - 22, 2, 12, '#fef08a');
+    return true;
+  }
+
+  if (furniId === 'credit_gold_bar') {
+    // 2008 24k PIXL Gold Bullion Ingot (50c): heavy trapezoidal isometric gold bar with specular sheen
+    drawSelOutIsoBox(ctx, cx, cy, 10, 9, 22, 11, '#ca8a04', 0, 0, true);
+    drawSelOutIsoBox(ctx, cx, cy, 16, 7, 18, 9, '#eab308', 0, 0, true);
+    fillIsoDiamond(ctx, cx, cy - 16, 16, 8, '#facc15', '#ffffff', '#a16207', '#fde047');
+    // Diagonal white/gold specular reflection bar across bullion top & side
+    px(ctx, cx - 9, cy - 18, 8, 2, '#fef9c3');
+    px(ctx, cx - 6, cy - 16, 6, 2, '#ffffff');
+    px(ctx, cx - 12, cy - 10, 4, 5, '#fef08a');
+    // Stamped '50c' vault mark on top
+    px(ctx, cx - 2, cy - 17, 5, 3, '#854d0e');
+    px(ctx, cx - 1, cy - 16, 3, 1, '#fef9c3');
+    if (frame % 2 === 0) {
+      px(ctx, cx + 6, cy - 21, 3, 1, '#ffffff');
+      px(ctx, cx + 7, cy - 22, 1, 3, '#ffffff');
+    }
+    return true;
+  }
+
   return false;
 }
 

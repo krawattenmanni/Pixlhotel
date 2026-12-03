@@ -765,9 +765,9 @@ test('The Lido & Rooftop Pool multi-level isometric heightmaps, pool ladders, di
   assert.deepEqual(backWater, foundWater);
 });
 
-test('108-item DB Catalogue seeds across 10 sections, 64 shaped badges exist, and 5-slot badge equipping works cleanly', () => {
-  assert.equal(CATALOG_PAGES_SEED.length, 10);
-  assert.ok(FURNI_CATALOGUE.length >= 108, `Expected >= 108 items, got ${FURNI_CATALOGUE.length}`);
+test('113-item DB Catalogue seeds across 11 sections (including Credit Exchange), 64 shaped badges exist, and 5-slot badge equipping works cleanly', () => {
+  assert.equal(CATALOG_PAGES_SEED.length, 11);
+  assert.ok(FURNI_CATALOGUE.length >= 113, `Expected >= 113 items, got ${FURNI_CATALOGUE.length}`);
   assert.equal(CATALOG_ITEMS_SEED.length, FURNI_CATALOGUE.length);
 
   const playerWithMany = {
@@ -1236,6 +1236,104 @@ test('100% Habbo -> PIXL text sweep across all badges/furni and 64+ unique custo
     signatures.set(sig, `${b.code} (${b.id})`);
   }
 });
+
+import {
+  awardPaydayReward,
+  claimDailyQuestReward,
+  claimDailyStreakReward,
+  DAILY_CLAIM_COOLDOWN_MS,
+  DAILY_STREAK_REWARDS,
+  getDailyStreakStatus,
+  PAYDAY_INTERVAL_SECONDS,
+  recordDailyQuestEvent,
+  redeemCreditFurniInRoom,
+} from './economy';
+
+test('Free-To-Play Taler Earning System: Payday timer (+50c/+25d), 7-Day Daily Streak (24h anti-cheat cooldown), 3 Daily Quests (+35c each), and Redeemable Credit Furni (1c..50c)', () => {
+  // 1. In-Game Payday (+50c & +25d every 900s)
+  assert.equal(PAYDAY_INTERVAL_SECONDS, 900);
+  const paydayRes = awardPaydayReward(INITIAL_PLAYER_STATE);
+  assert.equal(paydayRes.creditsAwarded, 50);
+  assert.equal(paydayRes.ducketsAwarded, 25);
+  assert.equal(paydayRes.player.credits, INITIAL_PLAYER_STATE.credits + 50);
+  assert.equal(paydayRes.player.duckets, INITIAL_PLAYER_STATE.duckets + 25);
+
+  // 2. 7-Day Daily Check-In Streak (Day 1: 100c -> Day 7: 500c + 50d) with 24h anti-cheat cooldown
+  assert.equal(DAILY_STREAK_REWARDS.length, 7);
+  let p: typeof INITIAL_PLAYER_STATE = {
+    ...INITIAL_PLAYER_STATE,
+    dailyStreakCount: 0,
+    lastDailyClaimAt: 0,
+  };
+  const t0 = 1_700_000_000_000;
+  const day1 = claimDailyStreakReward(p, t0);
+  assert.equal(day1.ok, true);
+  assert.equal(day1.reward?.day, 1);
+  assert.equal(day1.reward?.credits, 100);
+  p = day1.player;
+
+  // Immediate double-claim within 24h is blocked
+  const doubleClaim = claimDailyStreakReward(p, t0 + 60_000);
+  assert.equal(doubleClaim.ok, false);
+  assert.equal(getDailyStreakStatus(p, t0 + 60_000).canClaim, false);
+
+  // Claiming after 24h advances to Day 2 (150c) up through Day 7 (500c + 50d)
+  let curTime = t0;
+  for (let expectedDay = 2; expectedDay <= 7; expectedDay++) {
+    curTime += DAILY_CLAIM_COOLDOWN_MS + 1000;
+    const claimRes = claimDailyStreakReward(p, curTime);
+    assert.equal(claimRes.ok, true);
+    assert.equal(claimRes.reward?.day, expectedDay);
+    p = claimRes.player;
+  }
+  assert.equal(p.dailyStreakCount, 7);
+
+  // 3. 3 Rotating Daily Hotel Quests (+35c each)
+  let qp: typeof INITIAL_PLAYER_STATE = {
+    ...INITIAL_PLAYER_STATE,
+    currentRoomId: 'welcome_lounge',
+  };
+  const dateKey = '2026-12-01';
+  qp = recordDailyQuestEvent(qp, { type: 'lido_dive' }, dateKey);
+  qp = recordDailyQuestEvent(qp, { type: 'visit_room', roomId: 'the_lido' }, dateKey);
+  qp = recordDailyQuestEvent(qp, { type: 'visit_room', roomId: 'club_mammoth' }, dateKey);
+  qp = recordDailyQuestEvent(qp, { type: 'friendly_action' }, dateKey);
+
+  for (const qId of ['lido_dive', 'hotel_explorer', 'friendly_pixl'] as const) {
+    const qClaim = claimDailyQuestReward(qp, qId, dateKey);
+    assert.equal(qClaim.ok, true);
+    assert.equal(qClaim.rewardCredits, 35);
+    qp = qClaim.player;
+    // Double-claim blocked
+    const dupQ = claimDailyQuestReward(qp, qId, dateKey);
+    assert.equal(dupQ.ok, false);
+  }
+  assert.equal(qp.credits, INITIAL_PLAYER_STATE.credits + 105);
+
+  // 4. Redeemable Credit Furni (1c, 5c, 10c, 20c, 50c)
+  const creditItems = [
+    { id: 'credit_coin_bronze', val: 1 },
+    { id: 'credit_coin_silver', val: 5 },
+    { id: 'credit_coin_gold', val: 10 },
+    { id: 'credit_money_bag', val: 20 },
+    { id: 'credit_gold_bar', val: 50 },
+  ];
+  for (const ci of creditItems) {
+    const buyRes = buyCatalogueItem({ ...INITIAL_PLAYER_STATE, credits: 200 }, ci.id, 1);
+    assert.equal(buyRes.ok, true);
+    assert.equal(buyRes.player.credits, 200 - ci.val);
+
+    const placed = [
+      { uid: `uid-${ci.id}`, furniId: ci.id, x: 3, y: 3, z: 0, dir: 0 as const, state: 0 },
+    ];
+    const redeemRes = redeemCreditFurniInRoom(buyRes.player, placed, `uid-${ci.id}`);
+    assert.equal(redeemRes.ok, true);
+    assert.equal(redeemRes.creditsAwarded, ci.val);
+    assert.equal(redeemRes.player.credits, 200);
+    assert.equal(redeemRes.placedFurni.length, 0);
+  }
+});
+
 
 
 

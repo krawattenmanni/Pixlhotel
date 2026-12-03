@@ -13,6 +13,7 @@ interface FurniInfoStandProps {
   onRotate: (uid: string) => void;
   onStartMove: (uid: string) => void;
   onPickup: (uid: string) => void;
+  onRedeemCreditFurni?: (uid: string) => void;
   onSaveStickyNote?: (uid: string, note: StickyNoteData) => void;
 }
 
@@ -63,9 +64,11 @@ export function FurniInfoStand({
   onRotate,
   onStartMove,
   onPickup,
+  onRedeemCreditFurni,
   onSaveStickyNote,
 }: FurniInfoStandProps) {
   const def = findFurniDef(furni.furniId);
+  const redeemCredits = Number(def?.redeemCredits ?? 0);
   const isSticky = Boolean(def?.isStickyNote || furni.stickyNote);
   const currentSticky: StickyNoteData = furni.stickyNote ?? {
     color: 'yellow',
@@ -202,16 +205,37 @@ export function FurniInfoStand({
         </div>
       )}
 
+      {/* Credit Furni Value Plaque */}
+      {redeemCredits > 0 && (
+        <div
+          data-testid="credit-furni-value-badge"
+          className="border border-black bg-[#fef08a] px-2.5 py-1 text-[10px] font-bold text-[#78350f] shadow-[0_1px_0_#000000]"
+        >
+          Exchange Value: <strong>+{redeemCredits} Taler (Credits)</strong>
+        </div>
+      )}
+
       {/* White Pill Action Buttons */}
       <div className="flex flex-wrap items-center justify-end gap-1 pt-0.5">
-        <button
-          type="button"
-          onClick={() => onUse(furni.uid)}
-          data-testid="furni-infostand-use"
-          className={pillBtnClass}
-        >
-          Use
-        </button>
+        {redeemCredits > 0 && canModify && onRedeemCreditFurni ? (
+          <button
+            type="button"
+            onClick={() => onRedeemCreditFurni(furni.uid)}
+            data-testid="furni-infostand-redeem"
+            className="bg-[#4ab501] text-white border border-black rounded-full font-bold text-[11px] px-3 py-1 hover:brightness-110 active:translate-y-[1px] cursor-pointer text-center shadow-[0_1px_0_#000000]"
+          >
+            Redeem (+{redeemCredits}c) / Einlösen
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onUse(furni.uid)}
+            data-testid="furni-infostand-use"
+            className={pillBtnClass}
+          >
+            Use
+          </button>
+        )}
 
         {canModify && (
           <>

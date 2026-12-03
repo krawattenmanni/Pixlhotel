@@ -8,6 +8,7 @@ import {
   Utensils,
   X,
 } from 'lucide-react';
+import { IconCoin } from '../PixelCmsIcons';
 import {
   banzaiTileKey,
   computeBanzaiScores,
@@ -30,7 +31,7 @@ import {
 import { findBadgeDefById } from '../../game/customBadges';
 import { findFurniDef, getEquippedBadges } from '../../game/data';
 import { getLocalizedBadgeMeta, t, type AppTheme } from '../../game/i18n';
-import { computeFurniPlacement } from '../../game/economy';
+import { computeFurniPlacement, PAYDAY_INTERVAL_SECONDS } from '../../game/economy';
 import {
   canStepBetweenTiles,
   deltaToDirection,
@@ -263,6 +264,16 @@ interface HotelClientProps {
     ducketsDelta: number,
     hcDaysDelta: number
   ) => void;
+  onPaydayReward?: () => {
+    creditsAwarded: number;
+    ducketsAwarded: number;
+    message: string;
+  } | void;
+  onRedeemCreditFurni?: (
+    roomId: string,
+    uid: string
+  ) => { ok: boolean; message: string; creditsAwarded: number } | void;
+  onLidoDive?: () => void;
 }
 
 interface SimParticle {
@@ -449,6 +460,9 @@ export function HotelClient({
   onOpenHousekeeping,
   onBanUserFromModTool,
   onGrantUserRewards,
+  onPaydayReward,
+  onRedeemCreditFurni,
+  onLidoDive,
 }: HotelClientProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chatInputRef = useRef<HTMLInputElement>(null);
@@ -528,6 +542,8 @@ export function HotelClient({
 
   const [playerPoseUI, setPlayerPoseUI] = useState<AvatarPose>('stand');
   const [statusToast, setStatusToast] = useState<string | null>(null);
+  const [paydaySecondsLeft, setPaydaySecondsLeft] = useState<number>(PAYDAY_INTERVAL_SECONDS);
+  const [paydayBanner, setPaydayBanner] = useState<string | null>(null);
 
   // Battle Banzai HUD state
   const [banzaiHud, setBanzaiHud] = useState<{
@@ -726,6 +742,9 @@ export function HotelClient({
     onRefreshRoomFurni,
     onUnlockBadge,
     onSwitchRoom,
+    onPaydayReward,
+    onRedeemCreditFurni,
+    onLidoDive,
   });
   latestRef.current = {
     player,
@@ -749,7 +768,36 @@ export function HotelClient({
     onRefreshRoomFurni,
     onUnlockBadge,
     onSwitchRoom,
+    onPaydayReward,
+    onRedeemCreditFurni,
+    onLidoDive,
   };
+
+  // Active 15-minute (900s) In-Client PIXL Payday Timer (+50 Taler & +25 Duckets)
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setPaydaySecondsLeft((prev) => {
+        if (prev <= 1) {
+          const res = latestRef.current.onPaydayReward?.();
+          habboAudio.playCoinsPurchase();
+          const msg =
+            res?.message ??
+            'PIXL Payday! You received +50 Taler & +25 Duckets for hanging out in the hotel!';
+          setPaydayBanner(msg);
+          window.setTimeout(() => {
+            setPaydayBanner((cur) => (cur === msg ? null : cur));
+          }, 9000);
+          return PAYDAY_INTERVAL_SECONDS;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  const paydayCountdownLabel = `${String(Math.floor(paydaySecondsLeft / 60)).padStart(2, '0')}:${String(
+    paydaySecondsLeft % 60
+  ).padStart(2, '0')}`;
 
   const getClientCamera = useCallback((vw: number, vh: number, roomOverride?: RoomDef) => {
     const room = roomOverride ?? latestRef.current.currentRoom;
@@ -1655,6 +1703,7 @@ export function HotelClient({
           spawnParticles(splashPos.x, splashPos.y + 8, '#7dd3fc', 16);
           spawnParticles(splashPos.x, splashPos.y + 4, '#ffffff', 10);
           latestRef.current.onUnlockBadge?.('badge_lido');
+          latestRef.current.onLidoDive?.();
           showToast('SPLASH! Awesome dive into The Lido Pool!');
           broadcastAvatarMove({
             targetX: ex,
@@ -1779,6 +1828,7 @@ export function HotelClient({
                   progress: 0,
                 };
                 habboAudio.playUiClick();
+                latestRef.current.onLidoDive?.();
               }
             } else if (arrChar === 'w') {
               sim.swimwearActive = true;
@@ -2955,8 +3005,9 @@ export function HotelClient({
         habboAudio.playUiClick();
         setInfoTarget(null);
         setSelectedPetId(null);
+        const alreadySelected = selectedFurniUid === clickedFurni.uid;
         setSelectedFurniUid(clickedFurni.uid);
-        if (isInteractive) {
+        if (isInteractive || (alreadySelected && def?.redeemCredits && def.redeemCredits > 0)) {
           handleUseFurni(clickedFurni);
         }
         return;
@@ -3006,6 +3057,22 @@ export function HotelClient({
         mode: chatMode,
         bubbleStyle,
       });
+      return;
+    }
+
+    if (def.redeemCredits && def.redeemCredits > 0) {
+      if (!canEditRoom) {
+        showToast('Only the room owner can redeem Credit Furni in this room.');
+        return;
+      }
+      const res = onRedeemCreditFurni?.(currentRoom.id, targetFurni.uid);
+      habboAudio.playCoinsPurchase();
+      spawnParticles(pt.x, pt.y - 14, '#facc15', 16);
+      setSelectedFurniUid(null);
+      setMovingFurniUid(null);
+      showToast(
+        res?.message ?? `Redeemed ${def.name} for +${def.redeemCredits} Taler (Credits)!`
+      );
       return;
     }
 
@@ -3498,7 +3565,8 @@ export function HotelClient({
           );
         }
       }, 450);
-    } else if (!target.isSelf) {
+    }
+    if (!target.isSelf) {
       onGiveRespect?.(target.username);
     }
 
@@ -3678,6 +3746,22 @@ export function HotelClient({
               </button>
             </div>
           )}
+
+          {/* Active In-Client Payday Countdown Pill (15m cycle: +50 Taler & +25 Duckets) */}
+          <button
+            type="button"
+            data-testid="hud-payday-countdown"
+            onClick={() => {
+              habboAudio.playWindowToggle(!showPursePopover);
+              setShowPursePopover((v) => !v);
+            }}
+            title="PIXL Payday Timer: +50 Taler & +25 Duckets every 15 minutes online!"
+            className="inline-flex items-center gap-1 rounded-[2px] border border-black bg-[#fef08a] px-1.5 py-0.5 text-[10px] font-bold text-[#78350f] hover:bg-[#fde047] cursor-pointer shadow-[inset_0_1px_0_#ffffff]"
+          >
+            <IconCoin />
+            <span>Payday in</span>
+            <span className="font-mono-num text-[#92400e]">{paydayCountdownLabel}</span>
+          </button>
 
           {/* Classic 2008 Square Beveled Zoom Controls (- / 100% / +) */}
           <div
@@ -3862,6 +3946,30 @@ export function HotelClient({
           )}
         </div>
 
+        {/* Classic 2008 Yellow Purse Payday Notification Banner */}
+        {paydayBanner && (
+          <div
+            data-testid="payday-notification-banner"
+            role="status"
+            className="pointer-events-auto fixed top-11 right-3 z-40 flex max-w-[340px] items-start gap-2 border border-black bg-[#fef08a] px-3 py-2 text-[11px] font-bold text-[#111827] shadow-[0_2px_0_#000000,inset_0_1px_0_#ffffff]"
+          >
+            <IconCoin />
+            <div className="flex-1 leading-snug">
+              <div className="text-[10px] uppercase tracking-wider text-[#b45309]">
+                PIXL Coin Purse Alert
+              </div>
+              <div>{paydayBanner}</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPaydayBanner(null)}
+              className="border border-black bg-[#fde047] px-1 text-[10px] font-bold text-black hover:bg-white cursor-pointer"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
         {/* Toast Notification */}
         {statusToast && (
           <div
@@ -4025,6 +4133,10 @@ export function HotelClient({
               habboAudio.playCoinsPurchase();
               onUpdateStickyNote?.(currentRoom.id, uid, note);
               showToast('Sticky Note saved!');
+            }}
+            onRedeemCreditFurni={(uid) => {
+              const target = currentFurni.find((f) => f.uid === uid);
+              if (target) handleUseFurni(target);
             }}
           />
         )}
@@ -4359,6 +4471,15 @@ export function HotelClient({
                     className="font-mono-num font-bold text-[#d97706]"
                   >
                     {player.hcDays} Days
+                  </span>
+                </div>
+                <div
+                  data-testid="purse-payday-countdown"
+                  className="flex items-center justify-between border border-[#d97706] bg-[#fef9c3] px-2.5 py-1.5 text-[10px]"
+                >
+                  <span className="font-bold text-[#92400e]">Next Payday (+50c / +25d):</span>
+                  <span className="font-mono-num font-bold text-[#b45309]">
+                    Payday in {paydayCountdownLabel}
                   </span>
                 </div>
                 <button

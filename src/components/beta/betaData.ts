@@ -341,12 +341,12 @@ export const BETA_MOODLIGHT_PRESETS: {
 ];
 
 export const BETA_FURNI_CATALOG: BetaFurniDef[] = [
-  // Authentic Modern Habbo Studio & Lounge Furniture
+  // Authentic Modern PIXL Studio & Lounge Furniture
   {
     id: 'beta_green_sofa',
     name: 'Lime-Green Club Sofa',
     description:
-      'Plush 2-seat emerald & lime leather Habbo sofa with stitched cushions, armrests, and yellow throw pillows.',
+      'Plush 2-seat emerald & lime leather PIXL sofa with stitched cushions, armrests, and yellow throw pillows.',
     category: 'modern',
     costCredits: 25,
     costDuckets: 40,
@@ -379,7 +379,7 @@ export const BETA_FURNI_CATALOG: BetaFurniDef[] = [
     id: 'beta_lime_fridge',
     name: 'Glowing Retro Mini-Fridge',
     description:
-      'Rounded lime-green & chrome Habbo fridge with glowing glass door, chilled soda cans, and top emblem.',
+      'Rounded lime-green & chrome PIXL fridge with glowing glass door, chilled soda cans, and top emblem.',
     category: 'modern',
     costCredits: 35,
     costDuckets: 60,
@@ -395,7 +395,7 @@ export const BETA_FURNI_CATALOG: BetaFurniDef[] = [
     id: 'beta_globe_lamp',
     name: 'Hanging Globe Ceiling Lamp',
     description:
-      'Suspended frosted white glass sphere casting a warm ambient Habbo room glow.',
+      'Suspended frosted white glass sphere casting a warm ambient PIXL room glow.',
     category: 'modern',
     costCredits: 20,
     costDuckets: 30,
@@ -867,7 +867,7 @@ export const INITIAL_BETA_ROOMS: BetaRoom[] = [
     name: 'PIXL Beta Modern Studio Lounge',
     owner: 'Krawattenmanni',
     description:
-      'Authentic Modern Habbo studio with light-oak plank floors, deep emerald walls, Lime-Green Club Sofas, widescreen TV console, glowing retro mini-fridge, and WIRED automation!',
+      'Authentic Modern PIXL studio with light-oak plank floors, deep emerald walls, Lime-Green Club Sofas, widescreen TV console, glowing retro mini-fridge, and WIRED automation!',
     category: 'Official Beta',
     cols: 10,
     rows: 10,
@@ -1671,46 +1671,46 @@ export const INITIAL_BETA_MARKETPLACE: BetaMarketListing[] = [
 export const INITIAL_BETA_NEWS: BetaNewsItem[] = [
   {
     id: 'bnews-1',
-    title: 'Welcome to PIXL Beta (#/beta): Standalone Modern Habbo Client & Studio Architecture!',
-    tag: 'STAFF BETAPREVIEW',
-    date: 'Nov 2026',
+    title: 'Welcome to PIXL Beta!',
+    tag: 'OFFICIAL LAUNCH',
+    date: 'Dec 2026',
     author: 'KrawattenManni',
     summary:
-      'Staff members (Rank 3+) now have exclusive access to the standalone #/beta portal and modern circular-dock client with sculpted isometric rooms, detailed pets, and WIRED automation.',
+      'Explore the brand-new PIXL Beta portal and standalone modern HTML5 client with sculpted isometric rooms, detailed pets, and WIRED automation.',
     body: [
-      'Welcome to the standalone PIXL Beta portal (#/beta)! This modern Habbo website and HTML5 client runs in complete isolation from the classic 2008 Shockwave Hotel.',
+      'Welcome to the standalone PIXL Beta portal (#/beta)! This modern PIXL website and HTML5 client runs in complete isolation from the classic 2008 Shockwave Hotel.',
       'Explore light-oak plank studios and emerald-grass parks with thick architectural walls, framed sky windows, Lime-Green Club Sofas, widescreen TV consoles, glowing retro mini-fridges, and garden gazebos.',
       'Use the bottom-left circular dock to open the Avatar Actions menu (including numbered Signs 0–10), switch between 6 Saved Outfit slots, or double-click any metallic WIRED box to configure automated room circuits!',
     ],
-    accentFrom: '#00a8e8',
-    accentTo: '#1d4ed8',
+    accentFrom: '#38bdf8',
+    accentTo: '#0284c7',
   },
   {
     id: 'bnews-2',
-    title: 'WIRED Automation Lab & Moodlight Room Dimmers Now Live',
+    title: 'PIXL CMS & Modern Client Live!',
     tag: 'ENGINEERING',
-    date: 'Nov 2026',
-    author: 'HotelManager_Kai',
+    date: 'Dec 2026',
+    author: 'KrawattenManni',
     summary:
-      'Build automated games, secret doors, and custom floorplans with the Floorplan & Moodlight Room Dimmer editor.',
+      'Build automated games, earn 30 Diamonds via User Referrals, and customize floorplans with the Moodlight Room Dimmer editor.',
     body: [
       'Open Room & Dimmer in the top-center floating wallet pill to switch between light-oak wood planks, lush emerald grass, deep emerald walls, and warm terracotta walls.',
-      'You can also reshape your room floorplan tile-by-tile and save up to 6 custom wardrobe outfits for instant 1-click switching during events!',
+      'You can also reshape your room floorplan tile-by-tile, invite friends via your personal User Referral link for +30 Diamonds, and save up to 6 custom wardrobe outfits for instant 1-click switching!',
     ],
-    accentFrom: '#7c3aed',
-    accentTo: '#ec4899',
+    accentFrom: '#0ea5e9',
+    accentTo: '#2563eb',
   },
   {
     id: 'bnews-3',
-    title: 'Player Marketplace & Live Community Camera Feed',
+    title: 'Player Marketplace & Rare Values Exchange',
     tag: 'ECONOMY & SOCIAL',
-    date: 'Nov 2026',
-    author: 'LadyClover',
+    date: 'Dec 2026',
+    author: 'KrawattenManni',
     summary:
       'Snap filtered room photos directly to the Community Feed and trade Diamond Rares on the Player Marketplace with live price history.',
     body: [
       'Open the Beta Camera from the top-left client controls, choose from 5 post-processing filters (Normal, Vibrant, Cyberpunk, Vintage, B&W), and publish your shot straight to the Beta Web Portal.',
-      'Visit the Marketplace tab to inspect historical average prices or list items from your Beta Inventory for Credits.',
+      'Visit the Rare Values and Shop tabs to inspect historical average prices or list items from your Beta Inventory for Credits.',
     ],
     accentFrom: '#10b981',
     accentTo: '#0369a1',

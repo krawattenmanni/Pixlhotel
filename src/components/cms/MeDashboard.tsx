@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Check,
   Copy,
@@ -21,12 +21,21 @@ import {
 } from '../../game/clientFeatures';
 import { findBadgeDefById, getAllBadgeDefs } from '../../game/customBadges';
 import { getEquippedBadges, PROMO_VOUCHERS } from '../../game/data';
+import {
+  DAILY_QUEST_DEFS,
+  DAILY_STREAK_REWARDS,
+  getDailyQuestStepCount,
+  getDailyStreakStatus,
+  getNormalizedDailyQuests,
+  isDailyQuestCompleted,
+} from '../../game/economy';
 import { habboAudio } from '../../game/habboAudio';
 import { getLocalizedBadgeMeta, type AppTheme } from '../../game/i18n';
 import { getPetDef } from '../../game/pets';
 import type {
   CmsTab,
   CustomBadgeDef,
+  DailyQuestId,
   LanguageCode,
   NewsArticle,
   PlayerProfileRecord,
@@ -83,6 +92,9 @@ export interface MeDashboardProps {
   onToggleFriend?: (profileId: string) => { action: 'added' | 'removed' };
   onNavigateTab?: (tab: CmsTab) => void;
   onOpenNewsArticle?: (articleId?: string) => void;
+  onClaimDailyStreak?: () => { ok: boolean; message: string };
+  onClaimDailyQuest?: (questId: DailyQuestId) => { ok: boolean; message: string };
+  onFriendlyAction?: () => void;
 }
 
 interface MinimailMessage {
@@ -270,6 +282,9 @@ export function MeDashboard({
   onToggleFriend,
   onNavigateTab,
   onOpenNewsArticle,
+  onClaimDailyStreak,
+  onClaimDailyQuest,
+  onFriendlyAction,
 }: MeDashboardProps) {
   // Personal Info Card State (#new-personal-info)
   const [editingMotto, setEditingMotto] = useState(false);
@@ -277,6 +292,57 @@ export function MeDashboard({
   const [avatarAction, setAvatarAction] = useState<'stand' | 'wave' | 'dance'>('wave');
   const [showHcExtendRow, setShowHcExtendRow] = useState(false);
   const [hcFeedback, setHcFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // Daily Check-In Streak & Quests State (.cbb.orange "Daily Taler & Quests")
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [dailyFeedback, setDailyFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const streakStatus = useMemo(
+    () => getDailyStreakStatus(player, nowMs),
+    [player, nowMs]
+  );
+  const dailyQuestProgress = useMemo(
+    () => getNormalizedDailyQuests(player),
+    [player]
+  );
+
+  const formatCooldownTimer = (ms: number): string => {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  };
+
+  const handleClaimStreakClick = () => {
+    if (!onClaimDailyStreak) return;
+    const res = onClaimDailyStreak();
+    setDailyFeedback({ ok: res.ok, text: res.message });
+    if (res.ok) {
+      habboAudio.playCoinsPurchase();
+      setNowMs(Date.now());
+    } else {
+      habboAudio.playError();
+    }
+  };
+
+  const handleClaimQuestClick = (questId: DailyQuestId) => {
+    if (!onClaimDailyQuest) return;
+    const res = onClaimDailyQuest(questId);
+    setDailyFeedback({ ok: res.ok, text: res.message });
+    if (res.ok) {
+      habboAudio.playCoinsPurchase();
+    } else {
+      habboAudio.playError();
+    }
+  };
 
   // Minimail State (.cbb.blue "My Messages")
   const [minimails, setMinimails] = useState<MinimailMessage[]>(INITIAL_MINIMAIL);
@@ -395,6 +461,7 @@ export function MeDashboard({
     setMailSubject('');
     setMailBody('');
     setMailToast(`Minimail sent to ${recipient}!`);
+    onFriendlyAction?.();
     setTimeout(() => setMailToast(null), 3500);
   };
 
@@ -1348,6 +1415,189 @@ export function MeDashboard({
               </ul>
             </section>
           )}
+
+          {/* 1B. .cbb.orange (#f66200 header) — "Daily Taler & Quests" (7-Day Streak & 3 Daily Quests) */}
+          <section
+            id="daily-taler-quests"
+            className="cbb orange"
+            data-testid="me-daily-taler-quests-box"
+          >
+            <h2 className="title">Daily Taler &amp; Quests</h2>
+
+            <div className="p-2.5 space-y-2.5">
+              {/* 7-Day Daily Check-In Streak (24h Cooldown) */}
+              <div className="rounded-[2px] border border-[#cccccc] bg-[#fff9f2] p-2 space-y-2">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#000000]">
+                    <IconCoin />
+                    <span>7-Day Check-In Streak</span>
+                  </span>
+                  <span
+                    className="rounded-[2px] border border-[#fc6204] bg-[#fc6204] px-1.5 py-0.5 text-[9px] font-bold text-white"
+                    data-testid="daily-streak-badge"
+                  >
+                    Day {streakStatus.nextDayNumber}/7
+                  </span>
+                </div>
+
+                {/* 7-Day Pixel Reward Track */}
+                <div
+                  className="grid grid-cols-7 gap-1"
+                  data-testid="daily-streak-track"
+                >
+                  {DAILY_STREAK_REWARDS.map((r) => {
+                    const isCompleted =
+                      !streakStatus.canClaim
+                        ? r.day <= (player.dailyStreakCount ?? 0)
+                        : r.day < streakStatus.nextDayNumber;
+                    const isCurrent =
+                      streakStatus.canClaim && r.day === streakStatus.nextDayNumber;
+                    return (
+                      <div
+                        key={r.day}
+                        title={`Day ${r.day}: ${r.label}`}
+                        className={`flex flex-col items-center justify-center rounded-[2px] border px-0.5 py-1 text-center ${
+                          isCompleted
+                            ? 'border-[#3ba800] bg-[#dafdc2] text-[#14532d]'
+                            : isCurrent
+                            ? 'border-[#fc6204] bg-[#ffe8b7] text-[#000000] shadow-[inset_0_0_0_1px_#fc6204]'
+                            : 'border-[#cccccc] bg-white text-[#555555]'
+                        }`}
+                      >
+                        <span className="text-[8px] font-bold">D{r.day}</span>
+                        <span className="text-[8px] font-extrabold leading-tight">
+                          {r.day === 7 ? '500c+' : `${r.credits}c`}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <p className="text-[9px] text-[#555555] leading-tight">
+                  Day 7 Bonus: <strong>500 Taler + 50 Duckets</strong>! Resets if missed for 48h.
+                </p>
+
+                {/* One-tap Beveled Green "Claim Daily Reward »" Button */}
+                {streakStatus.canClaim ? (
+                  <button
+                    type="button"
+                    data-testid="claim-daily-streak-btn"
+                    onClick={handleClaimStreakClick}
+                    className="habbo-btn-green w-full py-1.5 text-[11px] font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <IconCoin />
+                    <span>
+                      Claim Daily Reward (+{streakStatus.nextReward.label}) &raquo;
+                    </span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    data-testid="claim-daily-streak-cooldown"
+                    className="habbo-btn-silver w-full py-1.5 text-[10px] font-bold text-[#555555] cursor-default flex items-center justify-center gap-1"
+                  >
+                    <span>
+                      ✓ Claimed! Next in {formatCooldownTimer(streakStatus.remainingCooldownMs)}
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              {/* 3 Rotating Daily Hotel Quests (+35c each) */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wide text-[#9a3412]">
+                    Daily Hotel Quests (+35c each)
+                  </span>
+                  <span className="text-[9px] font-bold text-[#555555]">
+                    {(dailyQuestProgress.claimedQuestIds ?? []).length}/3 Claimed
+                  </span>
+                </div>
+
+                <div className="divide-y divide-[#cccccc] rounded-[2px] border border-[#cccccc] overflow-hidden">
+                  {DAILY_QUEST_DEFS.map((quest, qIdx) => {
+                    const stepCount = getDailyQuestStepCount(
+                      dailyQuestProgress,
+                      quest.id
+                    );
+                    const completed = isDailyQuestCompleted(
+                      dailyQuestProgress,
+                      quest.id
+                    );
+                    const claimed = (
+                      dailyQuestProgress.claimedQuestIds ?? []
+                    ).includes(quest.id);
+
+                    return (
+                      <div
+                        key={quest.id}
+                        data-testid={`daily-quest-row-${quest.id}`}
+                        className={`flex items-center justify-between gap-2 px-2 py-1.5 ${
+                          qIdx % 2 === 0 ? 'holo-row-odd' : 'holo-row-even'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <p className="truncate text-[10px] font-bold text-[#000000]">
+                              {quest.title}
+                            </p>
+                            <span className="rounded-[2px] bg-[#ffe8b7] border border-[#d97706] px-1 py-0.2 text-[8px] font-bold text-[#78350f] shrink-0">
+                              +{quest.rewardCredits}c
+                            </span>
+                          </div>
+                          <p className="truncate text-[9px] text-[#555555]">
+                            {quest.description}
+                          </p>
+                        </div>
+
+                        <div className="shrink-0">
+                          {claimed ? (
+                            <span
+                              data-testid={`daily-quest-claimed-${quest.id}`}
+                              className="inline-flex items-center gap-0.5 rounded-[2px] border border-[#3ba800] bg-[#dafdc2] px-2 py-0.5 text-[9px] font-bold text-[#14532d]"
+                            >
+                              ✓ +35c
+                            </span>
+                          ) : completed ? (
+                            <button
+                              type="button"
+                              data-testid={`claim-daily-quest-${quest.id}`}
+                              onClick={() => handleClaimQuestClick(quest.id)}
+                              className="habbo-btn-green px-2 py-0.5 text-[10px] font-bold cursor-pointer"
+                            >
+                              Claim +35c
+                            </button>
+                          ) : (
+                            <span
+                              data-testid={`daily-quest-progress-${quest.id}`}
+                              className="inline-block rounded-[2px] border border-[#cccccc] bg-[#ececec] px-2 py-0.5 text-[9px] font-bold text-[#555555]"
+                            >
+                              {stepCount}/{quest.targetCount}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {dailyFeedback && (
+                <p
+                  role="status"
+                  data-testid="daily-taler-feedback"
+                  className={`rounded-[2px] border px-2 py-1 text-[10px] font-bold ${
+                    dailyFeedback.ok
+                      ? 'border-[#3ba800] bg-[#dafdc2] text-[#14532d]'
+                      : 'border-[#000000] bg-[#e2001a] text-white'
+                  }`}
+                >
+                  {dailyFeedback.text}
+                </p>
+              )}
+            </div>
+          </section>
 
           {/* 2. .cbb.blue (#2767a7 header) — "Recommended" Rooms & Communities */}
           <section className="cbb blue" data-testid="me-recommended-box">

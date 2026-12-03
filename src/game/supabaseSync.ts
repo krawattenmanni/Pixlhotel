@@ -14,6 +14,7 @@ import type {
   CatalogItemRow,
   CatalogPageRow,
   CustomBadgeDef,
+  DailyQuestProgress,
   Direction,
   HotelAlertPayload,
   InventoryEntry,
@@ -66,6 +67,10 @@ export interface UserLookExtras {
   respectCount?: number;
   incomingFriendRequests?: string[];
   outgoingFriendRequests?: string[];
+  wardrobeSlots?: (LookConfig | null)[];
+  dailyStreakCount?: number;
+  lastDailyClaimAt?: number;
+  dailyQuests?: DailyQuestProgress;
 }
 
 export interface DbRankRow {
@@ -237,12 +242,30 @@ export function sanitizeUserLook(
     skinColor: typeof raw.skinColor === 'string' ? raw.skinColor : base.skinColor,
     hairStyle: raw.hairStyle ?? base.hairStyle,
     hairColor: typeof raw.hairColor === 'string' ? raw.hairColor : base.hairColor,
+    ...(typeof raw.hairSecondaryColor === 'string' ? { hairSecondaryColor: raw.hairSecondaryColor } : {}),
     expression: raw.expression ?? base.expression,
     shirtStyle: raw.shirtStyle ?? base.shirtStyle,
     shirtColor: typeof raw.shirtColor === 'string' ? raw.shirtColor : base.shirtColor,
+    ...(typeof raw.shirtSecondaryColor === 'string' ? { shirtSecondaryColor: raw.shirtSecondaryColor } : {}),
+    ...(raw.bottomsStyle ? { bottomsStyle: raw.bottomsStyle } : {}),
     pantsColor: typeof raw.pantsColor === 'string' ? raw.pantsColor : base.pantsColor,
+    ...(typeof raw.pantsSecondaryColor === 'string' ? { pantsSecondaryColor: raw.pantsSecondaryColor } : {}),
+    ...(raw.shoesStyle ? { shoesStyle: raw.shoesStyle } : {}),
     shoesColor: typeof raw.shoesColor === 'string' ? raw.shoesColor : base.shoesColor,
+    ...(typeof raw.shoesSecondaryColor === 'string' ? { shoesSecondaryColor: raw.shoesSecondaryColor } : {}),
+    ...(raw.hatStyle ? { hatStyle: raw.hatStyle } : {}),
+    ...(typeof raw.hatColor === 'string' ? { hatColor: raw.hatColor } : {}),
+    ...(typeof raw.hatSecondaryColor === 'string' ? { hatSecondaryColor: raw.hatSecondaryColor } : {}),
+    ...(raw.glassesStyle ? { glassesStyle: raw.glassesStyle } : {}),
+    ...(typeof raw.glassesColor === 'string' ? { glassesColor: raw.glassesColor } : {}),
+    ...(raw.beardStyle ? { beardStyle: raw.beardStyle } : {}),
+    ...(typeof raw.beardColor === 'string' ? { beardColor: raw.beardColor } : {}),
+    ...(raw.neckStyle ? { neckStyle: raw.neckStyle } : {}),
+    ...(raw.beltStyle ? { beltStyle: raw.beltStyle } : {}),
+    ...(raw.backStyle ? { backStyle: raw.backStyle } : {}),
     accessory: raw.accessory ?? base.accessory,
+    ...(typeof raw.accessoryColor === 'string' ? { accessoryColor: raw.accessoryColor } : {}),
+    ...(typeof raw.accessorySecondaryColor === 'string' ? { accessorySecondaryColor: raw.accessorySecondaryColor } : {}),
   };
 }
 
@@ -274,6 +297,14 @@ export function getRoomThemeFromModel(modelName: string | null | undefined): {
   rooftopHotelFacade?: boolean;
 } {
   switch (modelName) {
+    case 'model_lido_pool':
+      return {
+        floorTheme: 'lido_deck',
+        wallTheme: 'lido_sky',
+        spawn: { x: 3, y: 5 },
+        outdoor: true,
+        rooftopHotelFacade: true,
+      };
     case 'model_lido':
       return { floorTheme: 'lido_deck', wallTheme: 'lido_sky', spawn: { x: 4, y: 5 }, outdoor: true };
     case 'model_rooftop':
@@ -873,6 +904,10 @@ export function mapUserRowToUserAccount(params: {
       currentRoomId: extras.currentRoomId || defaultRoomId,
       pets,
       pendingEngravings,
+      ...(Array.isArray(extras.wardrobeSlots) ? { wardrobeSlots: extras.wardrobeSlots } : {}),
+      ...(typeof extras.dailyStreakCount === 'number' ? { dailyStreakCount: extras.dailyStreakCount } : {}),
+      ...(typeof extras.lastDailyClaimAt === 'number' ? { lastDailyClaimAt: extras.lastDailyClaimAt } : {}),
+      ...(extras.dailyQuests && typeof extras.dailyQuests === 'object' ? { dailyQuests: extras.dailyQuests } : {}),
     },
   };
 }
@@ -911,6 +946,10 @@ export function mapAccountToUserDbUpdate(account: UserAccount) {
         respectCount: playerState.respectCount ?? 0,
         incomingFriendRequests: playerState.incomingFriendRequests ?? [],
         outgoingFriendRequests: playerState.outgoingFriendRequests ?? [],
+        ...(Array.isArray(playerState.wardrobeSlots) ? { wardrobeSlots: playerState.wardrobeSlots } : {}),
+        ...(typeof playerState.dailyStreakCount === 'number' ? { dailyStreakCount: playerState.dailyStreakCount } : {}),
+        ...(typeof playerState.lastDailyClaimAt === 'number' ? { lastDailyClaimAt: playerState.lastDailyClaimAt } : {}),
+        ...(playerState.dailyQuests && typeof playerState.dailyQuests === 'object' ? { dailyQuests: playerState.dailyQuests } : {}),
       },
     },
   };
@@ -1655,6 +1694,20 @@ export async function pickupItemInSupabase(itemId: number): Promise<boolean> {
     return true;
   } catch (err) {
     console.warn('[Supabase items] pickup unexpected:', err);
+    return false;
+  }
+}
+
+export async function deleteItemInSupabase(itemId: number): Promise<boolean> {
+  try {
+    const { error } = await supabase.from('items').delete().eq('id', itemId);
+    if (error) {
+      console.warn('[Supabase items] delete error:', error.message);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn('[Supabase items] delete unexpected:', err);
     return false;
   }
 }

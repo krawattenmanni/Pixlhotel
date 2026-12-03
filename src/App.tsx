@@ -41,11 +41,16 @@ import {
   RARE_VALUES,
 } from './game/data';
 import {
+  awardPaydayReward,
   buyCatalogueItem,
+  claimDailyQuestReward,
+  claimDailyStreakReward,
   moveFurniInRoom,
   pickupFurniToInventory,
   placeFurniFromInventory,
   purchaseHC,
+  recordDailyQuestEvent,
+  redeemCreditFurniInRoom,
   redeemVoucher,
   rotatePlacedFurni,
   sanitizeMotto,
@@ -103,6 +108,7 @@ import {
   moveItemInSupabase,
   pickupAllRoomItemsInSupabase,
   pickupItemInSupabase,
+  deleteItemInSupabase,
   placeItemInSupabase,
   registerUserInSupabase,
   serializeItemExtraData,
@@ -129,6 +135,7 @@ import type {
   CatalogPageRow,
   CmsTab,
   CustomBadgeDef,
+  DailyQuestId,
   Direction,
   HabboNPC,
   HelpTicket,
@@ -956,9 +963,14 @@ export default function App() {
 
   const handleEnterHotel = useCallback(
     (targetRoomId?: string) => {
-      if (targetRoomId) {
-        updatePlayer((prev) => ({ ...prev, currentRoomId: targetRoomId }));
-      }
+      updatePlayer((prev) => {
+        const roomToVisit = targetRoomId || prev.currentRoomId || 'welcome_lounge';
+        const nextWithRoom = targetRoomId ? { ...prev, currentRoomId: targetRoomId } : prev;
+        return recordDailyQuestEvent(nextWithRoom, {
+          type: 'visit_room',
+          roomId: roomToVisit,
+        });
+      });
       setScreen('loading');
     },
     [updatePlayer]
@@ -1096,6 +1108,109 @@ export default function App() {
     });
     return outcome;
   }, [updatePlayer]);
+
+  const handleClaimDailyStreak = useCallback(() => {
+    let outcome = {
+      ok: false,
+      message: '',
+      creditsAwarded: 0,
+      ducketsAwarded: 0,
+      dayNumber: 1,
+    };
+    updatePlayer((prev) => {
+      const res = claimDailyStreakReward(prev);
+      outcome = {
+        ok: res.ok,
+        message: res.message,
+        creditsAwarded: res.reward?.credits ?? 0,
+        ducketsAwarded: res.reward?.duckets ?? 0,
+        dayNumber: res.reward?.day ?? 1,
+      };
+      return res.player;
+    });
+    if (outcome.ok) {
+      broadcastSyncEvent({ type: 'economy:daily_streak' });
+    }
+    return outcome;
+  }, [broadcastSyncEvent, updatePlayer]);
+
+  const handleClaimDailyQuest = useCallback(
+    (questId: DailyQuestId) => {
+      let outcome = { ok: false, message: '', creditsAwarded: 0 };
+      updatePlayer((prev) => {
+        const res = claimDailyQuestReward(prev, questId);
+        outcome = {
+          ok: res.ok,
+          message: res.message,
+          creditsAwarded: res.rewardCredits,
+        };
+        return res.player;
+      });
+      if (outcome.ok) {
+        broadcastSyncEvent({ type: 'economy:daily_quest', questId });
+      }
+      return outcome;
+    },
+    [broadcastSyncEvent, updatePlayer]
+  );
+
+  const handleFriendlyAction = useCallback(() => {
+    updatePlayer((prev) => recordDailyQuestEvent(prev, { type: 'friendly_action' }));
+  }, [updatePlayer]);
+
+  const handleLidoDive = useCallback(() => {
+    updatePlayer((prev) => recordDailyQuestEvent(prev, { type: 'lido_dive' }));
+  }, [updatePlayer]);
+
+  const handlePaydayReward = useCallback(() => {
+    let outcome = {
+      creditsAwarded: 50,
+      ducketsAwarded: 25,
+      message: 'PIXL Payday! You received +50 Taler & +25 Duckets for hanging out in the hotel!',
+    };
+    updatePlayer((prev) => {
+      const res = awardPaydayReward(prev);
+      outcome = {
+        creditsAwarded: res.creditsAwarded,
+        ducketsAwarded: res.ducketsAwarded,
+        message: res.message,
+      };
+      return res.player;
+    });
+    broadcastSyncEvent({ type: 'economy:payday' });
+    return outcome;
+  }, [broadcastSyncEvent, updatePlayer]);
+
+  const handleRedeemCreditFurni = useCallback(
+    (roomId: string, uid: string) => {
+      const currentPlaced = roomFurniMapRef.current[roomId] ?? [];
+      const target = currentPlaced.find((f) => f.uid === uid);
+      const currentPlayer = playerRef.current;
+      const res = redeemCreditFurniInRoom(currentPlayer, currentPlaced, uid);
+      if (!res.ok) {
+        return { ok: false, message: res.message, creditsAwarded: 0 };
+      }
+      updatePlayer(() => res.player);
+      setRoomFurniMap((prev) => ({
+        ...prev,
+        [roomId]: res.placedFurni,
+      }));
+      const itemId = target?.itemId ?? (/^\d+$/.test(uid) ? Number(uid) : undefined);
+      if (itemId) {
+        void deleteItemInSupabase(itemId).then(() => {
+          broadcastSyncEvent({ type: 'furni:redeem', roomId, uid });
+        });
+      } else {
+        broadcastSyncEvent({ type: 'furni:redeem', roomId, uid });
+      }
+      return {
+        ok: true,
+        message: res.message,
+        creditsAwarded: res.creditsAwarded,
+      };
+    },
+    [broadcastSyncEvent, updatePlayer]
+  );
 
   const handleBuyCatalogueItem = useCallback(
     (furniId: string, quantity = 1, engravingMessage?: string): { ok: boolean; message: string } => {
@@ -1782,6 +1897,7 @@ export default function App() {
 
   const handleGiveRespectToUser = useCallback(
     (targetUsername: string) => {
+      updatePlayer((prev) => recordDailyQuestEvent(prev, { type: 'friendly_action' }));
       const targetAcc = accountsRef.current.find(
         (a) => a.username.toLowerCase() === targetUsername.toLowerCase()
       );
@@ -1802,7 +1918,7 @@ export default function App() {
         broadcastSyncEvent({ type: 'user:respect', username: targetUsername });
       });
     },
-    [broadcastSyncEvent]
+    [broadcastSyncEvent, updatePlayer]
   );
 
   const handleFriendAction = useCallback(
@@ -1910,6 +2026,7 @@ export default function App() {
     (targetProfile: PlayerProfileRecord, text: string) => {
       const clean = text.trim();
       if (!clean) return;
+      updatePlayer((prev) => recordDailyQuestEvent(prev, { type: 'friendly_action' }));
       const key = targetProfile.name.toLowerCase();
       const myMsg: ConsoleMessage = {
         id: `pm-out-${Date.now()}-${Math.random()}`,
@@ -1962,8 +2079,9 @@ export default function App() {
           },
         }).catch(() => {});
       }
+      updatePlayer((prev) => recordDailyQuestEvent(prev, { type: 'friendly_action' }));
     },
-    []
+    [updatePlayer]
   );
 
   const handleSendDoorbellRing = useCallback((roomId: string) => {
@@ -2817,9 +2935,19 @@ export default function App() {
         onDismissBadgeNotification={() => setBadgeNotification(null)}
         onToggleMute={handleToggleMute}
         onBackToCms={handleBackToCms}
-        onSwitchRoom={(roomId) => updatePlayer((prev) => ({ ...prev, currentRoomId: roomId }))}
+        onSwitchRoom={(roomId) =>
+          updatePlayer((prev) =>
+            recordDailyQuestEvent(
+              { ...prev, currentRoomId: roomId },
+              { type: 'visit_room', roomId }
+            )
+          )
+        }
         onCreateRoom={handleCreateRoom}
         onDeleteRoom={handleDeleteRoom}
+        onPaydayReward={handlePaydayReward}
+        onRedeemCreditFurni={handleRedeemCreditFurni}
+        onLidoDive={handleLidoDive}
         clientToastMessage={clientToastMessage}
         onClearClientToast={() => setClientToastMessage(null)}
         onBuyCatalogueItem={handleBuyCatalogueItem}
@@ -2964,6 +3092,9 @@ export default function App() {
               setCommunitySubView('news');
               setCmsTab('community');
             }}
+            onClaimDailyStreak={handleClaimDailyStreak}
+            onClaimDailyQuest={handleClaimDailyQuest}
+            onFriendlyAction={handleFriendlyAction}
           />
         )}
 
@@ -2989,6 +3120,7 @@ export default function App() {
               handleToggleFriend(targetId);
             }}
             notify={(msg) => setClientToastMessage(msg)}
+            onFriendlyAction={handleFriendlyAction}
           />
         )}
 

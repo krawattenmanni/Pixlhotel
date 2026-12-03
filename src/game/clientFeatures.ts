@@ -32,11 +32,11 @@ export interface MoodlightConfig {
 
 export const MOODLIGHT_PRESETS: { name: string; hex: string }[] = [
   { name: 'Ocean Blue', hex: '#1d4ed8' },
-  { name: 'Neon Purple', hex: '#7c3aed' },
-  { name: 'Crimson Lounge', hex: '#dc2626' },
-  { name: 'Emerald Club', hex: '#059669' },
+  { name: 'Club Purple', hex: '#7c3aed' },
   { name: 'Sunset Amber', hex: '#d97706' },
-  { name: 'Midnight Cyan', hex: '#0891b2' },
+  { name: 'Emerald', hex: '#059669' },
+  { name: 'Midnight', hex: '#0f172a' },
+  { name: 'Crimson Lounge', hex: '#dc2626' },
 ];
 
 export const DEFAULT_MOODLIGHT: MoodlightConfig = {
@@ -144,7 +144,7 @@ export function parseClientCommand(rawText: string, rng: () => number = Math.ran
   if (!trimmed) return null;
   const lower = trimmed.toLowerCase();
 
-  if (lower === 'o/' || lower === ':wave') {
+  if (lower === 'o/' || lower === ':o/' || lower === ':wave') {
     return { type: 'pose', pose: 'wave' };
   }
   if (lower === ':sit') {
@@ -248,20 +248,36 @@ export function getCarryItemDef(id: CarryItemId): CarryItemDef {
   return CARRY_ITEMS.find((c) => c.id === id) ?? CARRY_ITEMS[0];
 }
 
-export const FLOOR_THEME_OPTIONS: { id: RoomFloorTheme; label: string }[] = [
-  { id: 'parquet', label: 'Oak Parquet' },
-  { id: 'marble', label: 'Royal Marble' },
-  { id: 'rooftop', label: 'Terrace Stone' },
-  { id: 'tatami', label: 'Zen Tatami' },
-  { id: 'banzai', label: 'Neon Arena' },
+export const FLOOR_THEME_OPTIONS: { id: RoomFloorTheme; label: string; costCredits: number; previewHex: string }[] = [
+  { id: 'parquet', label: 'Oak Parquet', costCredits: 15, previewHex: '#c89b62' },
+  { id: 'marble', label: 'Marble Checkers', costCredits: 18, previewHex: '#cbd5e1' },
+  { id: 'rooftop', label: 'Plush Carpet & Stone', costCredits: 18, previewHex: '#9f1239' },
+  { id: 'tatami', label: 'Zen Tatami', costCredits: 16, previewHex: '#84a955' },
+  { id: 'banzai', label: 'Neon Arena', costCredits: 22, previewHex: '#1e293b' },
 ];
 
-export const WALL_THEME_OPTIONS: { id: RoomWallTheme; label: string }[] = [
-  { id: 'cream', label: 'Classic Cream' },
-  { id: 'navy', label: 'VIP Navy' },
-  { id: 'brick', label: 'Loft Brick' },
-  { id: 'nightsky', label: 'Starlight Sky' },
-  { id: 'neon', label: 'Cyber Neon' },
+export const WALL_THEME_OPTIONS: { id: RoomWallTheme; label: string; costCredits: number; previewHex: string }[] = [
+  { id: 'cream', label: 'Pastel Stripes / Wood Panel', costCredits: 12, previewHex: '#dfd3b8' },
+  { id: 'brick', label: 'Loft Brick', costCredits: 15, previewHex: '#9a4a36' },
+  { id: 'navy', label: 'Wood Panel Navy', costCredits: 15, previewHex: '#1e3a5f' },
+  { id: 'neon', label: 'Neon Club', costCredits: 20, previewHex: '#4c1d95' },
+  { id: 'nightsky', label: 'Starry Sky', costCredits: 20, previewHex: '#0f172a' },
+];
+
+export type RoomLandscapeTheme = 'sunny_beach' | 'starry_night' | 'city_skyline' | 'forest';
+
+export const LANDSCAPE_THEME_OPTIONS: {
+  id: RoomLandscapeTheme;
+  label: string;
+  costCredits: number;
+  skyHex: string;
+  horizonHex: string;
+  wallFallback: RoomWallTheme;
+}[] = [
+  { id: 'sunny_beach', label: 'Sunny Beach', costCredits: 18, skyHex: '#38bdf8', horizonHex: '#fde047', wallFallback: 'cream' },
+  { id: 'starry_night', label: 'Starry Night', costCredits: 20, skyHex: '#0f172a', horizonHex: '#312e81', wallFallback: 'nightsky' },
+  { id: 'city_skyline', label: 'City Skyline', costCredits: 20, skyHex: '#1e3a8a', horizonHex: '#f97316', wallFallback: 'navy' },
+  { id: 'forest', label: 'Emerald Forest', costCredits: 18, skyHex: '#0284c7', horizonHex: '#15803d', wallFallback: 'brick' },
 ];
 
 export const DEFAULT_PLAYER_TAGS = ['rares', 'lido', 'trading', 'hc', 'banzai'];
