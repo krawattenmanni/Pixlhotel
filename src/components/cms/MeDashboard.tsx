@@ -45,6 +45,7 @@ import type {
 import { BadgeInfoModal } from '../BadgeInfoModal';
 import {
   getRoomOccupancyFill,
+  GroupPixelCrest24,
   HtlViewIsometricStage,
   IconCoin,
   IconConsole,
@@ -55,10 +56,12 @@ import {
   IconPcBadge,
   IconPurse,
   IconTshirt,
+  NewsPromoScene2008,
   PixelPlusIcon,
   PixlHomeIcon,
   RedBindersIcon,
   RoomOccupancyIcon,
+  RoomTrafficLightPill,
 } from '../PixelCmsIcons';
 import {
   PixelAvatarCanvas,
@@ -390,6 +393,13 @@ export function MeDashboard({
     'grp_pc_vips',
     'grp_lido_lifeguards',
   ]);
+  const [favouriteGroupId, setFavouriteGroupId] = useState<string>(() => {
+    try {
+      return localStorage.getItem(`pixl_fav_group_${player.username}`) || 'grp_pc_vips';
+    } catch {
+      return 'grp_pc_vips';
+    }
+  });
 
   // Voucher & Badge Inspection
   const [voucherCode, setVoucherCode] = useState('');
@@ -548,164 +558,192 @@ export function MeDashboard({
             className="cbb overflow-hidden"
             data-testid="me-personal-info-card"
           >
-            {/* Isometric 2008 Hotel View Stage (htlview) — Non-overlapping 2-column flex layout */}
-            <div className="relative min-h-[168px] p-3 overflow-hidden flex items-stretch justify-between gap-2 bg-[#51a5d5] text-white border-b border-[#000000]">
+            {/* Isometric 2008 Hotel View Stage (htlview) — Sunny 2:1 Courtyard & Fountain Terrace */}
+            <div className="relative min-h-[168px] p-3 overflow-hidden flex items-stretch justify-between gap-2 bg-[#65b7f3] text-white border-b border-[#b5b5b5]">
               {/* Procedural 2:1 Isometric htlview Stage Backdrop */}
               <HtlViewIsometricStage isDark={theme === 'dark'} />
 
-              {/* Left Column (w-[84px] shrink-0): Full PixelAvatarCanvas (width=64, height=110) with full top headroom + beveled Looks button below feet */}
+              {/* Left Column (w-[84px] shrink-0): Avatar standing DIRECTLY on sunny 2:1 courtyard (NO dark box overlay!) + oval pixel shadow + crisp white Looks button */}
               <div
                 id="habbo-plate"
-                className="w-[84px] shrink-0 flex flex-col items-center justify-end z-10 pt-2"
+                className="w-[84px] shrink-0 flex flex-col items-center justify-end z-10 pt-1"
               >
                 <div
                   onClick={onOpenWardrobe}
                   title="Click to open Wardrobe & change looks"
-                  className="flex flex-col items-center justify-end rounded-[3px] border border-[#000000] bg-gradient-to-b from-[#ffffff]/25 to-[#0f2942]/85 px-1.5 pt-1 pb-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_2px_0_#000000] cursor-pointer"
+                  className="relative flex flex-col items-center justify-end cursor-pointer group"
                 >
-                  <PixelAvatarCanvas
-                    look={player.look}
-                    pose={avatarAction}
-                    scale={1.3}
-                    width={64}
-                    height={110}
-                  />
+                  {/* Soft oval pixel shadow under avatar's feet on the courtyard tiles */}
+                  <svg
+                    width="44"
+                    height="12"
+                    viewBox="0 0 44 12"
+                    shapeRendering="crispEdges"
+                    className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 opacity-40"
+                    aria-hidden="true"
+                  >
+                    <rect x="8" y="4" width="28" height="4" fill="#000000" />
+                    <rect x="4" y="5" width="36" height="2" fill="#000000" />
+                    <rect x="12" y="3" width="20" height="6" fill="#000000" />
+                  </svg>
+                  <div className="relative z-10 transition-transform group-hover:-translate-y-0.5">
+                    <PixelAvatarCanvas
+                      look={player.look}
+                      pose={avatarAction}
+                      scale={1.3}
+                      width={64}
+                      height={110}
+                    />
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={onOpenWardrobe}
-                  className="habbo-btn-silver mt-1.5 inline-flex items-center justify-center gap-1 px-2 py-0.5 text-[10px] font-bold text-[#000000] cursor-pointer w-full"
+                  className="mt-1 inline-flex items-center justify-center gap-1 rounded-[4px] border border-[#888888] bg-white px-2 py-0.5 text-[10px] font-bold text-[#111827] shadow-[inset_0_1px_0_#ffffff,0_1px_2px_rgba(0,0,0,0.2)] hover:bg-[#f8fafc] cursor-pointer w-full"
                 >
                   <IconTshirt />
                   <span>Looks</span>
                 </button>
               </div>
 
-              {/* Right Column (flex-1): Top-right single green Enter PIXL Hotel » button + Bottom-right compact dark pixel nameplate */}
-              <div className="flex-1 flex flex-col justify-between items-end z-10 pl-2 min-w-0">
-                {/* Top-right: Single Large Beveled Green "Enter PIXL Hotel »" Button */}
+              {/* Right Column (flex-1): Top-right 3D double-bevel Enter PIXL Hotel » button + White 2008 pointed speech bubble motto */}
+              <div className="flex-1 flex flex-col justify-between items-end z-10 pl-1 min-w-0 gap-1.5">
+                {/* Top-right: Iconic 2008 3D Double-Bevel Green "Enter PIXL Hotel »" Button */}
                 <div id="enter-hotel">
                   <button
                     type="button"
                     data-start="true"
                     data-testid="me-enter-hotel-btn"
                     onClick={() => onEnterHotel()}
-                    className="habbo-btn-green habbo-pulse px-4 py-2 text-sm font-bold shadow-[0_2px_0_#000] cursor-pointer inline-flex items-center gap-1.5"
+                    style={{
+                      background:
+                        'linear-gradient(180deg, #74c918 0%, #5cb00c 50%, #489604 51%, #3d8202 100%)',
+                      textShadow: '1px 1px 0 rgba(0, 0, 0, 0.45)',
+                    }}
+                    className="habbo-pulse rounded-[6px] border-2 border-[#265201] px-4 py-2 text-sm font-bold text-white shadow-[inset_0_1px_0_#b2f26b,0_3px_0_#1e4201] hover:brightness-105 active:translate-y-[1px] cursor-pointer inline-flex items-center gap-1.5"
                   >
                     <IconEnterRoom />
                     <span>Enter PIXL Hotel &raquo;</span>
                   </button>
                 </div>
 
-                {/* Bottom-right: Compact dark pixel nameplate */}
-                <div className="w-full max-w-[310px] rounded-[2px] bg-black/75 border border-black/90 px-2.5 py-1.5 text-white space-y-1">
-                  <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="font-pixel text-xs sm:text-sm font-bold text-white truncate drop-shadow-[0_1px_0_#000000]">
-                        {player.username}
-                      </span>
-                      {rankBadgeCode && <PixelBadge code={rankBadgeCode} />}
-                    </div>
-                    <span className="rounded-[2px] border border-[#000000] bg-[#0f2942] px-1.5 py-0.2 text-[9px] font-bold text-[#fde047] shrink-0">
-                      {rankMeta.label}
-                    </span>
-                  </div>
+                {/* White 2008 Pointed Motto Speech Bubble positioned directly next to the avatar */}
+                <div className="relative w-full max-w-[325px] self-start">
+                  {/* Left-pointing pixel speech tail */}
+                  <svg
+                    width="8"
+                    height="12"
+                    viewBox="0 0 8 12"
+                    shapeRendering="crispEdges"
+                    className="pointer-events-none absolute -left-[7px] top-2.5 z-20"
+                    aria-hidden="true"
+                  >
+                    <rect x="5" y="2" width="3" height="8" fill="#ffffff" />
+                    <rect x="3" y="4" width="2" height="4" fill="#ffffff" />
+                    <rect x="1" y="5" width="2" height="2" fill="#ffffff" />
+                    <rect x="5" y="1" width="2" height="1" fill="#b5b5b5" />
+                    <rect x="3" y="3" width="2" height="1" fill="#b5b5b5" />
+                    <rect x="0" y="5" width="1" height="2" fill="#b5b5b5" />
+                    <rect x="1" y="7" width="2" height="1" fill="#b5b5b5" />
+                    <rect x="3" y="8" width="2" height="1" fill="#b5b5b5" />
+                    <rect x="5" y="10" width="2" height="1" fill="#b5b5b5" />
+                  </svg>
 
-                  {/* STAND | WAVE | DANCE micro-buttons + My Page » */}
-                  <div className="flex flex-wrap items-center justify-between gap-1 pt-0.5">
-                    <div className="flex items-center gap-1">
-                      {(['stand', 'wave', 'dance'] as const).map((pose) => (
-                        <button
-                          key={pose}
-                          type="button"
-                          onClick={() => {
-                            habboAudio.playUiClick();
-                            setAvatarAction(pose);
+                  <div className="rounded-lg border border-[#b5b5b5] bg-white px-3 py-1.5 text-[#111827] shadow-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-pixel text-[11px] font-bold text-[#134787] truncate">
+                          {player.username}
+                        </span>
+                        {rankBadgeCode && <PixelBadge code={rankBadgeCode} />}
+                        <span className="rounded-[3px] border border-[#b5b5b5] bg-[#f4f4f0] px-1.5 py-0.2 text-[9px] font-bold text-[#333333] shrink-0">
+                          {rankMeta.label}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1">
+                        {(['stand', 'wave', 'dance'] as const).map((pose) => (
+                          <button
+                            key={pose}
+                            type="button"
+                            onClick={() => {
+                              habboAudio.playUiClick();
+                              setAvatarAction(pose);
+                            }}
+                            className={`rounded-[3px] border px-1.5 py-0.2 text-[8px] font-bold uppercase cursor-pointer ${
+                              avatarAction === pose
+                                ? 'border-[#c95200] bg-[#fa7d00] text-white'
+                                : 'border-[#b5b5b5] bg-[#f4f4f0] text-[#333333] hover:bg-[#e5e5e0]'
+                            }`}
+                          >
+                            {pose}
+                          </button>
+                        ))}
+                        {onViewMyPage && (
+                          <button
+                            type="button"
+                            data-testid="me-open-mypage-btn"
+                            onClick={() => {
+                              habboAudio.playUiClick();
+                              onViewMyPage(player.username);
+                            }}
+                            className="inline-flex items-center gap-0.5 rounded-[3px] border border-[#1b4b78] bg-[#3371a8] px-1.5 py-0.2 text-[9px] font-bold text-white hover:brightness-110 cursor-pointer shrink-0"
+                          >
+                            <PixlHomeIcon />
+                            <span>My Page &raquo;</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Editable Motto inside the White 2008 Speech Bubble */}
+                    <div id="motto-container" className="mt-1 flex items-center gap-1.5">
+                      {editingMotto ? (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            commitInlineMotto();
                           }}
-                          className={`rounded-[2px] border border-[#000000] px-1.5 py-0.5 text-[9px] font-bold uppercase cursor-pointer ${
-                            avatarAction === pose
-                              ? 'bg-[#ffd400] text-[#000000]'
-                              : 'bg-[#173e62] text-white hover:bg-[#245987]'
-                          }`}
+                          className="flex flex-1 items-center gap-1"
                         >
-                          {pose}
+                          <input
+                            id="motto-input"
+                            data-testid="me-motto-input"
+                            type="text"
+                            value={mottoDraft}
+                            maxLength={42}
+                            autoFocus
+                            onChange={(e) => setMottoDraft(e.target.value)}
+                            onBlur={commitInlineMotto}
+                            className="w-full rounded-[3px] border border-[#3371a8] bg-[#f8fafc] px-2 py-0.5 text-[11px] font-bold text-[#000000] focus:border-[#fc6204] focus:outline-none"
+                          />
+                          <button
+                            type="submit"
+                            data-testid="me-save-motto-btn"
+                            className="habbo-btn-green px-2 py-0.5 text-[10px] font-bold shrink-0 cursor-pointer"
+                          >
+                            Save
+                          </button>
+                        </form>
+                      ) : (
+                        <button
+                          type="button"
+                          data-testid="me-edit-motto-trigger"
+                          onClick={() => {
+                            setMottoDraft(player.motto);
+                            setEditingMotto(true);
+                          }}
+                          title="Click here to edit your motto"
+                          className="group flex w-full items-center justify-between gap-1.5 truncate rounded-[3px] border border-dashed border-transparent px-1 py-0.5 text-left text-[11px] font-semibold italic text-[#111827] hover:border-[#b5b5b5] hover:bg-[#f8fafc] cursor-pointer"
+                        >
+                          <span className="truncate">
+                            &ldquo;{player.motto || 'Click here to enter your motto'}&rdquo;
+                          </span>
+                          <Edit3 className="h-3 w-3 text-[#fc6204] shrink-0" />
                         </button>
-                      ))}
+                      )}
                     </div>
-
-                    {onViewMyPage && (
-                      <button
-                        type="button"
-                        data-testid="me-open-mypage-btn"
-                        onClick={() => {
-                          habboAudio.playUiClick();
-                          onViewMyPage(player.username);
-                        }}
-                        className="inline-flex items-center gap-1 rounded-[2px] border border-[#000000] bg-[#fc6204] px-2 py-0.5 text-[9px] font-bold text-white hover:brightness-110 cursor-pointer shrink-0"
-                      >
-                        <PixlHomeIcon />
-                        <span>My Page &raquo;</span>
-                      </button>
-                    )}
                   </div>
-                </div>
-              </div>
-            </div>
-
-            {/* #habbo-info -> #motto-container: Click-to-edit inline Motto Editor */}
-            <div
-              id="habbo-info"
-              className="border-b border-[#cccccc] bg-[#f4f4f0] px-3 py-2 text-[#000000]"
-            >
-              <div id="motto-container" className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                  <strong className="text-[11px] font-bold text-[#000000] shrink-0">
-                    {player.username}:
-                  </strong>
-                  {editingMotto ? (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        commitInlineMotto();
-                      }}
-                      className="flex flex-1 items-center gap-1"
-                    >
-                      <input
-                        id="motto-input"
-                        data-testid="me-motto-input"
-                        type="text"
-                        value={mottoDraft}
-                        maxLength={42}
-                        autoFocus
-                        onChange={(e) => setMottoDraft(e.target.value)}
-                        onBlur={commitInlineMotto}
-                        className="w-full rounded-[2px] border border-[#555555] bg-white px-2 py-0.5 text-[11px] font-bold text-[#000000] focus:border-[#fc6204] focus:outline-none"
-                      />
-                      <button
-                        type="submit"
-                        data-testid="me-save-motto-btn"
-                        className="habbo-btn-green px-2 py-0.5 text-[10px] font-bold shrink-0 cursor-pointer"
-                      >
-                        Save
-                      </button>
-                    </form>
-                  ) : (
-                    <button
-                      type="button"
-                      data-testid="me-edit-motto-trigger"
-                      onClick={() => {
-                        setMottoDraft(player.motto);
-                        setEditingMotto(true);
-                      }}
-                      title="Click here to enter your motto"
-                      className="group flex items-center gap-1.5 truncate rounded-[2px] border border-dashed border-transparent px-1.5 py-0.5 text-left text-[11px] italic text-[#333333] hover:border-[#888888] hover:bg-white cursor-pointer"
-                    >
-                      <span className="truncate">
-                        {player.motto || 'Click here to enter your motto'}
-                      </span>
-                      <Edit3 className="h-3 w-3 text-[#fc6204] shrink-0" />
-                    </button>
-                  )}
                 </div>
               </div>
             </div>
@@ -1188,9 +1226,12 @@ export function MeDashboard({
                     <div className="flex items-center gap-2 min-w-0">
                       <RoomOccupancyIcon current={occ} max={room.usersMax || 25} />
                       <div className="min-w-0">
-                        <p className="truncate text-[11px] font-bold text-[#000000]">
-                          {room.name}
-                        </p>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <p className="truncate text-[11px] font-bold text-[#000000]">
+                            {room.name}
+                          </p>
+                          <RoomTrafficLightPill current={occ} max={room.usersMax || 25} />
+                        </div>
                         <p className="truncate text-[10px] text-[#555555]">
                           {room.description} · Host: <strong>{room.owner}</strong>
                         </p>
@@ -1204,7 +1245,7 @@ export function MeDashboard({
                       className="habbo-btn-green inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold shrink-0 cursor-pointer"
                     >
                       <IconEnterRoom />
-                      <span>Enter &raquo;</span>
+                      <span>Go there &raquo;</span>
                     </button>
                   </li>
                 );
@@ -1315,25 +1356,45 @@ export function MeDashboard({
         {/* 3. .cbb.green Tags  4. .cbb.blue Groups                           */}
         {/* ================================================================= */}
         <div id="column2" className="w-full md:w-[310px] shrink-0 min-w-0 space-y-3.5">
-          {/* 1. .news-promo (#newspromo — #topstories + ul.widelist) */}
+          {/* 1. Rich Full-Frame 2008 News Promo Box (#newspromo / #promo-box) */}
           {featuredArticle && (
             <section id="newspromo" className="cbb orange news-promo" data-testid="me-newspromo-box">
-              <div id="topstories" className="relative border-b border-[#000000]">
-                <div className="h-28 w-full overflow-hidden">
-                  <NewsPixelBanner article={featuredArticle} />
-                </div>
-                <div className="bg-[#111827] px-3 py-2 text-white">
-                  <div className="flex items-center justify-between text-[10px] text-[#fde047]">
-                    <span className="font-bold uppercase">{featuredArticle.tag}</span>
-                    <span>{featuredArticle.date}</span>
+              {/* Full-Frame 150px 2:1 Isometric Pixel-Art Campaign Banner with Semi-Transparent Dark Bottom Strip */}
+              <div
+                id="topstories"
+                className="relative h-[150px] w-full overflow-hidden border-b border-[#b5b5b5] bg-[#1e3a5f]"
+              >
+                <NewsPromoScene2008 sceneIndex={featuredNewsIdx} />
+
+                {/* Top-right category tag pill & story switcher dots */}
+                <div className="relative z-10 flex items-center justify-between px-2.5 pt-2">
+                  <span className="rounded-[3px] border border-black/70 bg-black/65 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#fde047]">
+                    {featuredArticle.tag} · {featuredArticle.date}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {news.slice(0, 4).map((art, i) => (
+                      <button
+                        key={art.id}
+                        type="button"
+                        onClick={() => setFeaturedNewsIdx(i)}
+                        className={`h-2.5 w-2.5 rounded-[2px] border border-black cursor-pointer ${
+                          i === featuredNewsIdx % news.length ? 'bg-[#fa7d00]' : 'bg-white/90'
+                        }`}
+                        aria-label={`Story ${i + 1}`}
+                      />
+                    ))}
                   </div>
-                  <h3 className="mt-0.5 text-[12px] font-bold leading-snug text-white">
+                </div>
+
+                {/* Semi-transparent dark gradient strip inside the bottom of the 150px banner */}
+                <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/70 to-transparent px-3 pt-5 pb-2 text-white">
+                  <h3 className="truncate text-[12px] font-bold leading-snug text-white drop-shadow-[1px_1px_0_#000000]">
                     {featuredArticle.title}
                   </h3>
-                  <p className="mt-0.5 line-clamp-2 text-[10px] text-slate-200">
-                    {featuredArticle.summary}
-                  </p>
-                  <div className="mt-1.5 flex items-center justify-between">
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <p className="line-clamp-1 flex-1 text-[10px] text-slate-200">
+                      {featuredArticle.summary}
+                    </p>
                     <button
                       type="button"
                       data-testid="me-news-read-more-btn"
@@ -1345,57 +1406,73 @@ export function MeDashboard({
                           setOpenArticle(featuredArticle);
                         }
                       }}
-                      className="text-[10px] font-bold text-[#fc6204] hover:underline cursor-pointer"
+                      style={{
+                        background:
+                          'linear-gradient(180deg, #74c918 0%, #5cb00c 50%, #489604 51%, #3d8202 100%)',
+                        textShadow: '1px 1px 0 rgba(0,0,0,0.45)',
+                      }}
+                      className="shrink-0 rounded-[4px] border border-[#265201] px-2 py-0.5 text-[10px] font-bold text-white shadow-[inset_0_1px_0_#b2f26b] hover:brightness-110 cursor-pointer"
                     >
                       Read more &raquo;
                     </button>
-                    <div className="flex items-center gap-1">
-                      {news.slice(0, 4).map((art, i) => (
-                        <button
-                          key={art.id}
-                          type="button"
-                          onClick={() => setFeaturedNewsIdx(i)}
-                          className={`h-2 w-2 rounded-[1px] border border-black cursor-pointer ${
-                            i === featuredNewsIdx % news.length ? 'bg-[#fc6204]' : 'bg-white'
-                          }`}
-                          aria-label={`Story ${i + 1}`}
-                        />
-                      ))}
-                    </div>
                   </div>
                 </div>
               </div>
 
-              <ul className="widelist divide-y divide-[#cccccc] list-none m-0 p-0">
-                {news.slice(0, 3).map((article, idx) => (
-                  <li
-                    key={article.id}
-                    className={`px-3 py-1.5 ${
-                      idx % 2 === 0 ? 'holo-row-odd' : 'holo-row-even'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        habboAudio.playUiClick();
-                        if (onOpenNewsArticle) {
-                          onOpenNewsArticle(article.id);
-                        } else {
-                          setOpenArticle(article);
-                        }
+              {/* Clickable 2008 Headline Tabs (#ffffff active row with orange left indicator vs #f3f3ef inactive rows) */}
+              <ul className="widelist divide-y divide-[#d4d4d4] list-none m-0 p-0">
+                {news.slice(0, 3).map((article, idx) => {
+                  const isActiveRow = idx === featuredNewsIdx % news.length;
+                  return (
+                    <li
+                      key={article.id}
+                      style={{
+                        backgroundColor: isActiveRow ? '#ffffff' : '#f3f3ef',
+                        borderLeft: isActiveRow ? '4px solid #fa7d00' : '4px solid transparent',
                       }}
-                      className="w-full text-left cursor-pointer group"
+                      className="px-2.5 py-1.5 transition-colors"
                     >
-                      <p className="truncate text-[11px] font-bold text-[#134787] group-hover:text-[#fc6204] group-hover:underline">
-                        {article.title} &raquo;
-                      </p>
-                      <span className="text-[9px] text-[#555555]">
-                        {article.date} · {article.tag}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-                <li className="bg-[#f4f4f0] px-3 py-1.5 text-right">
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            habboAudio.playUiClick();
+                            setFeaturedNewsIdx(idx);
+                          }}
+                          className="min-w-0 flex-1 text-left cursor-pointer group"
+                        >
+                          <p
+                            className={`truncate text-[11px] font-bold ${
+                              isActiveRow
+                                ? 'text-[#fa7d00]'
+                                : 'text-[#134787] group-hover:text-[#fa7d00] group-hover:underline'
+                            }`}
+                          >
+                            {article.title} &raquo;
+                          </p>
+                          <span className="text-[9px] text-[#555555]">
+                            {article.date} · {article.tag}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            habboAudio.playUiClick();
+                            if (onOpenNewsArticle) {
+                              onOpenNewsArticle(article.id);
+                            } else {
+                              setOpenArticle(article);
+                            }
+                          }}
+                          className="shrink-0 text-[9px] font-bold text-[#134787] hover:underline cursor-pointer"
+                        >
+                          Open
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+                <li className="bg-[#f3f3ef] px-3 py-1.5 text-right">
                   <button
                     type="button"
                     data-testid="me-more-news-link"
@@ -1407,7 +1484,7 @@ export function MeDashboard({
                         setOpenArticle(news[0]);
                       }
                     }}
-                    className="text-[10px] font-bold text-[#fc6204] hover:underline cursor-pointer"
+                    className="text-[10px] font-bold text-[#fa7d00] hover:underline cursor-pointer"
                   >
                     More news &raquo;
                   </button>
@@ -1616,9 +1693,12 @@ export function MeDashboard({
                     <div className="flex items-center gap-2 min-w-0">
                       <RoomOccupancyIcon current={occ} max={room.usersMax || 25} />
                       <div className="min-w-0">
-                        <p className="truncate text-[11px] font-bold text-[#000000]">
-                          {room.name}
-                        </p>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <p className="truncate text-[11px] font-bold text-[#000000]">
+                            {room.name}
+                          </p>
+                          <RoomTrafficLightPill current={occ} max={room.usersMax || 25} />
+                        </div>
                         <p className="truncate text-[9px] text-[#555555]">
                           Owner: <strong>{room.owner}</strong>
                         </p>
@@ -1631,7 +1711,7 @@ export function MeDashboard({
                       className="habbo-btn-green inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-bold shrink-0 cursor-pointer"
                     >
                       <IconEnterRoom />
-                      <span>Enter &raquo;</span>
+                      <span>Go there &raquo;</span>
                     </button>
                   </div>
                 );
@@ -1758,6 +1838,7 @@ export function MeDashboard({
                 : HOTEL_GROUPS
               ).map((grp, idx) => {
                 const isMember = joinedGroupIds.includes(grp.id);
+                const isFav = favouriteGroupId === grp.id;
                 return (
                   <div
                     key={grp.id}
@@ -1766,18 +1847,23 @@ export function MeDashboard({
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-[2px] border border-[#888888] bg-white shrink-0">
-                        <PixelBadgeSprite
-                          badgeId={grp.badgeId}
-                          unlocked
-                          size={26}
-                          customBadges={customBadges}
-                        />
+                      <div className="flex h-8 w-8 items-center justify-center rounded-[3px] border border-[#b5b5b5] bg-white shadow-xs shrink-0">
+                        <GroupPixelCrest24 groupId={grp.id} />
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-[11px] font-bold text-[#134787]">
-                          {grp.name}
-                        </p>
+                        <div className="flex items-center gap-1 min-w-0">
+                          <p className="truncate text-[11px] font-bold text-[#134787]">
+                            {grp.name}
+                          </p>
+                          {isFav && (
+                            <span
+                              className="rounded-[2px] border border-[#d97706] bg-[#fef08a] px-1 py-0.2 text-[8px] font-bold text-[#78350f] shrink-0"
+                              title="Favourite Group"
+                            >
+                              ★ Fav
+                            </span>
+                          )}
+                        </div>
                         <p className="truncate text-[9px] text-[#555555]">
                           {grp.members + (isMember ? 1 : 0)} members
                         </p>
@@ -1785,6 +1871,26 @@ export function MeDashboard({
                     </div>
 
                     <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        title={isFav ? 'Favourite Group' : 'Make favourite'}
+                        onClick={() => {
+                          habboAudio.playUiClick();
+                          setFavouriteGroupId(grp.id);
+                          try {
+                            localStorage.setItem(`pixl_fav_group_${player.username}`, grp.id);
+                          } catch {
+                            // ignore storage errors
+                          }
+                        }}
+                        className={`rounded-[3px] border px-1.5 py-0.5 text-[10px] font-bold cursor-pointer ${
+                          isFav
+                            ? 'border-[#d97706] bg-[#fde047] text-[#78350f]'
+                            : 'border-[#b5b5b5] bg-white text-[#6b7280] hover:text-[#d97706]'
+                        }`}
+                      >
+                        ★
+                      </button>
                       <button
                         type="button"
                         onClick={() => {

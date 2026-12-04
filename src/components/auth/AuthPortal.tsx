@@ -6,7 +6,7 @@ import { habboAudio } from '../../game/habboAudio';
 import { t, type AppTheme } from '../../game/i18n';
 import type { LanguageCode, LookConfig } from '../../game/types';
 import { LegalModal, PixlFooterBar, type LegalModalTab } from '../LegalModal';
-import { IconCoin } from '../PixelCmsIcons';
+import { IconCoin, IsoHotelSkylineHeader } from '../PixelCmsIcons';
 import {
   PixelAvatarCanvas,
   PixelBadge,
@@ -150,15 +150,15 @@ export function AuthPortal({
       }`}
     >
       {/* ===================================================================== */}
-      {/* 1. TOP #header-container: #bce0ee SKY-BLUE BANNER + #pixls-online      */}
+      {/* 1. TOP #header-container: SKY-BLUE GRADIENT BANNER + #pixls-online    */}
       {/* ===================================================================== */}
       <header
         id="header-container"
         data-testid="auth-header-banner"
-        className={`relative w-full overflow-hidden border-b border-[#000000] ${
+        className={`relative w-full overflow-hidden border-b border-[#193b5c] ${
           isDark
             ? 'bg-gradient-to-b from-[#09111e] via-[#102038] to-[#162944]'
-            : 'bg-[#bce0ee]'
+            : 'bg-gradient-to-b from-[#4b9cd9] via-[#7ec2f2] to-[#a7d8fa]'
         }`}
       >
         {/* Top HoloCMS Utility Strip (bg-[#0f172a] text-white px-3 py-1.5 — Dark Hotel toggle lives in bottom footer) */}
@@ -208,71 +208,9 @@ export function AuthPortal({
           </div>
         </div>
 
-        {/* Pixel Clouds / Night Stars & 2008 Hotel Skyline */}
+        {/* True 2:1 Isometric 2008 PIXL Hotel Tower Skyline & Drifting Pixel Clouds */}
         <div className="pointer-events-none absolute inset-x-0 top-6 bottom-0 overflow-hidden" aria-hidden="true">
-          {isDark ? (
-            <svg
-              className="absolute inset-0 h-full w-full"
-              viewBox="0 0 1200 90"
-              preserveAspectRatio="xMidYMin slice"
-              shapeRendering="crispEdges"
-            >
-              <rect x="92" y="8" width="16" height="20" fill="#fde047" />
-              <rect x="88" y="12" width="24" height="12" fill="#fde047" />
-              <rect x="98" y="10" width="12" height="16" fill="#0b1526" />
-              <rect x="46" y="14" width="3" height="3" fill="#ffffff" />
-              <rect x="164" y="10" width="4" height="4" fill="#fef08a" />
-              <rect x="238" y="22" width="3" height="3" fill="#bae6fd" />
-              <rect x="342" y="12" width="4" height="4" fill="#ffffff" />
-              <rect x="536" y="8" width="4" height="4" fill="#ffffff" />
-              <rect x="780" y="14" width="3" height="3" fill="#fef08a" />
-              <rect x="970" y="18" width="3" height="3" fill="#ffffff" />
-              <rect x="1084" y="12" width="4" height="4" fill="#fde047" />
-            </svg>
-          ) : (
-            <>
-              <svg className="absolute left-8 top-2 h-8 w-32 opacity-90" viewBox="0 0 120 32" shapeRendering="crispEdges">
-                <rect x="20" y="8" width="60" height="16" fill="#ffffff" />
-                <rect x="8" y="14" width="84" height="12" fill="#ffffff" />
-                <rect x="32" y="2" width="32" height="10" fill="#ffffff" />
-                <rect x="8" y="24" width="84" height="3" fill="#d8efff" />
-              </svg>
-              <svg className="absolute right-10 top-2 h-9 w-40 opacity-90" viewBox="0 0 140 32" shapeRendering="crispEdges">
-                <rect x="30" y="6" width="72" height="16" fill="#ffffff" />
-                <rect x="14" y="13" width="104" height="13" fill="#ffffff" />
-                <rect x="48" y="1" width="34" height="8" fill="#ffffff" />
-                <rect x="14" y="24" width="104" height="3" fill="#d8efff" />
-              </svg>
-            </>
-          )}
-
-          {/* Horizon Skyline */}
-          <svg
-            className="absolute bottom-0 left-0 h-14 w-full"
-            viewBox="0 0 1200 56"
-            preserveAspectRatio="xMidYMax slice"
-            shapeRendering="crispEdges"
-          >
-            <rect x="0" y="42" width="1200" height="14" fill={isDark ? '#0b1626' : '#89bee8'} />
-            <rect x="24" y="26" width="36" height="30" fill={isDark ? '#112236' : '#77b0de'} />
-            <rect x="68" y="18" width="44" height="38" fill={isDark ? '#162a42' : '#68a3d3'} />
-            <rect x="240" y="22" width="48" height="34" fill={isDark ? '#162a42' : '#68a3d3'} />
-            <rect x="415" y="16" width="56" height="40" fill={isDark ? '#162a42' : '#68a3d3'} />
-            <rect x="570" y="20" width="44" height="36" fill={isDark ? '#1d3552' : '#4f83ae'} />
-            <rect x="620" y="6" width="68" height="50" fill={isDark ? '#9a3412' : '#d9660b'} />
-            <rect x="624" y="8" width="60" height="48" fill={isDark ? '#c2410c' : '#f58220'} />
-            <rect x="638" y="2" width="32" height="6" fill="#1d4e78" />
-            <rect x="630" y="14" width="8" height="6" fill="#fde047" />
-            <rect x="644" y="14" width="8" height="6" fill="#fde047" />
-            <rect x="658" y="14" width="8" height="6" fill="#38bdf8" />
-            <rect x="630" y="24" width="8" height="6" fill="#38bdf8" />
-            <rect x="644" y="24" width="8" height="6" fill="#fde047" />
-            <rect x="658" y="24" width="8" height="6" fill="#fde047" />
-            <rect x="694" y="24" width="58" height="32" fill={isDark ? '#1e3a5f' : '#2b6ca3'} />
-            <rect x="768" y="14" width="46" height="42" fill={isDark ? '#1a304c' : '#5b8db8'} />
-            <rect x="910" y="18" width="54" height="38" fill={isDark ? '#1a304c' : '#5b8db8'} />
-            <rect x="1060" y="16" width="52" height="40" fill={isDark ? '#162a42' : '#68a3d3'} />
-          </svg>
+          <IsoHotelSkylineHeader isDark={isDark} />
         </div>
 
         {/* Main Header Content inside 930px container: Beveled Gold PIXL HOTEL Logo Left + Crisp White #pixls-online Counter Box Right */}

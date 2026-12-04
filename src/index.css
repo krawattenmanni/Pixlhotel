@@ -422,9 +422,9 @@ html.theme-dark .habbo-btn-silver:hover {
    ============================================================================ */
 .cbb {
   background: #ffffff;
-  border: 1px solid #000000;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65), 0 2px 0 rgba(0, 0, 0, 0.14);
+  border: 1px solid #b5b5b5;
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 4px rgba(0, 0, 0, 0.12);
   overflow: hidden;
   font-family: Verdana, Arial, Helvetica, sans-serif;
   font-size: 11px;
@@ -432,23 +432,26 @@ html.theme-dark .habbo-btn-silver:hover {
 
 .cbb h2.title {
   margin: 0;
-  padding: 4px 10px;
+  padding: 5px 10px;
   font-family: Verdana, Arial, Helvetica, sans-serif;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: #ffffff;
   text-align: center;
-  border-bottom: 1px solid #000000;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  border-radius: 5px 5px 0 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.45);
   line-height: 1.3;
 }
 
 /* Login Box (.cbb.loginbox) */
 .cbb.loginbox {
   background: #b4b4ae;
+  border-color: #6b6b6b;
 }
 .cbb.loginbox h2.title {
-  background-color: #6b6b6b;
+  background: linear-gradient(180deg, #828282 0%, #737373 50%, #5c5c5c 51%, #4f4f4f 100%);
 }
 .cbb.loginbox .i3,
 .cbb.loginbox .box-content {
@@ -470,9 +473,10 @@ html.theme-dark .habbo-btn-silver:hover {
   border-radius: 3px;
 }
 
-/* Blue Boxes (.cbb.blue — My Messages, Recommended, Groups) */
+/* Blue Boxes (.cbb.blue — My Messages, My PIXL Badges, Recommended, Groups, Vouchers) */
 .cbb.blue h2.title {
-  background-color: #2767a7;
+  background: linear-gradient(180deg, #4382ba 0%, #3371a8 50%, #21588a 51%, #1b4b78 100%);
+  border-bottom-color: #153c61;
 }
 .cbb.blue ul.box-tabs {
   border-bottom: 2px solid #528dc9;
@@ -484,9 +488,10 @@ html.theme-dark .habbo-btn-silver:hover {
   background-color: #dceafa !important;
 }
 
-/* Green Boxes (.cbb.green — Tags, Active Rooms) */
+/* Green Boxes (.cbb.green — Tags, Friends, Active Rooms) */
 .cbb.green h2.title {
-  background-color: #4ab501;
+  background: linear-gradient(180deg, #7cc922 0%, #6bb814 50%, #519908 51%, #448205 100%);
+  border-bottom-color: #2f5c03;
 }
 .cbb.green ul.box-tabs {
   border-bottom: 2px solid #3ba800;
@@ -498,10 +503,11 @@ html.theme-dark .habbo-btn-silver:hover {
   background-color: #dafdc2 !important;
 }
 
-/* Orange / Default Boxes (.cbb.default / .cbb.orange — Search PIXLs, News) */
+/* Orange / Default Boxes (.cbb.default / .cbb.orange — PIXLs, Daily Taler & Quests, My Pets, News) */
 .cbb.default h2.title,
 .cbb.orange h2.title {
-  background-color: #fc6204;
+  background: linear-gradient(180deg, #ff8f1f 0%, #fa7d00 50%, #e05e00 51%, #c95200 100%);
+  border-bottom-color: #9e3f00;
 }
 .cbb.default ul.box-tabs,
 .cbb.orange ul.box-tabs {
@@ -516,17 +522,21 @@ html.theme-dark .habbo-btn-silver:hover {
   background-color: #fff0dc !important;
 }
 
-/* Dark Red Box (.cbb.darkred — Events) */
-.cbb.darkred h2.title {
-  background-color: #c73c3c;
+/* Dark Red Box (.cbb.darkred / .cbb.red — Events) */
+.cbb.darkred h2.title,
+.cbb.red h2.title {
+  background: linear-gradient(180deg, #e04343 0%, #d12e2e 50%, #ad1b1b 51%, #961414 100%);
+  border-bottom-color: #6e0e0e;
 }
 
 /* PIXL Club Box (.cbb.hcred) */
 .cbb.hcred {
   background-color: #FFE8B7;
+  border-color: #c9a363;
 }
 .cbb.hcred h2.title {
-  background-color: #d64242;
+  background: linear-gradient(180deg, #e04343 0%, #d12e2e 50%, #ad1b1b 51%, #961414 100%);
+  border-bottom-color: #6e0e0e;
 }
 .cbb.hcred .box-content {
   background-color: #FFE8B7;
@@ -537,7 +547,8 @@ html.theme-dark .habbo-btn-silver:hover {
 
 /* Random PIXLs Active Homes Box (.cbb.activehomes) */
 .cbb.activehomes h2.title {
-  background-color: #51a5d5;
+  background: linear-gradient(180deg, #4382ba 0%, #3371a8 50%, #21588a 51%, #1b4b78 100%);
+  border-bottom-color: #153c61;
 }
 #homes-habblet-list-container {
   background-color: #99cadb;
@@ -560,29 +571,31 @@ html.theme-dark .habbo-btn-silver:hover {
    ============================================================================ */
 .holo-nav-tab-selected {
   height: 28px;
-  border-top: 1px solid #000000;
-  border-left: 1px solid #000000;
-  border-right: 1px solid #000000;
+  border-top: 1px solid #193b5c;
+  border-left: 1px solid #193b5c;
+  border-right: 1px solid #193b5c;
   border-bottom: 0;
-  border-radius: 4px 4px 0 0;
+  border-radius: 6px 6px 0 0;
   background: #ffffff;
   color: #000000;
   font-weight: 700;
+  box-shadow: inset 0 1px 0 #ffffff;
 }
 
 .holo-nav-tab-blue {
   height: 28px;
-  border-top: 1px solid #164977;
-  border-left: 1px solid #164977;
-  border-right: 1px solid #164977;
+  border-top: 1px solid #193b5c;
+  border-left: 1px solid #193b5c;
+  border-right: 1px solid #193b5c;
   border-bottom: 0;
-  border-radius: 4px 4px 0 0;
-  background: linear-gradient(180deg, #4b8ec7 0%, #4b8ec7 50%, #3875aa 50%, #3875aa 100%);
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, #4f88bd 0%, #3d75ab 50%, #2b5e91 51%, #255280 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
   color: #ffffff;
   font-weight: 700;
 }
 .holo-nav-tab-blue:hover {
-  background: linear-gradient(180deg, #5aaae0 0%, #5aaae0 50%, #418ec6 50%, #418ec6 100%);
+  background: linear-gradient(180deg, #629cd1 0%, #4b86bf 50%, #366ea6 51%, #2e6094 100%);
 }
 
 .holo-nav-tab-green {
@@ -591,13 +604,14 @@ html.theme-dark .habbo-btn-silver:hover {
   border-left: 1px solid #286100;
   border-right: 1px solid #286100;
   border-bottom: 0;
-  border-radius: 4px 4px 0 0;
-  background: linear-gradient(180deg, #58be04 0%, #58be04 50%, #479f00 50%, #479f00 100%);
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, #74c918 0%, #5cb00c 50%, #489604 51%, #3d8202 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
   color: #ffffff;
   font-weight: 700;
 }
 .holo-nav-tab-green:hover {
-  background: linear-gradient(180deg, #68d808 0%, #68d808 50%, #52b500 50%, #52b500 100%);
+  background: linear-gradient(180deg, #84db24 0%, #6ac214 50%, #53a808 51%, #469104 100%);
 }
 
 .holo-nav-tab-crimson {
@@ -606,13 +620,14 @@ html.theme-dark .habbo-btn-silver:hover {
   border-left: 1px solid #741e12;
   border-right: 1px solid #741e12;
   border-bottom: 0;
-  border-radius: 4px 4px 0 0;
-  background: linear-gradient(180deg, #d1513e 0%, #d1513e 50%, #b83c2a 50%, #b83c2a 100%);
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, #e04343 0%, #d12e2e 50%, #ad1b1b 51%, #961414 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
   color: #ffffff;
   font-weight: 700;
 }
 .holo-nav-tab-crimson:hover {
-  background: linear-gradient(180deg, #e4624f 0%, #e4624f 50%, #cc4633 50%, #cc4633 100%);
+  background: linear-gradient(180deg, #eb5454 0%, #de3b3b 50%, #bd2222 51%, #a61919 100%);
 }
 
 /* HoloCMS Inner Box Tabs (ul.box-tabs, 25px height, rounded-t-[3px], matching inner-tabs.png) */

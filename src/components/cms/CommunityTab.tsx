@@ -29,13 +29,16 @@ import type {
   UserAccount,
 } from '../../game/types';
 import {
+  GroupPixelCrest24,
   IconEnterRoom,
+  NewsPromoScene2008,
   PixelBrokenHeartIcon,
   PixelHeartIcon,
   PixelPlusIcon,
   PixlHomeIcon,
   RedBindersIcon,
   RoomOccupancyIcon,
+  RoomTrafficLightPill,
 } from '../PixelCmsIcons';
 import {
   FurniPreviewImg,
@@ -698,9 +701,12 @@ export function CommunityTab({
                       <div className="flex items-center gap-2.5 min-w-0">
                         <RoomOccupancyIcon current={occ} max={room.usersMax || 25} />
                         <div className="min-w-0">
-                          <p className="room-name truncate text-[11px] font-bold text-[#000000]">
-                            {room.name}
-                          </p>
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <p className="room-name truncate text-[11px] font-bold text-[#000000]">
+                              {room.name}
+                            </p>
+                            <RoomTrafficLightPill current={occ} max={room.usersMax || 25} />
+                          </div>
                           <p className="room-description truncate text-[10px] text-[#555555]">
                             {room.description}
                           </p>
@@ -722,7 +728,7 @@ export function CommunityTab({
                         className="habbo-btn-green inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold shrink-0 cursor-pointer"
                       >
                         <IconEnterRoom />
-                        <span>Enter</span>
+                        <span>Go there &raquo;</span>
                       </button>
                     </div>
                   );
@@ -919,13 +925,8 @@ export function CommunityTab({
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="flex h-9 w-9 items-center justify-center rounded-[2px] border border-[#888888] bg-white shrink-0">
-                            <PixelBadgeSprite
-                              badgeId={grp.badgeId}
-                              unlocked
-                              size={28}
-                              customBadges={customBadges}
-                            />
+                          <div className="flex h-9 w-9 items-center justify-center rounded-[3px] border border-[#b5b5b5] bg-white shadow-xs shrink-0">
+                            <GroupPixelCrest24 groupId={grp.id} />
                           </div>
                           <div className="min-w-0">
                             <p className="truncate text-[11px] font-bold text-[#134787]">
@@ -1093,24 +1094,48 @@ export function CommunityTab({
 
           {/* RIGHT COLUMN (#column2 — w-full md:w-[310px] md:flex-1): 1. #newspromo 2. .cbb.green "Tags" */}
           <div id="column2" className="w-full md:w-[310px] md:flex-1 min-w-0 space-y-3.5">
-            {/* 1. .news-promo (#newspromo) */}
+            {/* 1. Rich Full-Frame 2008 News Promo Box (#newspromo) */}
             {featuredArticle && (
               <section
                 id="newspromo"
                 className="cbb orange news-promo"
                 data-testid="community-newspromo"
               >
-                <div id="topstories" className="border-b border-[#000000]">
-                  <NewsBannerGraphic article={featuredArticle} />
-                  <div className="bg-[#111827] px-3 py-2 text-white">
-                    <div className="flex items-center justify-between text-[10px] text-[#fde047]">
-                      <span className="font-bold uppercase">{featuredArticle.tag}</span>
-                      <span>{featuredArticle.date}</span>
+                <div
+                  id="topstories"
+                  className="relative h-[150px] w-full overflow-hidden border-b border-[#b5b5b5] bg-[#1e3a5f]"
+                >
+                  <NewsPromoScene2008 sceneIndex={featuredStoryIdx} />
+
+                  <div className="relative z-10 flex items-center justify-between px-2.5 pt-2">
+                    <span className="rounded-[3px] border border-black/70 bg-black/65 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#fde047]">
+                      {featuredArticle.tag} · {featuredArticle.date}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {news.slice(0, 4).map((art, i) => (
+                        <button
+                          key={art.id}
+                          type="button"
+                          onClick={() => setFeaturedStoryIdx(i)}
+                          className={`h-2.5 w-2.5 rounded-[2px] border border-black cursor-pointer ${
+                            i === featuredStoryIdx % news.length
+                              ? 'bg-[#fa7d00]'
+                              : 'bg-white/90'
+                          }`}
+                          aria-label={`Featured story ${i + 1}`}
+                        />
+                      ))}
                     </div>
-                    <p className="mt-1 line-clamp-2 text-[10px] text-slate-200">
-                      {featuredArticle.summary}
-                    </p>
-                    <div className="mt-1.5 flex items-center justify-between">
+                  </div>
+
+                  <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/70 to-transparent px-3 pt-5 pb-2 text-white">
+                    <h3 className="truncate text-[12px] font-bold leading-snug text-white drop-shadow-[1px_1px_0_#000000]">
+                      {featuredArticle.title}
+                    </h3>
+                    <div className="mt-1 flex items-center justify-between gap-2">
+                      <p className="line-clamp-1 flex-1 text-[10px] text-slate-200">
+                        {featuredArticle.summary}
+                      </p>
                       <button
                         type="button"
                         onClick={() => {
@@ -1118,61 +1143,63 @@ export function CommunityTab({
                           setShowNewsArchive(false);
                           switchSubView('news');
                         }}
-                        className="text-[10px] font-bold text-[#fc6204] hover:underline cursor-pointer"
+                        style={{
+                          background:
+                            'linear-gradient(180deg, #74c918 0%, #5cb00c 50%, #489604 51%, #3d8202 100%)',
+                          textShadow: '1px 1px 0 rgba(0,0,0,0.45)',
+                        }}
+                        className="shrink-0 rounded-[4px] border border-[#265201] px-2 py-0.5 text-[10px] font-bold text-white shadow-[inset_0_1px_0_#b2f26b] hover:brightness-110 cursor-pointer"
                       >
                         Read more &raquo;
                       </button>
-                      <div className="flex items-center gap-1">
-                        {news.slice(0, 4).map((art, i) => (
-                          <button
-                            key={art.id}
-                            type="button"
-                            onClick={() => setFeaturedStoryIdx(i)}
-                            className={`h-2 w-2 rounded-[1px] border border-black cursor-pointer ${
-                              i === featuredStoryIdx % news.length
-                                ? 'bg-[#fc6204]'
-                                : 'bg-white'
-                            }`}
-                            aria-label={`Featured story ${i + 1}`}
-                          />
-                        ))}
-                      </div>
                     </div>
                   </div>
                 </div>
 
-                <ul className="widelist divide-y divide-[#cccccc] list-none m-0 p-0">
-                  {news.slice(0, 4).map((art, idx) => (
-                    <li
-                      key={art.id}
-                      className={`px-3 py-1.5 ${
-                        idx % 2 === 0 ? 'holo-row-odd' : 'holo-row-even'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedArticleId(art.id);
-                          setShowNewsArchive(false);
-                          switchSubView('news');
+                <ul className="widelist divide-y divide-[#d4d4d4] list-none m-0 p-0">
+                  {news.slice(0, 4).map((art, idx) => {
+                    const isActiveRow = idx === featuredStoryIdx % news.length;
+                    return (
+                      <li
+                        key={art.id}
+                        style={{
+                          backgroundColor: isActiveRow ? '#ffffff' : '#f3f3ef',
+                          borderLeft: isActiveRow ? '4px solid #fa7d00' : '4px solid transparent',
                         }}
-                        className="w-full text-left cursor-pointer group"
+                        className="px-2.5 py-1.5 transition-colors"
                       >
-                        <p className="truncate text-[11px] font-bold text-[#134787] group-hover:text-[#fc6204] group-hover:underline">
-                          {art.title} &raquo;
-                        </p>
-                        <span className="text-[9px] text-[#555555]">
-                          {art.date} · {art.tag}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                  <li className="bg-[#f4f4f0] px-3 py-1.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFeaturedStoryIdx(idx);
+                            setSelectedArticleId(art.id);
+                            setShowNewsArchive(false);
+                            switchSubView('news');
+                          }}
+                          className="w-full text-left cursor-pointer group"
+                        >
+                          <p
+                            className={`truncate text-[11px] font-bold ${
+                              isActiveRow
+                                ? 'text-[#fa7d00]'
+                                : 'text-[#134787] group-hover:text-[#fa7d00] group-hover:underline'
+                            }`}
+                          >
+                            {art.title} &raquo;
+                          </p>
+                          <span className="text-[9px] text-[#555555]">
+                            {art.date} · {art.tag}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                  <li className="bg-[#f3f3ef] px-3 py-1.5 text-right">
                     <button
                       type="button"
                       data-testid="community-more-news-btn"
                       onClick={() => switchSubView('news')}
-                      className="text-[10px] font-bold text-[#fc6204] hover:underline cursor-pointer"
+                      className="text-[10px] font-bold text-[#fa7d00] hover:underline cursor-pointer"
                     >
                       More news &raquo;
                     </button>
