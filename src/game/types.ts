@@ -227,6 +227,42 @@ export interface StickyNoteData {
   updatedAt?: string;
 }
 
+export type WiredBoxKind = 'trigger' | 'effect' | 'condition';
+
+export interface WiredBoxConfig {
+  keyword?: string;
+  intervalSec?: number;
+  message?: string;
+  targetFurniUid?: string;
+  targetFurniLabel?: string;
+  moveDir?: 'n' | 's' | 'e' | 'w' | 'rotate';
+  requiredBadgeOrHand?: string;
+}
+
+export type AchievementCategoryId =
+  | 'online_time'
+  | 'master_trader'
+  | 'lido_diver'
+  | 'hotel_explorer'
+  | 'pet_caretaker'
+  | 'badge_collector';
+
+export interface AchievementProgressState {
+  counts: Record<AchievementCategoryId, number>;
+  visitedRoomIds: string[];
+  unlockedTiers: Record<AchievementCategoryId, number>; // 0..10
+}
+
+export interface MarketplaceOffer {
+  id: string;
+  furniId: string;
+  sellerName: string;
+  priceCredits: number;
+  createdAt: string;
+  status: 'active' | 'sold' | 'cancelled';
+  buyerName?: string;
+}
+
 export type RoomAccessMode = 'open' | 'doorbell' | 'password';
 
 export interface RoomSettingsPayload {
@@ -238,6 +274,8 @@ export interface RoomSettingsPayload {
   wallTheme?: RoomWallTheme;
   wallpaperStyle?: string;
   floorStyle?: string;
+  customLayout?: string[];
+  customDoorPos?: { x: number; y: number };
 }
 
 export interface FurniItemDef {
@@ -266,6 +304,9 @@ export interface FurniItemDef {
   isStickyNote?: boolean;
   isWallItem?: boolean;
   redeemCredits?: number;
+  wiredKind?: WiredBoxKind;
+  minigameType?: 'battleship' | 'connect4';
+  stageEffect?: 'disco' | 'confetti' | 'fog';
 }
 
 export interface CatalogPageRow {
@@ -336,6 +377,7 @@ export interface PlacedFurni {
   state: number; // e.g., 0 off, 1 on/active
   customData?: TrophyMetadata;
   stickyNote?: StickyNoteData;
+  wiredConfig?: WiredBoxConfig;
 }
 
 export interface InventoryEntry {
@@ -533,6 +575,7 @@ export interface RareValueItem {
   trend: 'up' | 'down' | 'stable';
   changePct: string;
   edition: string;
+  category?: 'dragons_super' | 'thrones_trophies' | 'pc_club';
 }
 
 export type AccountRank = 1 | 2 | 3 | 4 | 5;
@@ -677,6 +720,7 @@ export interface PlayerState {
   lastDailyClaimAt?: number;
   dailyQuests?: DailyQuestProgress;
   wardrobeSlots?: (LookConfig | null)[];
+  achievementProgress?: AchievementProgressState;
 }
 
 export interface PlayerProfileRecord {
@@ -761,7 +805,17 @@ export type MyPageWidgetId =
   | 'high_scores';
 
 export type MyPageWidgetType = MyPageWidgetId;
-export type MyPageWidgetSkin = 'metallic' | 'gold_frame' | 'golden' | 'metal' | 'notepad' | 'default';
+export type MyPageWidgetSkin =
+  | 'metallic'
+  | 'gold_frame'
+  | 'steel_blue'
+  | 'emerald'
+  | 'crimson'
+  | 'orange'
+  | 'golden'
+  | 'metal'
+  | 'notepad'
+  | 'default';
 
 export interface MyPageWidgetDef {
   id: MyPageWidgetId;

@@ -85,64 +85,65 @@ const BACKGROUND_THEMES: Array<{
 }> = [
   {
     id: 'teal_grid',
-    name: 'Teal Grid (Classic 2008)',
+    name: 'Classic Grid',
     cssStyle: {
       backgroundColor: '#5c9aa8',
       backgroundImage:
-        'linear-gradient(rgba(255,255,255,0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.16) 1px, transparent 1px), radial-gradient(circle at 20% 20%, rgba(255,255,255,0.18), transparent 55%)',
+        'linear-gradient(rgba(255,255,255,0.18) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.18) 1px, transparent 1px), radial-gradient(circle at 20% 20%, rgba(255,255,255,0.18), transparent 55%)',
       backgroundSize: '20px 20px, 20px 20px, 100% 100%',
     },
   },
   {
+    id: 'retro_brick',
+    name: 'Brick',
+    cssStyle: {
+      backgroundColor: '#8c3b20',
+      backgroundImage:
+        'linear-gradient(335deg, #a64b2a 23px, transparent 23px), linear-gradient(155deg, #a64b2a 23px, transparent 23px), linear-gradient(335deg, #a64b2a 23px, transparent 23px), linear-gradient(155deg, #a64b2a 23px, transparent 23px)',
+      backgroundSize: '58px 58px',
+      backgroundPosition: '0px 2px, 4px 35px, 29px 31px, 34px 6px',
+    },
+  },
+  {
+    id: 'lido_ripple',
+    name: 'Sky Clouds',
+    cssStyle: {
+      backgroundColor: '#6ec2f7',
+      backgroundImage:
+        'radial-gradient(circle at 22% 28%, rgba(255,255,255,0.82) 14px, transparent 15px), radial-gradient(circle at 28% 26%, rgba(255,255,255,0.85) 18px, transparent 19px), radial-gradient(circle at 35% 29%, rgba(255,255,255,0.82) 13px, transparent 14px), radial-gradient(circle at 74% 62%, rgba(255,255,255,0.75) 16px, transparent 17px), radial-gradient(circle at 80% 60%, rgba(255,255,255,0.8) 20px, transparent 21px), linear-gradient(180deg, #4ea8e8 0%, #8cd4fc 100%)',
+      backgroundSize: '180px 120px, 180px 120px, 180px 120px, 220px 140px, 220px 140px, 100% 100%',
+    },
+  },
+  {
     id: 'gold_damask',
-    name: 'Ornate Gold Damask',
+    name: 'Gold VIP',
     cssStyle: {
       backgroundColor: '#78521a',
       backgroundImage:
-        'radial-gradient(#d4af37 1.5px, transparent 1.5px), radial-gradient(#b48327 1.5px, #78521a 1.5px)',
-      backgroundSize: '24px 24px',
-      backgroundPosition: '0 0, 12px 12px',
+        'radial-gradient(#facc15 1.5px, transparent 1.5px), radial-gradient(#d4af37 1.5px, #78521a 1.5px)',
+      backgroundSize: '22px 22px',
+      backgroundPosition: '0 0, 11px 11px',
+    },
+  },
+  {
+    id: 'starlight_night',
+    name: 'Night Club',
+    cssStyle: {
+      backgroundColor: '#0f172a',
+      backgroundImage:
+        'radial-gradient(#f472b6 1.5px, transparent 1.5px), radial-gradient(#38bdf8 1.5px, transparent 1.5px), linear-gradient(180deg, #1e1b4b 0%, #0f172a 100%)',
+      backgroundSize: '34px 34px, 34px 34px, 100% 100%',
+      backgroundPosition: '0 0, 17px 17px, 0 0',
     },
   },
   {
     id: 'blueprint_grid',
-    name: 'Blueprint Pixel Grid',
+    name: 'Blueprint Grid',
     cssStyle: {
       backgroundColor: '#1e3a5f',
       backgroundImage:
         'linear-gradient(rgba(147,197,253,0.18) 1px, transparent 1px), linear-gradient(90deg, rgba(147,197,253,0.18) 1px, transparent 1px)',
       backgroundSize: '16px 16px',
-    },
-  },
-  {
-    id: 'lido_ripple',
-    name: 'Lido Pool Ripple',
-    cssStyle: {
-      backgroundColor: '#0284c7',
-      backgroundImage:
-        'repeating-linear-gradient(45deg, rgba(255,255,255,0.12) 0px, rgba(255,255,255,0.12) 10px, transparent 10px, transparent 20px)',
-    },
-  },
-  {
-    id: 'starlight_night',
-    name: 'Starlight Night',
-    cssStyle: {
-      backgroundColor: '#0f172a',
-      backgroundImage:
-        'radial-gradient(#facc15 1px, transparent 1px), radial-gradient(#38bdf8 1px, #0f172a 1px)',
-      backgroundSize: '36px 36px',
-      backgroundPosition: '0 0, 18px 18px',
-    },
-  },
-  {
-    id: 'retro_brick',
-    name: 'Retro Brick Wall',
-    cssStyle: {
-      backgroundColor: '#7c2d12',
-      backgroundImage:
-        'linear-gradient(335deg, #9a3412 23px, transparent 23px), linear-gradient(155deg, #9a3412 23px, transparent 23px), linear-gradient(335deg, #9a3412 23px, transparent 23px), linear-gradient(155deg, #9a3412 23px, transparent 23px)',
-      backgroundSize: '58px 58px',
-      backgroundPosition: '0px 2px, 4px 35px, 29px 31px, 34px 6px',
     },
   },
 ];
@@ -151,22 +152,22 @@ const STICKER_CATALOG: Array<{
   id: MyPageStickerType;
   label: string;
 }> = [
-  { id: 'pixl_home', label: 'PIXL HOME Emblem' },
-  { id: 'pixl_wood', label: 'PIXL WOOD Sign' },
-  { id: 'gold_crown', label: 'Royal Gold Crown' },
-  { id: 'fire_dragon', label: 'Rare Fire Dragon' },
-  { id: 'yellow_duck', label: 'Classic Yellow Duck' },
-  { id: 'hibiscus', label: 'Hibiscus Flower' },
-  { id: 'cocktail', label: 'Tropical Cocktail' },
-  { id: 'palm_tree', label: 'Lido Palm Tree' },
-  { id: 'heart', label: 'Pixel Ruby Heart' },
-  { id: 'star', label: 'Golden Superstar' },
-  { id: 'guitar', label: 'Electric Rock Guitar' },
-  { id: 'gold_trophy', label: 'Champion Gold Trophy' },
-  { id: 'sunglasses', label: 'Deal With It Shades' },
-  { id: 'dj_turntable', label: 'DJ Club Turntable' },
-  { id: 'golden_key', label: 'VIP Golden Key' },
-  { id: 'neon_lightning', label: 'Neon Lightning Bolt' },
+  { id: 'star', label: 'Gold Star' },
+  { id: 'heart', label: 'Heart' },
+  { id: 'fire_dragon', label: 'Dragon' },
+  { id: 'gold_crown', label: 'Crown' },
+  { id: 'yellow_duck', label: 'Rubber Duck' },
+  { id: 'gold_trophy', label: 'Trophy' },
+  { id: 'pixl_home', label: 'PIXL HOME' },
+  { id: 'pixl_wood', label: 'PIXLWOOD' },
+  { id: 'hibiscus', label: 'Hibiscus' },
+  { id: 'cocktail', label: 'Lido Drink' },
+  { id: 'palm_tree', label: 'Palm Tree' },
+  { id: 'guitar', label: 'Rock Guitar' },
+  { id: 'sunglasses', label: 'Shades' },
+  { id: 'dj_turntable', label: 'DJ Deck' },
+  { id: 'golden_key', label: 'VIP Key' },
+  { id: 'neon_lightning', label: 'Banzai Bolt' },
 ];
 
 const WIDGET_LABELS: Record<MyPageWidgetId, string> = {
@@ -179,110 +180,299 @@ const WIDGET_LABELS: Record<MyPageWidgetId, string> = {
   high_scores: 'HIGH SCORES',
 };
 
+const WIDGET_SKIN_OPTIONS: Array<{
+  id: MyPageWidgetSkin;
+  label: string;
+  swatch: string;
+  frameClass: string;
+  headerClass: string;
+  dotClass: string;
+}> = [
+  {
+    id: 'steel_blue',
+    label: 'Steel Blue',
+    swatch: '#3a75a8',
+    frameClass: 'border-2 border-[#1b3a5c] bg-[#f8fbff]',
+    headerClass:
+      'bg-gradient-to-b from-[#548dc2] via-[#3a75a8] to-[#275885] border-[#1b3a5c] text-white',
+    dotClass: 'bg-sky-200 border-[#1b3a5c]',
+  },
+  {
+    id: 'gold_frame',
+    label: 'Gold VIP',
+    swatch: '#eab308',
+    frameClass: 'border-2 border-[#713f12] bg-[#fffdf7] ring-1 ring-[#eab308]',
+    headerClass:
+      'bg-gradient-to-r from-[#ca8a04] via-[#eab308] to-[#a16207] border-[#713f12] text-slate-950',
+    dotClass: 'bg-amber-100 border-amber-900',
+  },
+  {
+    id: 'emerald',
+    label: 'Emerald',
+    swatch: '#4ab501',
+    frameClass: 'border-2 border-[#1c4d01] bg-[#f7fdf3]',
+    headerClass:
+      'bg-gradient-to-b from-[#6fd120] via-[#4ab501] to-[#368800] border-[#1c4d01] text-white',
+    dotClass: 'bg-lime-200 border-[#1c4d01]',
+  },
+  {
+    id: 'crimson',
+    label: 'Crimson',
+    swatch: '#c73c3c',
+    frameClass: 'border-2 border-[#6e1717] bg-[#fff8f8]',
+    headerClass:
+      'bg-gradient-to-b from-[#e05252] via-[#c73c3c] to-[#9b2222] border-[#6e1717] text-white',
+    dotClass: 'bg-rose-200 border-[#6e1717]',
+  },
+  {
+    id: 'orange',
+    label: 'Orange',
+    swatch: '#fc6204',
+    frameClass: 'border-2 border-[#8c3200] bg-[#fffaf5]',
+    headerClass:
+      'bg-gradient-to-b from-[#ff8624] via-[#fc6204] to-[#c94700] border-[#8c3200] text-white',
+    dotClass: 'bg-amber-100 border-[#8c3200]',
+  },
+  {
+    id: 'metallic',
+    label: 'Slate Metal',
+    swatch: '#475569',
+    frameClass: 'border-2 border-[#1e293b] bg-[#f8fafc]',
+    headerClass:
+      'bg-gradient-to-b from-[#64748b] via-[#475569] to-[#334155] border-[#1e293b] text-white',
+    dotClass: 'bg-amber-400 border-slate-900',
+  },
+];
+
+const resolveWidgetSkinStyle = (skin: MyPageWidgetSkin) => {
+  if (skin === 'golden') {
+    return WIDGET_SKIN_OPTIONS.find((s) => s.id === 'gold_frame')!;
+  }
+  return (
+    WIDGET_SKIN_OPTIONS.find((s) => s.id === skin) ??
+    WIDGET_SKIN_OPTIONS.find((s) => s.id === 'metallic')!
+  );
+};
+
+/** 100% procedural integer SVG pixel-art stickers (crispEdges, #141414 outlines) */
 const PixelStickerGraphic: React.FC<{ stickerId: MyPageStickerType }> = ({ stickerId }) => {
   switch (stickerId) {
     case 'pixl_home':
       return (
-        <div className="px-2.5 py-1 rounded bg-gradient-to-b from-amber-300 to-amber-500 border-2 border-slate-950 shadow-[2px_2px_0_#000] flex items-center gap-1.5 select-none">
-          <span className="text-sm">🏠</span>
-          <span className="font-black text-[11px] tracking-wider text-slate-950 uppercase">
+        <div className="px-2 py-1 rounded-[2px] bg-gradient-to-b from-[#fde047] to-[#f59e0b] border-2 border-[#141414] shadow-[2px_2px_0_#000] flex items-center gap-1.5 select-none">
+          <PixlHomeIcon />
+          <span className="font-black text-[10px] tracking-wider text-[#141414] uppercase">
             PIXL HOME
           </span>
         </div>
       );
     case 'pixl_wood':
       return (
-        <div className="px-3 py-1 rounded bg-[#a16207] border-2 border-[#451a03] shadow-[2px_2px_0_#000] select-none">
-          <span className="font-black text-xs tracking-widest text-amber-100 drop-shadow-[1px_1px_0_#000]">
+        <div className="px-2.5 py-1 rounded-[2px] bg-[#a16207] border-2 border-[#141414] shadow-[2px_2px_0_#000] select-none">
+          <span className="font-black text-[10px] tracking-widest text-[#fef08a] drop-shadow-[1px_1px_0_#000]">
             ★ PIXLWOOD ★
           </span>
         </div>
       );
-    case 'gold_crown':
+    case 'star':
       return (
-        <div className="w-11 h-11 flex items-center justify-center text-2xl drop-shadow-[2px_2px_0_#000] select-none">
-          👑
-        </div>
-      );
-    case 'fire_dragon':
-      return (
-        <div className="px-2 py-1 rounded-lg bg-red-950/90 border-2 border-amber-400 shadow-[2px_2px_0_#000] flex items-center gap-1 select-none">
-          <span className="text-xl">🐉</span>
-          <span className="text-[9px] font-black text-amber-300 uppercase">RARE</span>
-        </div>
-      );
-    case 'yellow_duck':
-      return (
-        <div className="w-10 h-10 flex items-center justify-center text-2xl drop-shadow-[2px_2px_0_#000] select-none">
-          🦆
-        </div>
-      );
-    case 'hibiscus':
-      return (
-        <div className="w-10 h-10 flex items-center justify-center text-2xl drop-shadow-[2px_2px_0_#000] select-none">
-          🌺
-        </div>
-      );
-    case 'cocktail':
-      return (
-        <div className="w-10 h-10 flex items-center justify-center text-2xl drop-shadow-[2px_2px_0_#000] select-none">
-          🍹
-        </div>
-      );
-    case 'palm_tree':
-      return (
-        <div className="w-11 h-11 flex items-center justify-center text-2xl drop-shadow-[2px_2px_0_#000] select-none">
-          🌴
-        </div>
+        <svg width="36" height="36" viewBox="0 0 18 18" shapeRendering="crispEdges" className="pixelated select-none drop-shadow-[2px_2px_0_rgba(0,0,0,0.45)]">
+          <rect x="8" y="1" width="2" height="3" fill="#141414" />
+          <rect x="7" y="4" width="4" height="2" fill="#141414" />
+          <rect x="1" y="6" width="16" height="3" fill="#141414" />
+          <rect x="3" y="9" width="12" height="3" fill="#141414" />
+          <rect x="4" y="12" width="4" height="4" fill="#141414" />
+          <rect x="10" y="12" width="4" height="4" fill="#141414" />
+          <rect x="8" y="2" width="2" height="4" fill="#facc15" />
+          <rect x="2" y="7" width="14" height="1" fill="#fde047" />
+          <rect x="4" y="8" width="10" height="3" fill="#eab308" />
+          <rect x="5" y="11" width="3" height="4" fill="#ca8a04" />
+          <rect x="10" y="11" width="3" height="4" fill="#ca8a04" />
+          <rect x="7" y="6" width="2" height="2" fill="#ffffff" />
+        </svg>
       );
     case 'heart':
       return (
-        <div className="w-10 h-10 flex items-center justify-center text-2xl drop-shadow-[2px_2px_0_#000] select-none">
-          ❤️
-        </div>
+        <svg width="36" height="36" viewBox="0 0 18 18" shapeRendering="crispEdges" className="pixelated select-none drop-shadow-[2px_2px_0_rgba(0,0,0,0.45)]">
+          <rect x="3" y="2" width="4" height="1" fill="#141414" />
+          <rect x="11" y="2" width="4" height="1" fill="#141414" />
+          <rect x="2" y="3" width="14" height="6" fill="#141414" />
+          <rect x="3" y="9" width="12" height="2" fill="#141414" />
+          <rect x="5" y="11" width="8" height="2" fill="#141414" />
+          <rect x="7" y="13" width="4" height="2" fill="#141414" />
+          <rect x="8" y="15" width="2" height="1" fill="#141414" />
+          <rect x="3" y="3" width="5" height="6" fill="#e2001a" />
+          <rect x="10" y="3" width="5" height="6" fill="#cc1b1b" />
+          <rect x="8" y="5" width="2" height="4" fill="#e2001a" />
+          <rect x="4" y="9" width="10" height="2" fill="#e2001a" />
+          <rect x="6" y="11" width="6" height="2" fill="#b91c1c" />
+          <rect x="8" y="13" width="2" height="2" fill="#991b1b" />
+          <rect x="4" y="4" width="2" height="2" fill="#ffffff" />
+        </svg>
       );
-    case 'star':
+    case 'gold_crown':
       return (
-        <div className="w-10 h-10 flex items-center justify-center text-2xl drop-shadow-[2px_2px_0_#000] select-none">
-          ⭐
-        </div>
+        <svg width="38" height="34" viewBox="0 0 19 17" shapeRendering="crispEdges" className="pixelated select-none drop-shadow-[2px_2px_0_rgba(0,0,0,0.45)]">
+          <rect x="2" y="4" width="3" height="3" fill="#141414" />
+          <rect x="8" y="2" width="3" height="5" fill="#141414" />
+          <rect x="14" y="4" width="3" height="3" fill="#141414" />
+          <rect x="2" y="7" width="15" height="8" fill="#141414" />
+          <rect x="3" y="5" width="1" height="3" fill="#fef08a" />
+          <rect x="9" y="3" width="1" height="5" fill="#fef08a" />
+          <rect x="15" y="5" width="1" height="3" fill="#fef08a" />
+          <rect x="3" y="8" width="13" height="5" fill="#facc15" />
+          <rect x="3" y="12" width="13" height="2" fill="#ca8a04" />
+          <rect x="5" y="10" width="2" height="2" fill="#e2001a" />
+          <rect x="9" y="9" width="2" height="2" fill="#0284c7" />
+          <rect x="12" y="10" width="2" height="2" fill="#e2001a" />
+        </svg>
       );
-    case 'guitar':
+    case 'fire_dragon':
       return (
-        <div className="w-11 h-11 flex items-center justify-center text-2xl drop-shadow-[2px_2px_0_#000] select-none">
-          🎸
-        </div>
+        <svg width="40" height="38" viewBox="0 0 20 19" shapeRendering="crispEdges" className="pixelated select-none drop-shadow-[2px_2px_0_rgba(0,0,0,0.5)]">
+          {/* Flame plume */}
+          <rect x="1" y="5" width="5" height="4" fill="#f97316" />
+          <rect x="2" y="6" width="3" height="2" fill="#fde047" />
+          {/* Dragon silhouette */}
+          <rect x="6" y="2" width="8" height="3" fill="#141414" />
+          <rect x="5" y="5" width="12" height="8" fill="#141414" />
+          <rect x="6" y="13" width="10" height="5" fill="#141414" />
+          {/* Crimson scales & golden horns */}
+          <rect x="7" y="3" width="2" height="2" fill="#facc15" />
+          <rect x="11" y="3" width="2" height="2" fill="#facc15" />
+          <rect x="6" y="6" width="10" height="6" fill="#dc2626" />
+          <rect x="7" y="7" width="2" height="2" fill="#fde047" />
+          <rect x="12" y="7" width="3" height="3" fill="#991b1b" />
+          {/* Brass pedestal */}
+          <rect x="7" y="14" width="8" height="3" fill="#ca8a04" />
+          <rect x="8" y="14" width="6" height="1" fill="#fef08a" />
+        </svg>
+      );
+    case 'yellow_duck':
+      return (
+        <svg width="36" height="36" viewBox="0 0 18 18" shapeRendering="crispEdges" className="pixelated select-none drop-shadow-[2px_2px_0_rgba(0,0,0,0.45)]">
+          <rect x="5" y="2" width="7" height="6" fill="#141414" />
+          <rect x="2" y="5" width="4" height="3" fill="#141414" />
+          <rect x="4" y="8" width="12" height="7" fill="#141414" />
+          <rect x="6" y="3" width="5" height="5" fill="#facc15" />
+          <rect x="7" y="4" width="1" height="1" fill="#141414" />
+          <rect x="3" y="6" width="3" height="1" fill="#f97316" />
+          <rect x="5" y="9" width="10" height="5" fill="#fde047" />
+          <rect x="8" y="10" width="5" height="3" fill="#eab308" />
+          <rect x="7" y="3" width="2" height="1" fill="#ffffff" />
+        </svg>
       );
     case 'gold_trophy':
       return (
-        <div className="w-11 h-11 flex items-center justify-center text-2xl drop-shadow-[2px_2px_0_#000] select-none">
-          🏆
-        </div>
+        <svg width="36" height="36" viewBox="0 0 18 18" shapeRendering="crispEdges" className="pixelated select-none drop-shadow-[2px_2px_0_rgba(0,0,0,0.45)]">
+          <rect x="4" y="2" width="10" height="7" fill="#141414" />
+          <rect x="2" y="3" width="3" height="4" fill="#141414" />
+          <rect x="13" y="3" width="3" height="4" fill="#141414" />
+          <rect x="7" y="9" width="4" height="3" fill="#141414" />
+          <rect x="4" y="12" width="10" height="4" fill="#141414" />
+          <rect x="5" y="3" width="8" height="5" fill="#facc15" />
+          <rect x="6" y="3" width="2" height="4" fill="#fef08a" />
+          <rect x="3" y="4" width="1" height="2" fill="#eab308" />
+          <rect x="14" y="4" width="1" height="2" fill="#eab308" />
+          <rect x="8" y="9" width="2" height="3" fill="#ca8a04" />
+          <rect x="5" y="13" width="8" height="2" fill="#78350f" />
+          <rect x="7" y="13" width="4" height="1" fill="#fde047" />
+        </svg>
+      );
+    case 'hibiscus':
+      return (
+        <svg width="34" height="34" viewBox="0 0 18 18" shapeRendering="crispEdges" className="pixelated select-none drop-shadow-[2px_2px_0_rgba(0,0,0,0.4)]">
+          <rect x="6" y="2" width="6" height="14" fill="#141414" />
+          <rect x="2" y="6" width="14" height="6" fill="#141414" />
+          <rect x="7" y="3" width="4" height="12" fill="#ec4899" />
+          <rect x="3" y="7" width="12" height="4" fill="#f472b6" />
+          <rect x="7" y="7" width="4" height="4" fill="#facc15" />
+          <rect x="8" y="8" width="2" height="2" fill="#ffffff" />
+        </svg>
+      );
+    case 'cocktail':
+      return (
+        <svg width="34" height="36" viewBox="0 0 18 18" shapeRendering="crispEdges" className="pixelated select-none drop-shadow-[2px_2px_0_rgba(0,0,0,0.4)]">
+          <rect x="10" y="1" width="5" height="3" fill="#141414" />
+          <rect x="11" y="2" width="3" height="1" fill="#e2001a" />
+          <rect x="3" y="4" width="12" height="6" fill="#141414" />
+          <rect x="8" y="10" width="2" height="5" fill="#141414" />
+          <rect x="5" y="15" width="8" height="2" fill="#141414" />
+          <rect x="4" y="5" width="10" height="4" fill="#38bdf8" />
+          <rect x="5" y="6" width="8" height="2" fill="#7dd3fc" />
+          <rect x="6" y="15" width="6" height="1" fill="#cbd5e1" />
+        </svg>
+      );
+    case 'palm_tree':
+      return (
+        <svg width="36" height="38" viewBox="0 0 18 19" shapeRendering="crispEdges" className="pixelated select-none drop-shadow-[2px_2px_0_rgba(0,0,0,0.45)]">
+          <rect x="2" y="3" width="14" height="5" fill="#141414" />
+          <rect x="7" y="8" width="4" height="9" fill="#141414" />
+          <rect x="3" y="4" width="12" height="3" fill="#22c55e" />
+          <rect x="5" y="3" width="8" height="2" fill="#4ade80" />
+          <rect x="8" y="8" width="2" height="8" fill="#92400e" />
+          <rect x="5" y="16" width="8" height="2" fill="#facc15" />
+        </svg>
+      );
+    case 'guitar':
+      return (
+        <svg width="36" height="36" viewBox="0 0 18 18" shapeRendering="crispEdges" className="pixelated select-none drop-shadow-[2px_2px_0_rgba(0,0,0,0.45)]">
+          <rect x="11" y="1" width="5" height="5" fill="#141414" />
+          <rect x="8" y="5" width="4" height="4" fill="#141414" />
+          <rect x="2" y="8" width="9" height="8" fill="#141414" />
+          <rect x="12" y="2" width="3" height="3" fill="#facc15" />
+          <rect x="9" y="6" width="2" height="3" fill="#d97706" />
+          <rect x="3" y="9" width="7" height="6" fill="#dc2626" />
+          <rect x="4" y="11" width="3" height="3" fill="#ffffff" />
+        </svg>
       );
     case 'sunglasses':
       return (
-        <div className="w-11 h-11 flex items-center justify-center text-2xl drop-shadow-[2px_2px_0_#000] select-none">
-          🕶️
-        </div>
+        <svg width="40" height="22" viewBox="0 0 20 11" shapeRendering="crispEdges" className="pixelated select-none drop-shadow-[2px_2px_0_rgba(0,0,0,0.45)]">
+          <rect x="1" y="2" width="18" height="2" fill="#141414" />
+          <rect x="2" y="4" width="7" height="5" fill="#141414" />
+          <rect x="11" y="4" width="7" height="5" fill="#141414" />
+          <rect x="3" y="5" width="2" height="1" fill="#ffffff" />
+          <rect x="5" y="6" width="2" height="1" fill="#ffffff" />
+          <rect x="12" y="5" width="2" height="1" fill="#ffffff" />
+          <rect x="14" y="6" width="2" height="1" fill="#ffffff" />
+        </svg>
       );
     case 'dj_turntable':
       return (
-        <div className="px-2 py-1 rounded bg-slate-900 border-2 border-cyan-400 shadow-[2px_2px_0_#000] flex items-center gap-1 select-none">
-          <span className="text-lg">🎧</span>
-          <span className="text-[9px] font-black text-cyan-300">DJ</span>
-        </div>
+        <svg width="42" height="30" viewBox="0 0 21 15" shapeRendering="crispEdges" className="pixelated select-none drop-shadow-[2px_2px_0_rgba(0,0,0,0.45)]">
+          <rect x="1" y="2" width="19" height="11" fill="#141414" />
+          <rect x="2" y="3" width="17" height="9" fill="#334155" />
+          <rect x="3" y="4" width="7" height="7" fill="#0f172a" />
+          <rect x="6" y="7" width="1" height="1" fill="#38bdf8" />
+          <rect x="11" y="4" width="7" height="7" fill="#0f172a" />
+          <rect x="14" y="7" width="1" height="1" fill="#f472b6" />
+        </svg>
       );
     case 'golden_key':
       return (
-        <div className="w-10 h-10 flex items-center justify-center text-2xl drop-shadow-[2px_2px_0_#000] select-none">
-          🔑
-        </div>
+        <svg width="36" height="34" viewBox="0 0 18 17" shapeRendering="crispEdges" className="pixelated select-none drop-shadow-[2px_2px_0_rgba(0,0,0,0.45)]">
+          <rect x="2" y="4" width="7" height="7" fill="#141414" />
+          <rect x="9" y="6" width="8" height="3" fill="#141414" />
+          <rect x="12" y="9" width="2" height="3" fill="#141414" />
+          <rect x="15" y="9" width="2" height="3" fill="#141414" />
+          <rect x="3" y="5" width="5" height="5" fill="#facc15" />
+          <rect x="4" y="6" width="3" height="3" fill="#141414" />
+          <rect x="8" y="7" width="8" height="1" fill="#fde047" />
+        </svg>
       );
     case 'neon_lightning':
       return (
-        <div className="w-10 h-10 flex items-center justify-center text-2xl drop-shadow-[2px_2px_0_#000] select-none">
-          ⚡
-        </div>
+        <svg width="34" height="36" viewBox="0 0 17 18" shapeRendering="crispEdges" className="pixelated select-none drop-shadow-[2px_2px_0_rgba(0,0,0,0.45)]">
+          <rect x="7" y="1" width="6" height="4" fill="#141414" />
+          <rect x="4" y="5" width="8" height="4" fill="#141414" />
+          <rect x="7" y="9" width="6" height="4" fill="#141414" />
+          <rect x="4" y="13" width="6" height="4" fill="#141414" />
+          <rect x="8" y="2" width="4" height="3" fill="#38bdf8" />
+          <rect x="5" y="6" width="6" height="2" fill="#fde047" />
+          <rect x="8" y="10" width="4" height="3" fill="#38bdf8" />
+          <rect x="5" y="14" width="4" height="2" fill="#7dd3fc" />
+        </svg>
       );
   }
 };
@@ -452,14 +642,27 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
     }));
   };
 
-  const handleToggleWidgetSkin = (widgetId: MyPageWidgetId) => {
+  const handleSetWidgetSkin = (widgetId: MyPageWidgetId, nextSkin: MyPageWidgetSkin) => {
+    habboAudio.playUiClick();
     setLayout((prev) => ({
       ...prev,
       widgets: prev.widgets.map((w) =>
-        w.id === widgetId
-          ? { ...w, skin: w.skin === 'metallic' ? 'gold_frame' : 'metallic' }
-          : w
+        w.id === widgetId ? { ...w, skin: nextSkin } : w
       ),
+    }));
+  };
+
+  const handleToggleWidgetSkin = (widgetId: MyPageWidgetId) => {
+    habboAudio.playUiClick();
+    setLayout((prev) => ({
+      ...prev,
+      widgets: prev.widgets.map((w) => {
+        if (w.id !== widgetId) return w;
+        const currentIdx = WIDGET_SKIN_OPTIONS.findIndex((opt) => opt.id === w.skin);
+        const nextOpt =
+          WIDGET_SKIN_OPTIONS[(currentIdx + 1 + WIDGET_SKIN_OPTIONS.length) % WIDGET_SKIN_OPTIONS.length];
+        return { ...w, skin: nextOpt.id };
+      }),
     }));
   };
 
@@ -663,31 +866,20 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
     children: React.ReactNode,
     headerOverlay?: React.ReactNode
   ) => {
-    const isGold = skin === 'gold_frame';
+    const skinStyle = resolveWidgetSkinStyle(skin);
     return (
       <div
         key={widgetId}
-        className={`relative rounded-sm overflow-visible shadow-[3px_3px_0_rgba(0,0,0,0.5)] transition ${
-          isGold
-            ? 'border-2 border-[#713f12] bg-[#fffdf7] ring-1 ring-[#eab308]'
-            : 'border-2 border-[#1e293b] bg-[#f8fafc]'
-        }`}
+        data-testid={`mypage-widget-${widgetId}`}
+        className={`relative rounded-sm overflow-visible shadow-[3px_3px_0_rgba(0,0,0,0.5)] transition ${skinStyle.frameClass}`}
       >
         {headerOverlay}
         {/* Classic 2008 Widget Header */}
         <div
-          className={`px-3 py-1.5 flex items-center justify-between border-b-2 ${
-            isGold
-              ? 'bg-gradient-to-r from-[#ca8a04] via-[#eab308] to-[#a16207] border-[#713f12] text-slate-950'
-              : 'bg-gradient-to-b from-[#64748b] via-[#475569] to-[#334155] border-[#1e293b] text-white'
-          }`}
+          className={`px-3 py-1.5 flex flex-wrap items-center justify-between gap-1.5 border-b-2 ${skinStyle.headerClass}`}
         >
           <div className="flex items-center gap-2">
-            <span
-              className={`w-2.5 h-2.5 border ${
-                isGold ? 'bg-amber-100 border-amber-900' : 'bg-amber-400 border-slate-900'
-              }`}
-            />
+            <span className={`w-2.5 h-2.5 border ${skinStyle.dotClass}`} />
             <span className="font-black text-xs tracking-wider uppercase drop-shadow-[0_1px_0_rgba(255,255,255,0.25)]">
               {title}
             </span>
@@ -695,14 +887,31 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
 
           {isEditing && (
             <div className="flex items-center gap-1">
+              <div className="flex items-center gap-0.5 rounded bg-black/25 px-1 py-0.5">
+                {WIDGET_SKIN_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    data-testid={`widget-color-${widgetId}-${opt.id}`}
+                    onClick={() => handleSetWidgetSkin(widgetId, opt.id)}
+                    title={`Header color: ${opt.label}`}
+                    style={{ backgroundColor: opt.swatch }}
+                    className={`h-3.5 w-3.5 rounded-[2px] border cursor-pointer ${
+                      skinStyle.id === opt.id
+                        ? 'border-white ring-1 ring-black scale-110'
+                        : 'border-black/70 opacity-85 hover:opacity-100'
+                    }`}
+                  />
+                ))}
+              </div>
               <button
                 type="button"
                 onClick={() => handleToggleWidgetSkin(widgetId)}
                 className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/30 hover:bg-black/50 text-[9px] font-black text-white uppercase cursor-pointer"
-                title="Switch Frame Style (Metallic / Ornate Gold)"
+                title="Cycle Widget Header Color"
               >
                 <PixelWrenchIcon />
-                <span>{isGold ? 'Gold' : 'Metal'}</span>
+                <span>{skinStyle.label}</span>
               </button>
               <button
                 type="button"
@@ -1715,10 +1924,10 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
           </div>
         )}
 
-        {/* 2-Column 2008 PIXL Home Collage Layout (flex-col md:flex-row gap-3) */}
-        <div className="relative z-10 flex flex-col md:flex-row gap-3 items-start">
-          {/* LEFT COLUMN (w-full md:w-[58%]): Pinned Blue Memo + Spiral Notepad, MY BADGES, MY FRIENDS, MY GUESTBOOK */}
-          <div className="w-full md:w-[58%] min-w-0 space-y-4">
+        {/* 2-Column 2008 PIXL Home Collage Layout (grid-cols-1 md:grid-cols-12 gap-3) */}
+        <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+          {/* LEFT COLUMN (w-full md:col-span-7): Pinned Blue Memo + Spiral Notepad, MY BADGES, MY FRIENDS, MY GUESTBOOK */}
+          <div className="w-full md:col-span-7 min-w-0 space-y-4">
             {/* 1. Classic Pinned Blue Memo Note & Spiral-Bound Lined Notepad */}
             {layout.notes.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1809,8 +2018,8 @@ export const MyPageTab: React.FC<MyPageTabProps> = ({
             {leftWidgets.map((w) => renderWidgetById(w.id, w.skin))}
           </div>
 
-          {/* RIGHT COLUMN (w-full md:w-[42%]): MY PIXL (with Yellow Arrow ⬇), MY ROOMS, Decorative Stickers */}
-          <div className="w-full md:w-[42%] min-w-0 space-y-4">
+          {/* RIGHT COLUMN (w-full md:col-span-5): MY PIXL (with Yellow Arrow ⬇), MY ROOMS, Decorative Stickers */}
+          <div className="w-full md:col-span-5 min-w-0 space-y-4">
             {rightWidgets.map((w) => renderWidgetById(w.id, w.skin))}
 
             {/* 2008 PIXL Home Decorative Stickers Strip & Free-Form Draggable Stickers */}

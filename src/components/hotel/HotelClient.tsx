@@ -3641,7 +3641,7 @@ export function HotelClient({
   return (
     <div
       id="clientembed-container"
-      className="fixed inset-0 flex flex-col overflow-hidden bg-[#000000] select-none"
+      className="fixed inset-0 h-[100dvh] w-full flex flex-col overflow-hidden bg-[#000000] select-none"
     >
       {/* =================================================================== */}
       {/* CLASSIC 2008 templates/client/header.php TOP BAR                    */}

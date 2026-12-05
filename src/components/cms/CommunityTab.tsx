@@ -1,12 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
-  ArrowDownRight,
-  ArrowUpRight,
   Award,
   Coins,
   Crown,
   MessageSquare,
-  Minus,
   Search,
   Send,
   Sparkles,
@@ -543,6 +540,98 @@ export function CommunityTab({
   const currentNewsArticle =
     news.find((n) => n.id === selectedArticleId) ?? news[0] ?? null;
 
+  // Player Comments for News Articles (persisted in localStorage per article ID)
+  interface NewsCommentItem {
+    id: string;
+    author: string;
+    look: LookConfig;
+    date: string;
+    text: string;
+  }
+
+  const NEWS_COMMENTS_STORAGE_KEY = 'pixl_news_comments_v1';
+  const [newsCommentsMap, setNewsCommentsMap] = useState<Record<string, NewsCommentItem[]>>(() => {
+    try {
+      const raw = localStorage.getItem(NEWS_COMMENTS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return {};
+  });
+  const [newsCommentDraft, setNewsCommentDraft] = useState('');
+
+  const getArticleComments = (articleId: string): NewsCommentItem[] => {
+    if (newsCommentsMap[articleId] && newsCommentsMap[articleId].length > 0) {
+      return newsCommentsMap[articleId];
+    }
+    return [
+      {
+        id: `seed-${articleId}-1`,
+        author: 'LidoDiver',
+        look: {
+          skinColor: '#f3c6a5',
+          hairStyle: 'spiky',
+          hairColor: '#d97706',
+          expression: 'cool',
+          shirtStyle: 'tee',
+          shirtColor: '#0284c7',
+          pantsColor: '#1e293b',
+          shoesColor: '#0f172a',
+          accessory: 'sunglasses',
+        },
+        date: '2 hours ago',
+        text: 'Awesome update! Already jumped into The Lido rooftop pool with the crew!',
+      },
+      {
+        id: `seed-${articleId}-2`,
+        author: 'DragonDealer',
+        look: {
+          skinColor: '#e8b48a',
+          hairStyle: 'bob',
+          hairColor: '#232024',
+          expression: 'happy',
+          shirtStyle: 'hoodie',
+          shirtColor: '#b91c1c',
+          pantsColor: '#1f2937',
+          shoesColor: '#111827',
+          accessory: 'crown',
+        },
+        date: '45 mins ago',
+        text: 'Checking the Rare Values chart right now — Dragon Lamps are climbing fast!',
+      },
+    ];
+  };
+
+  const handlePostNewsComment = (e: FormEvent) => {
+    e.preventDefault();
+    if (!currentNewsArticle || !newsCommentDraft.trim()) return;
+    habboAudio.playChatPop();
+    const articleId = currentNewsArticle.id;
+    const existing = getArticleComments(articleId);
+    const created: NewsCommentItem = {
+      id: `cmt-${Date.now()}`,
+      author: player.username,
+      look: player.look,
+      date: 'Just now',
+      text: newsCommentDraft.trim().slice(0, 260),
+    };
+    const nextMap = {
+      ...newsCommentsMap,
+      [articleId]: [created, ...existing],
+    };
+    setNewsCommentsMap(nextMap);
+    try {
+      localStorage.setItem(NEWS_COMMENTS_STORAGE_KEY, JSON.stringify(nextMap));
+    } catch {
+      // ignore storage errors
+    }
+    setNewsCommentDraft('');
+  };
+
   const handleReplyDiscussion = (e: FormEvent) => {
     e.preventDefault();
     if (!activeTopic || !replyDraft.trim()) return;
@@ -658,10 +747,10 @@ export function CommunityTab({
       {subView === 'community' && (
         <div
           id="community-columns"
-          className="flex flex-col md:flex-row gap-3 items-start"
+          className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start"
         >
-          {/* LEFT COLUMN (#column1 — w-full md:w-[460px]): 1. Rooms (.cbb.green) 2. Groups (.cbb.blue) 3. Random PIXLs (.cbb.activehomes) */}
-          <div id="column1" className="w-full md:w-[460px] shrink-0 min-w-0 space-y-3.5">
+          {/* LEFT COLUMN (#column1 — md:col-span-7): 1. Rooms (.cbb.green) 2. Groups (.cbb.blue) 3. Random PIXLs (.cbb.activehomes) */}
+          <div id="column1" className="w-full md:col-span-7 min-w-0 space-y-3.5">
             {/* 1. .cbb.green — "Rooms" Box (Recommended Rooms | Top Rated) */}
             <section className="cbb green" data-testid="community-rooms-box">
               <h2 className="title">Rooms</h2>
@@ -1092,8 +1181,8 @@ export function CommunityTab({
             </section>
           </div>
 
-          {/* RIGHT COLUMN (#column2 — w-full md:w-[310px] md:flex-1): 1. #newspromo 2. .cbb.green "Tags" */}
-          <div id="column2" className="w-full md:w-[310px] md:flex-1 min-w-0 space-y-3.5">
+          {/* RIGHT COLUMN (#column2 — md:col-span-5): 1. #newspromo 2. .cbb.green "Tags" */}
+          <div id="column2" className="w-full md:col-span-5 min-w-0 space-y-3.5">
             {/* 1. Rich Full-Frame 2008 News Promo Box (#newspromo) */}
             {featuredArticle && (
               <section
@@ -1351,10 +1440,10 @@ export function CommunityTab({
         <div
           id="news-columns"
           data-testid="holocms-news-view"
-          className="flex flex-col md:flex-row gap-3 items-start"
+          className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start"
         >
-          {/* LEFT COLUMN (#column1 — 210px, .cbb.default Orange #fc6204 header "News") */}
-          <aside id="column1" className="w-full md:w-[210px] shrink-0 min-w-0">
+          {/* LEFT COLUMN (#column1 — md:col-span-4, .cbb.default Orange #fc6204 header "News") */}
+          <aside id="column1" className="w-full md:col-span-4 min-w-0">
             <section className="cbb default">
               <h2 className="title">News</h2>
 
@@ -1414,8 +1503,8 @@ export function CommunityTab({
             </section>
           </aside>
 
-          {/* RIGHT COLUMN (#column2 — 560px/1fr, .cbb.notitle white article card) */}
-          <div id="column2" className="w-full md:w-[560px] md:flex-1 min-w-0">
+          {/* RIGHT COLUMN (#column2 — md:col-span-8, .cbb.notitle white article card) */}
+          <div id="column2" className="w-full md:col-span-8 min-w-0">
             <section className="cbb notitle bg-white p-4">
               {showNewsArchive ? (
                 <div id="article-wrapper" data-testid="news-archive-list">
@@ -1521,15 +1610,42 @@ export function CommunityTab({
                     ))}
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between border-t border-[#cccccc] pt-2.5 text-[11px]">
-                    <span className="font-bold italic text-[#555555]">
-                      — KrawattenManni, PIXL Hotel Manager
-                    </span>
+                  {/* Classic 2008 Staff Author Card */}
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[2px] border border-[#b5b5b5] bg-[#f4f6f9] p-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-[2px] border border-[#000000] bg-[#dbeafe] shrink-0">
+                        <PixelHeadCanvas
+                          look={{
+                            skinColor: '#f3c6a5',
+                            hairStyle: 'side_part',
+                            hairColor: '#4b2c20',
+                            expression: 'happy',
+                            shirtStyle: 'suit',
+                            shirtColor: '#1d4ed8',
+                            pantsColor: '#1f2937',
+                            shoesColor: '#111827',
+                            accessory: 'crown',
+                          }}
+                          size={34}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] font-bold text-[#000000]">
+                            KrawattenManni
+                          </span>
+                          <PixelBadge code="ADM" label="Hotel Manager" />
+                        </div>
+                        <p className="text-[10px] text-[#555555]">
+                          PIXL Hotel Management · Official Press Desk
+                        </p>
+                      </div>
+                    </div>
                     {onEnterRoom && (
                       <button
                         type="button"
                         onClick={() => onEnterRoom('welcome_lounge')}
-                        className="habbo-btn-green inline-flex items-center gap-1 px-3 py-1 text-[10px] font-bold cursor-pointer"
+                        className="habbo-btn-green inline-flex items-center gap-1 px-3 py-1 text-[10px] font-bold cursor-pointer shrink-0"
                       >
                         <IconEnterRoom />
                         <span>Enter PIXL Hotel &raquo;</span>
@@ -1539,6 +1655,88 @@ export function CommunityTab({
                 </article>
               ) : null}
             </section>
+
+            {/* Player Comments Section for Current News Article */}
+            {!showNewsArchive && currentNewsArticle && (
+              <section
+                className="cbb blue mt-3.5"
+                data-testid="news-comments-section"
+              >
+                <h2 className="title flex items-center justify-between">
+                  <span>
+                    Player Comments ({getArticleComments(currentNewsArticle.id).length})
+                  </span>
+                  <span className="text-[10px] font-normal text-white/90">
+                    Signed in as {player.username}
+                  </span>
+                </h2>
+
+                <div className="p-3 bg-white space-y-3">
+                  {/* Post a Comment Form */}
+                  <form
+                    onSubmit={handlePostNewsComment}
+                    className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 rounded-[2px] border border-[#cccccc] bg-[#f4f4f0] p-2"
+                  >
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-[2px] border border-[#888888] bg-white shrink-0">
+                        <PixelHeadCanvas look={player.look} size={28} />
+                      </div>
+                      <input
+                        type="text"
+                        data-testid="news-comment-input"
+                        value={newsCommentDraft}
+                        onChange={(e) => setNewsCommentDraft(e.target.value)}
+                        maxLength={260}
+                        placeholder="Write a comment about this PIXL news article..."
+                        className="login-field w-full rounded-[2px] bg-white"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      data-testid="news-comment-submit"
+                      className="habbo-btn-green inline-flex items-center justify-center gap-1 px-3 py-1.5 text-[10px] font-bold shrink-0 cursor-pointer"
+                    >
+                      <Send className="h-3 w-3" />
+                      <span>Post Comment</span>
+                    </button>
+                  </form>
+
+                  {/* Comments Feed */}
+                  <ul
+                    className="divide-y divide-[#cccccc] list-none m-0 p-0 border border-[#d4d4d4] rounded-[2px]"
+                    data-testid="news-comments-list"
+                  >
+                    {getArticleComments(currentNewsArticle.id).map((cmt, idx) => (
+                      <li
+                        key={cmt.id}
+                        className={`flex items-start gap-2.5 p-2.5 ${
+                          idx % 2 === 0 ? 'holo-row-odd' : 'holo-row-even'
+                        }`}
+                      >
+                        <div className="flex h-9 w-9 items-center justify-center rounded-[2px] border border-[#999999] bg-white shrink-0">
+                          <PixelHeadCanvas look={cmt.look} size={30} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => onViewMyPage?.(cmt.author)}
+                              className="text-[11px] font-bold text-[#134787] hover:underline cursor-pointer"
+                            >
+                              {cmt.author}
+                            </button>
+                            <span className="text-[9px] text-[#666666]">{cmt.date}</span>
+                          </div>
+                          <p className="mt-0.5 text-[11px] text-[#222222] leading-snug break-words">
+                            {cmt.text}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </section>
+            )}
           </div>
         </div>
       )}
@@ -1683,57 +1881,116 @@ export function CommunityTab({
       )}
 
       {subView === 'rares' && (
-        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
-          <section className="cbb default lg:col-span-8">
-            <h2 className="title">Official PIXL Rare Values</h2>
-
-            <div className="divide-y divide-[#cccccc]">
-              {rareValues.map((rare, idx) => (
-                <div
-                  key={rare.furniId}
-                  className={`flex items-center justify-between gap-4 p-3 ${
-                    idx % 2 === 0 ? 'holo-row-odd' : 'holo-row-even'
-                  }`}
+        <div
+          className="grid grid-cols-1 gap-3.5 lg:grid-cols-12"
+          data-testid="community-rare-values"
+        >
+          <div className="space-y-3.5 lg:col-span-8">
+            {(
+              [
+                {
+                  key: 'dragons_super' as const,
+                  title: 'Dragon Lamps & Super Rares',
+                  boxClass: 'cbb darkred',
+                  matcher: (r: RareValueItem) =>
+                    r.category === 'dragons_super' ||
+                    (!r.category &&
+                      (r.furniId.includes('dragon') ||
+                        r.furniId.includes('frank') ||
+                        r.furniId.includes('amber'))),
+                },
+                {
+                  key: 'thrones_trophies' as const,
+                  title: 'Thrones & Trophies',
+                  boxClass: 'cbb orange',
+                  matcher: (r: RareValueItem) =>
+                    r.category === 'thrones_trophies' ||
+                    (!r.category &&
+                      (r.furniId.includes('throne') || r.furniId.includes('trophy'))),
+                },
+                {
+                  key: 'pc_club' as const,
+                  title: 'PC Club Rares',
+                  boxClass: 'cbb blue',
+                  matcher: (r: RareValueItem) =>
+                    r.category === 'pc_club' ||
+                    (!r.category &&
+                      (r.furniId.startsWith('hc_') ||
+                        r.furniId.includes('majestic') ||
+                        r.furniId.includes('imperial'))),
+                },
+              ] as const
+            ).map((cat) => {
+              const items = rareValues.filter(cat.matcher);
+              return (
+                <section
+                  key={cat.key}
+                  className={cat.boxClass}
+                  data-testid={`rare-category-${cat.key}`}
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-[2px] border border-[#000000] bg-[#f8fafc] shrink-0">
-                      <FurniPreviewImg itemType={rare.furniId} alt={rare.name} size={42} />
-                    </div>
-                    <div>
-                      <h3 className="text-[13px] font-bold">{rare.name}</h3>
-                      <p className="text-[10px] font-semibold text-[#555555]">
-                        {rare.edition}
-                      </p>
-                    </div>
-                  </div>
+                  <h2 className="title flex items-center justify-between">
+                    <span>{cat.title}</span>
+                    <span className="font-mono-num text-[10px] text-white/95">
+                      {items.length} Rares
+                    </span>
+                  </h2>
 
-                  <div className="text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Coins className="h-3.5 w-3.5 text-[#d97706]" />
-                      <span className="font-mono-num text-[15px] font-bold">
-                        {rare.creditsValue}
-                      </span>
-                      <span className="text-[10px] font-bold text-[#555555]">c</span>
-                    </div>
-                    <div
-                      className={`mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold ${
-                        rare.trend === 'up'
-                          ? 'text-[#15803d]'
-                          : rare.trend === 'down'
-                          ? 'text-[#b91c1c]'
-                          : 'text-[#64748b]'
-                      }`}
-                    >
-                      {rare.trend === 'up' && <ArrowUpRight className="h-3.5 w-3.5" />}
-                      {rare.trend === 'down' && <ArrowDownRight className="h-3.5 w-3.5" />}
-                      {rare.trend === 'stable' && <Minus className="h-3.5 w-3.5" />}
-                      <span className="font-mono-num">{rare.changePct}</span>
-                    </div>
+                  <div className="divide-y divide-[#cccccc] bg-white">
+                    {items.map((rare, idx) => (
+                      <div
+                        key={rare.furniId}
+                        className={`flex items-center justify-between gap-3 px-3 py-2.5 ${
+                          idx % 2 === 0 ? 'holo-row-odd' : 'holo-row-even'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="flex h-12 w-12 items-center justify-center rounded-[2px] border border-[#000000] bg-[#f8fafc] shrink-0">
+                            <FurniPreviewImg itemType={rare.furniId} alt={rare.name} size={42} />
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="truncate text-[12px] font-bold text-[#000000]">
+                              {rare.name}
+                            </h3>
+                            <p className="truncate text-[10px] font-semibold text-[#555555]">
+                              {rare.edition}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="text-right shrink-0">
+                          <div className="flex items-center justify-end gap-1">
+                            <Coins className="h-3.5 w-3.5 text-[#d97706]" />
+                            <span className="font-mono-num text-[14px] font-bold text-[#000000]">
+                              {rare.creditsValue}
+                            </span>
+                            <span className="text-[10px] font-bold text-[#555555]">Taler</span>
+                          </div>
+                          <div
+                            className={`mt-0.5 inline-flex items-center gap-1 rounded-[2px] border px-1.5 py-0.2 text-[10px] font-bold ${
+                              rare.trend === 'up'
+                                ? 'border-[#15803d] bg-[#dcfce7] text-[#15803d]'
+                                : rare.trend === 'down'
+                                ? 'border-[#b91c1c] bg-[#fee2e2] text-[#b91c1c]'
+                                : 'border-[#64748b] bg-[#f1f5f9] text-[#475569]'
+                            }`}
+                          >
+                            <span>
+                              {rare.trend === 'up'
+                                ? '▲'
+                                : rare.trend === 'down'
+                                ? '▼'
+                                : '▬'}
+                            </span>
+                            <span className="font-mono-num">{rare.changePct}</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                </div>
-              ))}
-            </div>
-          </section>
+                </section>
+              );
+            })}
+          </div>
 
           <aside className="space-y-3.5 lg:col-span-4">
             <section className="cbb blue">

@@ -1422,17 +1422,60 @@ export function GroupPixelCrest24({
           <rect x="8" y="16" width="8" height="2" fill="#fcd34d" />
         </g>
       ) : (
-        /* 6. Azure Welcome Star & Handshake Crest */
-        <g>
-          <rect x="3" y="2" width="18" height="20" fill="#141414" />
-          <rect x="4" y="3" width="16" height="18" fill="#1d4ed8" />
-          <rect x="5" y="4" width="14" height="16" fill="#3b82f6" />
-          {/* Gold pixel star emblem */}
-          <rect x="11" y="6" width="2" height="12" fill="#fde047" />
-          <rect x="6" y="11" width="12" height="2" fill="#fde047" />
-          <rect x="8" y="8" width="8" height="8" fill="#fbbf24" />
-          <rect x="10" y="10" width="4" height="4" fill="#fef08a" />
-        </g>
+        /* 6. Deterministic Custom Pixel Shield & Emblem for user-created groups */
+        (() => {
+          let h = 0;
+          for (let i = 0; i < key.length; i++) {
+            h = (h * 31 + key.charCodeAt(i)) >>> 0;
+          }
+          const palettes = [
+            { dark: '#1d4ed8', mid: '#3b82f6', emblem: '#fde047', hi: '#fef08a' },
+            { dark: '#9d174d', mid: '#ec4899', emblem: '#fef08a', hi: '#ffffff' },
+            { dark: '#c2410c', mid: '#f97316', emblem: '#fffbeb', hi: '#fde047' },
+            { dark: '#0f766e', mid: '#14b8a6', emblem: '#fef08a', hi: '#ffffff' },
+            { dark: '#4338ca', mid: '#6366f1', emblem: '#38bdf8', hi: '#e0f2fe' },
+          ];
+          const pal = palettes[h % palettes.length];
+          const emblemKind = h % 3;
+          return (
+            <g>
+              <rect x="3" y="2" width="18" height="20" fill="#141414" />
+              <rect x="4" y="3" width="16" height="18" fill={pal.dark} />
+              <rect x="5" y="4" width="14" height="16" fill={pal.mid} />
+              <rect x="5" y="4" width="14" height="2" fill="#ffffff" fillOpacity="0.25" />
+              {emblemKind === 0 && (
+                /* Gold Pixel Star */
+                <>
+                  <rect x="11" y="6" width="2" height="12" fill={pal.emblem} />
+                  <rect x="6" y="11" width="12" height="2" fill={pal.emblem} />
+                  <rect x="8" y="8" width="8" height="8" fill={pal.emblem} />
+                  <rect x="10" y="10" width="4" height="4" fill={pal.hi} />
+                </>
+              )}
+              {emblemKind === 1 && (
+                /* Pixel Diamond Gem */
+                <>
+                  <rect x="10" y="6" width="4" height="2" fill={pal.hi} />
+                  <rect x="8" y="8" width="8" height="3" fill={pal.emblem} />
+                  <rect x="7" y="11" width="10" height="2" fill={pal.emblem} />
+                  <rect x="9" y="13" width="6" height="3" fill={pal.emblem} />
+                  <rect x="11" y="16" width="2" height="2" fill={pal.emblem} />
+                  <rect x="9" y="9" width="2" height="2" fill={pal.hi} />
+                </>
+              )}
+              {emblemKind === 2 && (
+                /* Pixel Castle Turret */
+                <>
+                  <rect x="7" y="7" width="2" height="3" fill={pal.hi} />
+                  <rect x="11" y="7" width="2" height="3" fill={pal.hi} />
+                  <rect x="15" y="7" width="2" height="3" fill={pal.hi} />
+                  <rect x="7" y="10" width="10" height="7" fill={pal.emblem} />
+                  <rect x="10" y="13" width="4" height="4" fill="#141414" />
+                </>
+              )}
+            </g>
+          );
+        })()
       )}
     </svg>
   );

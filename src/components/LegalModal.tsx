@@ -51,32 +51,48 @@ export function PixlFooterBar({
 
   return (
     <div
-      className="w-full border-t border-[#000000] bg-[#173e62] text-white"
+      id="footer"
+      className="mt-auto w-full border-t border-[#000000] bg-[#173e62] text-white"
       data-testid="pixl-footer-bar"
     >
-      <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 px-3 py-2.5 text-[11px] sm:flex-row sm:px-6">
-        <div className="flex flex-wrap items-center justify-center gap-2.5">
+      <div className="mx-auto flex w-full max-w-[980px] flex-col items-center justify-between gap-2 px-3 py-2.5 text-[11px] sm:flex-row sm:px-4">
+        {/* Left: Dark Hotel / Light Hotel toggle button + mini PIXL badge */}
+        <div className="flex items-center gap-2 shrink-0">
+          {onToggleTheme && (
+            <button
+              type="button"
+              data-testid="footer-theme-toggle-btn"
+              onClick={onToggleTheme}
+              className="inline-flex items-center gap-1 rounded-[3px] border border-[#000000] bg-[#0f2942] px-2.5 py-1 text-[10px] font-bold text-[#ffd400] hover:bg-[#1e4368] cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+            >
+              <span>{isDark ? '☀️' : '🌙'}</span>
+              <span>{isDark ? (lang === 'de' ? 'Light Hotel' : 'Light Hotel') : (lang === 'de' ? 'Dark Hotel' : 'Dark Hotel')}</span>
+            </button>
+          )}
           <PixlBeveledLogoBadge />
-          <span className="text-sky-100">
-            {lang === 'de' ? (
-              <>
-                © 2026 PIXL Hotel · Entwickelt von{' '}
-                <strong className="font-extrabold text-[#ffd400]">
-                  KrawattenManni
-                </strong>
-              </>
-            ) : (
-              <>
-                © 2026 PIXL Hotel · Developed by{' '}
-                <strong className="font-extrabold text-[#ffd400]">
-                  KrawattenManni
-                </strong>
-              </>
-            )}
-          </span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-bold">
+        {/* Center: © 2026 PIXL Hotel · Developed by KrawattenManni */}
+        <div className="text-center text-sky-100">
+          {lang === 'de' ? (
+            <>
+              © 2026 PIXL Hotel · Entwickelt von{' '}
+              <strong className="font-extrabold text-[#ffd400]">
+                KrawattenManni
+              </strong>
+            </>
+          ) : (
+            <>
+              © 2026 PIXL Hotel · Developed by{' '}
+              <strong className="font-extrabold text-[#ffd400]">
+                KrawattenManni
+              </strong>
+            </>
+          )}
+        </div>
+
+        {/* Right: Impressum | AGB */}
+        <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-bold shrink-0">
           <button
             type="button"
             data-testid="footer-impressum-btn"
@@ -94,7 +110,7 @@ export function PixlFooterBar({
             onClick={() => onOpenLegal('agb')}
             className="text-sky-200 hover:text-[#ffd400] hover:underline cursor-pointer"
           >
-            {t(lang, 'legal_agb')}
+            AGB
           </button>
           <span className="text-sky-300/50" aria-hidden="true">
             |
@@ -107,22 +123,6 @@ export function PixlFooterBar({
           >
             {t(lang, 'legal_privacy')}
           </button>
-          {onToggleTheme && (
-            <>
-              <span className="text-sky-300/50" aria-hidden="true">
-                |
-              </span>
-              <button
-                type="button"
-                data-testid="footer-theme-toggle-btn"
-                onClick={onToggleTheme}
-                className="inline-flex items-center gap-1 rounded-[2px] border border-[#000000] bg-[#0f2942] px-2 py-0.5 text-[10px] font-bold text-[#ffd400] hover:bg-[#1e4368] cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
-              >
-                <span>{isDark ? '☀' : '☾'}</span>
-                <span>{isDark ? t(lang, 'theme_light') : t(lang, 'theme_dark')}</span>
-              </button>
-            </>
-          )}
         </div>
       </div>
     </div>

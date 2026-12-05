@@ -3013,7 +3013,11 @@ export default function App() {
   }
 
   return (
-    <div className="holocms-page-bg min-h-screen w-full max-w-full overflow-x-hidden bg-[#e3e3db] flex flex-col">
+    <div
+      className={`holocms-page-bg min-h-[100dvh] w-full max-w-full overflow-x-hidden flex flex-col ${
+        theme === 'dark' ? 'bg-[#0a0f18] text-[#f1f5f9]' : 'bg-[#e3e3db] text-[#000000]'
+      }`}
+    >
       <CmsHeader
         activeTab={cmsTab}
         onSelectTab={(tab) => {
@@ -3025,6 +3029,11 @@ export default function App() {
             setCommunitySubView('community');
           }
           setCmsTab(tab);
+        }}
+        communitySubView={communitySubView}
+        onSelectCommunitySubView={(sub) => {
+          setCommunitySubView(sub);
+          setCmsTab('community');
         }}
         onOpenNews={() => {
           setCommunitySubView('news');
@@ -3045,10 +3054,17 @@ export default function App() {
         onToggleTheme={handleToggleTheme}
       />
 
-      <main id="container" className="w-full max-w-[930px] mx-auto flex-1 px-2 md:px-0 pb-6">
+      <main
+        id="container"
+        className={`max-w-[980px] w-full mx-auto flex-1 flex flex-col justify-between border-x shadow-xs ${
+          theme === 'dark'
+            ? 'bg-[#141d2b] border-[#2b3a52] text-[#f1f5f9]'
+            : 'bg-white border-[#c4c4bc] text-[#000000]'
+        }`}
+      >
         <div
           id="content"
-          className="border-x border-b border-[#000000] bg-[#ffffff] px-2.5 py-3 sm:px-4 sm:py-4 shadow-[0_2px_0_rgba(0,0,0,0.14)]"
+          className="flex-1 flex flex-col px-2.5 py-3 sm:px-4 sm:py-4"
         >
         {cmsTab === 'me' && (
           <MeDashboard
@@ -3182,8 +3198,17 @@ export default function App() {
         {cmsTab === 'staff' && (
           <StaffTab
             staff={liveStaff}
+            currentPlayer={player}
+            accounts={accounts}
             customBadges={customBadges}
             onFollowStaff={(roomId) => handleEnterHotel(roomId)}
+            onViewMyPage={(uname) => {
+              setViewingPageUsername(uname);
+              setMyPageSource(
+                uname.toLowerCase() === player.username.toLowerCase() ? 'own' : 'ingame'
+              );
+              setCmsTab('mypage');
+            }}
           />
         )}
 
@@ -3243,6 +3268,13 @@ export default function App() {
           />
         )}
         </div>
+
+        <PixlFooterBar
+          lang={lang}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          onOpenLegal={(tab) => setLegalModalTab(tab)}
+        />
       </main>
 
       {badgeNotification && (() => {
@@ -3399,61 +3431,6 @@ export default function App() {
           </div>
         </div>
       )}
-
-      <footer className="relative mt-6 bg-[#95c7f0]">
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 1200 44"
-          preserveAspectRatio="none"
-          shapeRendering="crispEdges"
-          className="block h-[44px] w-full"
-        >
-          <rect x="0" y="38" width="1200" height="6" fill="#6aa5d9" />
-          {/* Distant skyline silhouettes */}
-          <rect x="30" y="18" width="38" height="26" fill="#7ab3e3" />
-          <rect x="74" y="12" width="46" height="32" fill="#6ea9dc" />
-          <rect x="132" y="22" width="32" height="22" fill="#7ab3e3" />
-          <rect x="210" y="16" width="52" height="28" fill="#6ea9dc" />
-          <rect x="280" y="20" width="40" height="24" fill="#7ab3e3" />
-          <rect x="348" y="10" width="44" height="34" fill="#6ea9dc" />
-          <rect x="430" y="20" width="56" height="24" fill="#7ab3e3" />
-          {/* Iconic center orange PIXL Hotel tower silhouette */}
-          <rect x="556" y="4" width="88" height="40" fill="#c85808" />
-          <rect x="560" y="6" width="80" height="38" fill="#eb7614" />
-          <rect x="584" y="0" width="32" height="6" fill="#1d4e78" />
-          <rect x="568" y="12" width="10" height="8" fill="#fde047" />
-          <rect x="584" y="12" width="10" height="8" fill="#fde047" />
-          <rect x="606" y="12" width="10" height="8" fill="#fde047" />
-          <rect x="622" y="12" width="10" height="8" fill="#bae6fd" />
-          <rect x="568" y="24" width="10" height="8" fill="#bae6fd" />
-          <rect x="584" y="24" width="10" height="8" fill="#fde047" />
-          <rect x="606" y="24" width="10" height="8" fill="#fde047" />
-          <rect x="622" y="24" width="10" height="8" fill="#fde047" />
-          {/* Right skyline silhouettes */}
-          <rect x="668" y="14" width="48" height="30" fill="#6ea9dc" />
-          <rect x="734" y="22" width="42" height="22" fill="#7ab3e3" />
-          <rect x="810" y="10" width="54" height="34" fill="#6ea9dc" />
-          <rect x="880" y="18" width="38" height="26" fill="#7ab3e3" />
-          <rect x="945" y="12" width="50" height="32" fill="#6ea9dc" />
-          <rect x="1020" y="20" width="44" height="24" fill="#7ab3e3" />
-          <rect x="1095" y="14" width="58" height="30" fill="#6ea9dc" />
-          {/* Lit distant windows */}
-          <rect x="84" y="18" width="6" height="5" fill="#e0f2fe" />
-          <rect x="98" y="18" width="6" height="5" fill="#fef08a" />
-          <rect x="358" y="16" width="6" height="5" fill="#fef08a" />
-          <rect x="372" y="16" width="6" height="5" fill="#e0f2fe" />
-          <rect x="822" y="18" width="6" height="5" fill="#fef08a" />
-          <rect x="838" y="18" width="6" height="5" fill="#e0f2fe" />
-          <rect x="958" y="18" width="6" height="5" fill="#fef08a" />
-          <rect x="1110" y="20" width="6" height="5" fill="#fef08a" />
-        </svg>
-        <PixlFooterBar
-          lang={lang}
-          theme={theme}
-          onToggleTheme={handleToggleTheme}
-          onOpenLegal={(tab) => setLegalModalTab(tab)}
-        />
-      </footer>
 
       {legalModalTab && (
         <LegalModal

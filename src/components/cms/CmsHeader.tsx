@@ -121,7 +121,7 @@ export function CmsHeader({
     >
       {/* Top Status Bar (bg-[#0f172a] text-white px-3 py-1.5 — NO Dark Hotel button here so username + rank badge never truncate) */}
       <div className="relative z-20 border-b border-[#000000] bg-[#0f172a] text-white">
-        <div className="mx-auto flex w-full max-w-[930px] items-center justify-between gap-2 px-3 py-1.5 text-[11px]">
+        <div className="mx-auto flex w-full max-w-[980px] items-center justify-between gap-2 px-3 py-1.5 text-[11px]">
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="hidden sm:inline font-pixel text-[10px] tracking-wider text-[#ffd400] shrink-0">
               PIXL HOTEL
@@ -208,7 +208,7 @@ export function CmsHeader({
       {/* Main Banner Row (#header): Beveled Gold PIXL HOTEL Logo on Left + White #pixls-online Box on Right (NO duplicate Enter Hotel button here) */}
       <div
         id="header"
-        className="relative z-10 mx-auto flex w-full max-w-[930px] items-center justify-between gap-2 px-3 pt-4 pb-3"
+        className="relative z-10 mx-auto flex w-full max-w-[980px] items-center justify-between gap-2 px-3 pt-4 pb-3"
       >
         <button
           type="button"
@@ -254,7 +254,7 @@ export function CmsHeader({
         aria-label="CMS sections"
         className="relative z-10 w-full max-w-full border-b border-[#193b5c]"
       >
-        <div className="mx-auto flex w-full max-w-[930px] overflow-x-auto no-scrollbar items-end gap-1 px-2 pt-1">
+        <div className="mx-auto flex w-full max-w-[980px] overflow-x-auto no-scrollbar items-end gap-1 px-2 pt-1">
           {BASE_TABS.map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -339,7 +339,7 @@ export function CmsHeader({
         <div
           id="navi2"
           data-testid="cms-sub-navi"
-          className="mx-auto flex w-full max-w-[930px] overflow-x-auto no-scrollbar items-center gap-3 px-3 py-1.5 text-xs"
+          className="mx-auto flex w-full max-w-[980px] overflow-x-auto no-scrollbar items-center gap-3 px-3 py-1.5 text-xs"
         >
           <button
             type="button"

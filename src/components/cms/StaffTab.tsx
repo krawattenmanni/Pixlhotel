@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import type { CustomBadgeDef, PlayerState, StaffMember, UserAccount } from '../../game/types';
 import { BadgeInfoModal } from '../BadgeInfoModal';
+import { IconEnterRoom, PixlHomeIcon } from '../PixelCmsIcons';
 import { PixelAvatarCanvas, PixelBadge, PixelBadgeSprite } from '../PixelSpriteCanvas';
 
 interface StaffTabProps {
@@ -10,16 +11,17 @@ interface StaffTabProps {
   accounts?: UserAccount[];
   customBadges?: CustomBadgeDef[];
   onFollowStaff: (roomId: string) => void;
+  onViewMyPage?: (username: string) => void;
 }
 
 const DEPARTMENTS: {
   key: StaffMember['department'];
   title: string;
-  headerClass: string;
+  cbbClass: string;
 }[] = [
-  { key: 'Hotel Managers', title: 'Hotel Management', headerClass: 'habbo-header-red' },
-  { key: 'Moderators', title: 'Moderators', headerClass: 'habbo-header-blue' },
-  { key: 'Event Team', title: 'Event Team', headerClass: 'habbo-header-orange' },
+  { key: 'Hotel Managers', title: 'Hotel Management [ADM]', cbbClass: 'cbb darkred' },
+  { key: 'Moderators', title: 'Moderators [MOD]', cbbClass: 'cbb blue' },
+  { key: 'Event Team', title: 'Event Team [EVT]', cbbClass: 'cbb orange' },
 ];
 
 export function StaffTab({
@@ -28,43 +30,47 @@ export function StaffTab({
   accounts = [],
   customBadges = [],
   onFollowStaff,
+  onViewMyPage,
 }: StaffTabProps) {
   const [inspectBadgeId, setInspectBadgeId] = useState<string | null>(null);
 
   return (
-    <div className="space-y-4">
-      <div className="habbo-box p-3.5 flex flex-col justify-between gap-2 sm:flex-row sm:items-center bg-[#f4f8fc]">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-[2px] border border-[#000000] bg-white shrink-0">
-            <PixelBadgeSprite badgeId="badge_admin" unlocked size={36} customBadges={customBadges} />
-          </div>
-          <div>
-            <h1 className="text-[15px] font-bold text-[#111827] flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-[#1d4e78]" />
-              PIXL Hotel Staff Team
-            </h1>
-            <p className="text-[11px] text-[#475569]">
-              Official PIXL Hotel Management, Safety Moderators, and Event Team hosts — tap any equipped badge crest to inspect.
-            </p>
+    <div className="space-y-3.5" data-testid="staff-page">
+      <section className="cbb blue">
+        <h2 className="title">Official PIXL Hotel Staff Team</h2>
+        <div className="p-3 flex flex-col justify-between gap-2 sm:flex-row sm:items-center bg-[#f4f8fc]">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-[2px] border border-[#000000] bg-white shrink-0">
+              <PixelBadgeSprite badgeId="badge_admin" unlocked size={36} customBadges={customBadges} />
+            </div>
+            <div>
+              <h1 className="text-[14px] font-bold text-[#111827] flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4 text-[#1d4e78]" />
+                Meet the PIXL Staff Team
+              </h1>
+              <p className="text-[11px] text-[#475569]">
+                Official Hotel Management [ADM], Safety Moderators [MOD], and Event Team [EVT] — click any badge to inspect, visit their room, or view their PIXL Home.
+              </p>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
       {DEPARTMENTS.map((dept) => {
         const members = staff.filter((m) => m.department === dept.key);
 
         return (
-          <section key={dept.key} className="habbo-box" data-testid={`staff-section-${dept.key}`}>
-            <div className={`habbo-box-header flex items-center justify-between ${dept.headerClass}`}>
+          <section key={dept.key} className={dept.cbbClass} data-testid={`staff-section-${dept.key}`}>
+            <h2 className="title flex items-center justify-between">
               <span>{dept.title}</span>
-              <span className="font-mono-num text-[11px] text-white/95">{members.length} members</span>
-            </div>
+              <span className="font-mono-num text-[10px] text-white/95">{members.length} members</span>
+            </h2>
             {members.length === 0 ? (
-              <div className="p-5 text-center text-[11px] font-bold text-[#64748b]">
+              <div className="p-5 bg-white text-center text-[11px] font-bold text-[#64748b]">
                 No staff members currently assigned to {dept.title}.
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-3.5 p-3.5 md:grid-cols-2 bg-white">
+              <div className="grid grid-cols-1 gap-3 p-3 md:grid-cols-2 bg-white">
                 {members.map((member) => {
                   const isCurrentUser =
                     Boolean(currentPlayer) &&
@@ -94,7 +100,7 @@ export function StaffTab({
                     <div
                       key={member.id}
                       data-testid={`staff-card-${member.name}`}
-                      className="flex items-center justify-between gap-3.5 rounded-[3px] border border-[#000000] bg-[#f8fafc] p-3"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-[2px] border border-[#000000] bg-[#f8fafc] p-2.5"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="flex h-24 w-20 items-end justify-center rounded-[2px] border border-[#000000] bg-gradient-to-b from-[#6ec2f7] via-[#bae6fd] to-[#e6dcc6] pb-1 shrink-0">
@@ -102,18 +108,18 @@ export function StaffTab({
                         </div>
                         <div className="min-w-0 space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <h3 className="text-[14px] font-bold text-[#111827] truncate">
+                            <h3 className="text-[13px] font-bold text-[#111827] truncate">
                               {member.name}
                             </h3>
                             <PixelBadge code={member.badgeCode} label={member.badgeLabel} />
                           </div>
                           <p className="text-[11px] font-bold text-[#1d4e78]">{member.role}</p>
-                          <p className="text-[11px] italic text-[#475569] truncate">
+                          <p className="text-[10px] italic text-[#475569] truncate">
                             &ldquo;{memberMotto}&rdquo;
                           </p>
                           {displayedBadges.length > 0 && (
                             <div
-                              className="flex flex-wrap items-center gap-1.5 pt-0.5"
+                              className="flex flex-wrap items-center gap-1 pt-0.5"
                               data-testid={`staff-badges-${member.name}`}
                             >
                               {displayedBadges.map((bId: string) => (
@@ -128,7 +134,7 @@ export function StaffTab({
                                   <PixelBadgeSprite
                                     badgeId={bId}
                                     unlocked
-                                    size={26}
+                                    size={24}
                                     customBadges={customBadges}
                                   />
                                 </button>
@@ -150,15 +156,30 @@ export function StaffTab({
                         </div>
                       </div>
 
-                      {member.online && (
-                        <button
-                          type="button"
-                          onClick={() => onFollowStaff(member.roomId)}
-                          className="habbo-btn-green px-3 py-1.5 text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer"
-                        >
-                          Visit
-                        </button>
-                      )}
+                      <div className="flex sm:flex-col items-center sm:items-end gap-1.5 shrink-0">
+                        {member.online && (
+                          <button
+                            type="button"
+                            data-testid={`staff-visit-${member.name}`}
+                            onClick={() => onFollowStaff(member.roomId)}
+                            className="habbo-btn-green inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold whitespace-nowrap cursor-pointer"
+                          >
+                            <IconEnterRoom />
+                            <span>Visit</span>
+                          </button>
+                        )}
+                        {onViewMyPage && (
+                          <button
+                            type="button"
+                            data-testid={`staff-mypage-${member.name}`}
+                            onClick={() => onViewMyPage(member.name)}
+                            className="habbo-btn-blue inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold whitespace-nowrap cursor-pointer"
+                          >
+                            <PixlHomeIcon />
+                            <span>My Page &raquo;</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
                   );
                 })}

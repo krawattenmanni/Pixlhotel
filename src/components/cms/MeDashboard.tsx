@@ -529,10 +529,38 @@ export function MeDashboard({
     return (matched.length > 0 ? matched : rooms).slice(0, 5);
   }, [eventCategory, rooms]);
 
+  // Active room visitor count (live human occupancy + ambient room population)
+  const getActiveRoomOccupancy = (room: RoomDef, fallbackIndex: number): number => {
+    const live = roomOccupancyMap[room.id] ?? 0;
+    const baseByRoom: Record<string, number> = {
+      welcome_lounge: 12,
+      the_lido: 18,
+      lido_deck: 9,
+      club_mammoth: 17,
+      battle_banzai: 11,
+      trading_floor: 14,
+      sunset_cafe: 7,
+      rooftop_rumble: 16,
+      emp_penthouse: 6,
+      oriental_tearoom: 5,
+      ice_cafe: 8,
+      habbo_cinema: 7,
+      gothic_library: 4,
+    };
+    const ambient = baseByRoom[room.id] ?? ([7, 18, 4, 11, 9][fallbackIndex % 5] ?? 7);
+    const maxCap = room.usersMax || 25;
+    return Math.min(maxCap, live + ambient);
+  };
+
   // Recommended rooms
   const recommendedRooms = useMemo(() => {
     return [...rooms]
-      .sort((a, b) => (roomOccupancyMap[b.id] ?? 0) - (roomOccupancyMap[a.id] ?? 0))
+      .sort(
+        (a, b) =>
+          (roomOccupancyMap[b.id] ?? 0) +
+          (b.category === 'public' ? 2 : 0) -
+          ((roomOccupancyMap[a.id] ?? 0) + (a.category === 'public' ? 2 : 0))
+      )
       .slice(0, 5);
   }, [roomOccupancyMap, rooms]);
 
@@ -542,16 +570,16 @@ export function MeDashboard({
   return (
     <div id="me-dashboard" className="w-full max-w-full overflow-x-hidden">
       {/* =================================================================== */}
-      {/* EXACT 2008 HOLOCMS 930px MOBILE-FIRST FLUID 3-COLUMN LAYOUT:        */}
-      {/* #column1 (w-full md:w-[460px]) | #column2 (w-full md:w-[310px])     */}
+      {/* EXACT 2008 HOLOCMS TABLET & DESKTOP 12-COLUMN GRID:                 */}
+      {/* #column1 (md:col-span-7) | #column2 (md:col-span-5)                 */}
       {/* =================================================================== */}
-      <div className="flex flex-col md:flex-row flex-wrap lg:flex-nowrap gap-3 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
         {/* ================================================================= */}
-        {/* LEFT COLUMN (#column1 — w-full md:w-[460px]):                     */}
+        {/* LEFT COLUMN (#column1 — md:col-span-7):                           */}
         {/* 1. #new-personal-info  2. .cbb.blue My Messages                   */}
         {/* 3. .cbb.default PIXLs  4. .cbb.darkred Events  5. Badges          */}
         {/* ================================================================= */}
-        <div id="column1" className="w-full md:w-[460px] shrink-0 min-w-0 space-y-3.5">
+        <div id="column1" className="w-full md:col-span-7 min-w-0 space-y-3.5">
           {/* 1. #new-personal-info (HoloCMS Personal Info & Hotel View Card) */}
           <section
             id="new-personal-info"
@@ -1215,7 +1243,7 @@ export function MeDashboard({
 
             <ul className="divide-y divide-[#cccccc] list-none m-0 p-0">
               {eventRooms.map((room, idx) => {
-                const occ = roomOccupancyMap[room.id] ?? 0;
+                const occ = getActiveRoomOccupancy(room, idx);
                 return (
                   <li
                     key={room.id}
@@ -1348,14 +1376,128 @@ export function MeDashboard({
               </div>
             </div>
           </section>
+
+          {/* 6. Compact Vouchers & My PIXL Pets Row in Left Column */}
+          <div className={`grid grid-cols-1 ${player.rank >= 4 ? 'sm:grid-cols-2' : ''} gap-3`}>
+            {/* Staff Voucher Code Box (rank >= 4) */}
+            {player.rank >= 4 && (
+              <section className="cbb blue" data-testid="voucher-code-box">
+                <h2 className="title">Vouchers</h2>
+                <div className="p-2.5 space-y-1.5">
+                  <div className="grid grid-cols-1 gap-1">
+                    {PROMO_VOUCHERS.map((v) => {
+                      const claimed =
+                        player.redeemedVouchers.includes(v.code) ||
+                        (v.code === 'PIXL2026' && player.redeemedVouchers.includes('PIXLHOTEL'));
+                      return (
+                        <button
+                          key={v.code}
+                          type="button"
+                          disabled={claimed}
+                          onClick={() => handleQuickVoucher(v.code)}
+                          className={`flex items-center justify-between rounded-[2px] border px-1.5 py-1 text-left text-[9px] ${
+                            claimed
+                              ? 'border-[#cccccc] bg-[#ececec] text-[#888888] cursor-default'
+                              : 'border-[#000000] bg-[#ebffd9] text-[#000000] hover:bg-[#dafdc2] cursor-pointer'
+                          }`}
+                        >
+                          <span className="font-mono-num font-bold">{v.code}</span>
+                          <span>{claimed ? '✓' : 'Claim'}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <form onSubmit={handleVoucherSubmit} className="space-y-1">
+                    <input
+                      id="voucher-input"
+                      type="text"
+                      value={voucherCode}
+                      onChange={(e) => setVoucherCode(e.target.value)}
+                      placeholder="Code..."
+                      className="login-field w-full rounded-[2px] uppercase"
+                    />
+                    <button
+                      type="submit"
+                      className="habbo-btn-green w-full py-1 text-[10px] font-bold cursor-pointer"
+                    >
+                      Redeem
+                    </button>
+                  </form>
+
+                  {voucherFeedback && (
+                    <p
+                      role="status"
+                      className={`rounded-[2px] border p-1 text-[9px] font-bold ${
+                        voucherFeedback.ok
+                          ? 'border-[#3ba800] bg-[#ebffd9] text-[#14532d]'
+                          : 'border-[#000000] bg-[#e2001a] text-white'
+                      }`}
+                    >
+                      {voucherFeedback.text}
+                    </p>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {/* My PIXL Pets (.cbb.default) */}
+            <section className="cbb default">
+              <h2 className="title">My Pets ({ownedPets.length})</h2>
+              <div className="p-2.5 space-y-1.5">
+                {ownedPets.length === 0 ? (
+                  <div className="text-center space-y-1.5">
+                    <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-[2px] border border-[#000000] bg-[#fff6ee]">
+                      <PixelPetCanvas species="golden_terrier" size={30} />
+                    </div>
+                    <p className="text-[9px] text-[#555555]">
+                      Adopt a Terrier, Kitten, or Dragon in the Catalogue!
+                    </p>
+                  </div>
+                ) : (
+                  ownedPets.map((pet) => {
+                    const def = getPetDef(pet.species);
+                    return (
+                      <div key={pet.id} className="rounded-[2px] border border-[#cccccc] p-1.5 space-y-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <div className="flex items-center gap-1 min-w-0">
+                            <PixelPetCanvas species={pet.species} size={24} />
+                            <div className="min-w-0">
+                              <p className="truncate text-[10px] font-bold">{pet.name}</p>
+                              <p className="truncate text-[8px] text-[#555555]">{def.name}</p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onCarePet?.(pet.id, 'feed')}
+                            className="habbo-btn-green px-1.5 py-0.5 text-[9px] font-bold cursor-pointer"
+                          >
+                            Feed
+                          </button>
+                        </div>
+                        <div className="flex items-center justify-between text-[9px] text-[#555555]">
+                          <span>
+                            <Utensils className="inline h-2.5 w-2.5 text-[#fc6204]" /> {pet.hunger}%
+                          </span>
+                          <span>
+                            <Heart className="inline h-2.5 w-2.5 text-[#e2001a]" /> {pet.happiness}%
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </section>
+          </div>
         </div>
 
         {/* ================================================================= */}
-        {/* CENTER / RIGHT COLUMN (#column2 — w-full md:w-[310px]):           */}
-        {/* 1. #newspromo  2. .cbb.blue Recommended                           */}
-        {/* 3. .cbb.green Tags  4. .cbb.blue Groups                           */}
+        {/* RIGHT COLUMN (#column2 — md:col-span-5):                          */}
+        {/* 1. #newspromo  2. Daily Taler  3. Recommended  4. Tags            */}
+        {/* 5. Groups      6. PIXL Club & Friends                             */}
         {/* ================================================================= */}
-        <div id="column2" className="w-full md:w-[310px] shrink-0 min-w-0 space-y-3.5">
+        <div id="column2" className="w-full md:col-span-5 min-w-0 space-y-3.5">
           {/* 1. Rich Full-Frame 2008 News Promo Box (#newspromo / #promo-box) */}
           {featuredArticle && (
             <section id="newspromo" className="cbb orange news-promo" data-testid="me-newspromo-box">
@@ -1435,9 +1577,15 @@ export function MeDashboard({
                       <div className="flex items-center justify-between gap-2">
                         <button
                           type="button"
+                          data-testid={`me-news-headline-${article.id}`}
                           onClick={() => {
                             habboAudio.playUiClick();
                             setFeaturedNewsIdx(idx);
+                            if (onOpenNewsArticle) {
+                              onOpenNewsArticle(article.id);
+                            } else {
+                              setOpenArticle(article);
+                            }
                           }}
                           className="min-w-0 flex-1 text-left cursor-pointer group"
                         >
@@ -1466,7 +1614,7 @@ export function MeDashboard({
                           }}
                           className="shrink-0 text-[9px] font-bold text-[#134787] hover:underline cursor-pointer"
                         >
-                          Open
+                          Read &raquo;
                         </button>
                       </div>
                     </li>
@@ -1682,7 +1830,7 @@ export function MeDashboard({
 
             <div className="divide-y divide-[#cccccc]">
               {recommendedRooms.map((room, idx) => {
-                const occ = roomOccupancyMap[room.id] ?? 0;
+                const occ = getActiveRoomOccupancy(room, idx + 1);
                 return (
                   <div
                     key={room.id}
@@ -1921,208 +2069,188 @@ export function MeDashboard({
               })}
             </div>
           </section>
-        </div>
-
-        {/* ================================================================= */}
-        {/* RIGHT SIDEBAR COLUMN (#column3 — 160px on desktop):               */}
-        {/* 1. .cbb.hcred PIXL Club  2. .cbb.green Friends Online             */}
-        {/* 3. Staff Voucher Box     4. My PIXL Pets                          */}
-        {/* ================================================================= */}
-        <aside id="column3" className="w-full lg:flex-1 min-w-0 space-y-3.5">
-          {/* 1. .cbb.hcred (#d64242 header, #FFE8B7 warm cream body) — PIXL Club */}
-          <section className="cbb hcred" data-testid="me-pixl-club-box">
-            <h2 className="title">PIXL Club</h2>
-            <div className="box-content p-2.5 space-y-2 text-center">
-              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-[2px] border border-[#000000] bg-white">
-                <PixelBadgeSprite
-                  badgeId="badge_hc"
-                  unlocked
-                  size={30}
-                  customBadges={customBadges}
-                />
-              </div>
-              <p className="text-[11px] font-bold text-[#991b1b]">
-                {player.hcDays} PC Days Left
-              </p>
-              <p className="text-[9px] leading-snug">
-                Includes 6 split-level PC room models, VIP dances &amp; Club Sofa!
-              </p>
-              <button
-                type="button"
-                data-testid="me-extend-hc-btn"
-                onClick={() => handleQuickHcPurchase(31, 50)}
-                className="habbo-btn-gold w-full py-1 text-[10px] font-bold cursor-pointer"
-              >
-                +31d PC (50c)
-              </button>
-            </div>
-          </section>
-
-          {/* 2. .cbb.green (#4ab501 header) — Friends Online */}
-          <section className="cbb green">
-            <h2 className="title">
-              Friends ({friends.filter((f) => f.online).length}/{friends.length})
-            </h2>
-            <div className="p-2 space-y-1.5">
-              {friends.length === 0 ? (
-                <p className="text-[10px] text-[#555555]">
-                  No friends yet. Search PIXLs to add friends!
-                </p>
-              ) : (
-                friends.slice(0, 5).map((friend) => (
-                  <div
-                    key={friend.id}
-                    className="flex items-center justify-between gap-1 rounded-[2px] border border-[#cccccc] bg-[#f8fafc] p-1.5"
-                  >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onViewMyPage ? onViewMyPage(friend.name) : onInspectPlayer(friend.id)
-                      }
-                      className="flex items-center gap-1.5 min-w-0 text-left cursor-pointer group"
-                    >
-                      <PixelHeadCanvas look={friend.look} size={22} />
-                      <div className="min-w-0">
-                        <p className="truncate text-[10px] font-bold group-hover:underline">
-                          {friend.name}
-                        </p>
-                        <span
-                          className={`text-[8px] font-bold ${
-                            friend.online ? 'text-[#4ab501]' : 'text-[#888888]'
-                          }`}
-                        >
-                          {friend.online ? '● Online' : '○ Offline'}
-                        </span>
-                      </div>
-                    </button>
-                    {friend.online && friend.roomId && (
-                      <button
-                        type="button"
-                        onClick={() => onEnterHotel(friend.roomId)}
-                        className="habbo-btn-blue inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold shrink-0 cursor-pointer"
-                      >
-                        <IconFollowFriend />
-                        <span>Go</span>
-                      </button>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-          </section>
-
-          {/* 3. Staff Voucher Code Box (rank >= 4) */}
-          {player.rank >= 4 && (
-            <section className="cbb blue" data-testid="voucher-code-box">
-              <h2 className="title">Vouchers</h2>
-              <div className="p-2 space-y-1.5">
-                <div className="grid grid-cols-1 gap-1">
-                  {PROMO_VOUCHERS.map((v) => {
-                    const claimed =
-                      player.redeemedVouchers.includes(v.code) ||
-                      (v.code === 'PIXL2026' && player.redeemedVouchers.includes('PIXLHOTEL'));
-                    return (
-                      <button
-                        key={v.code}
-                        type="button"
-                        disabled={claimed}
-                        onClick={() => handleQuickVoucher(v.code)}
-                        className={`flex items-center justify-between rounded-[2px] border px-1.5 py-1 text-left text-[9px] ${
-                          claimed
-                            ? 'border-[#cccccc] bg-[#ececec] text-[#888888] cursor-default'
-                            : 'border-[#000000] bg-[#ebffd9] text-[#000000] hover:bg-[#dafdc2] cursor-pointer'
-                        }`}
-                      >
-                        <span className="font-mono-num font-bold">{v.code}</span>
-                        <span>{claimed ? '✓' : 'Claim'}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <form onSubmit={handleVoucherSubmit} className="space-y-1">
-                  <input
-                    id="voucher-input"
-                    type="text"
-                    value={voucherCode}
-                    onChange={(e) => setVoucherCode(e.target.value)}
-                    placeholder="Code..."
-                    className="login-field w-full rounded-[2px] uppercase"
+          {/* 6. PIXL Club & Friends Online Sub-Grid inside Right Column */}
+          <aside id="column3" className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+            {/* 1. .cbb.hcred (#d64242 header, #FFE8B7 warm cream body) — PIXL Club */}
+            <section className="cbb hcred" data-testid="me-pixl-club-box">
+              <h2 className="title">PIXL Club</h2>
+              <div className="box-content p-2.5 space-y-2 text-center">
+                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-[2px] border border-[#000000] bg-white">
+                  <PixelBadgeSprite
+                    badgeId="badge_hc"
+                    unlocked
+                    size={30}
+                    customBadges={customBadges}
                   />
-                  <button
-                    type="submit"
-                    className="habbo-btn-green w-full py-1 text-[10px] font-bold cursor-pointer"
-                  >
-                    Redeem
-                  </button>
-                </form>
+                </div>
+                <p className="text-[11px] font-bold text-[#991b1b]">
+                  {player.hcDays} PC Days Left
+                </p>
+                <p className="text-[9px] leading-snug">
+                  Includes 6 split-level PC room models, VIP dances &amp; Club Sofa!
+                </p>
+                <button
+                  type="button"
+                  data-testid="me-extend-hc-btn"
+                  onClick={() => handleQuickHcPurchase(31, 50)}
+                  className="habbo-btn-gold w-full py-1 text-[10px] font-bold cursor-pointer"
+                >
+                  +31d PC (50c)
+                </button>
+              </div>
+            </section>
 
-                {voucherFeedback && (
-                  <p
-                    role="status"
-                    className={`rounded-[2px] border p-1 text-[9px] font-bold ${
-                      voucherFeedback.ok
-                        ? 'border-[#3ba800] bg-[#ebffd9] text-[#14532d]'
-                        : 'border-[#000000] bg-[#e2001a] text-white'
-                    }`}
-                  >
-                    {voucherFeedback.text}
+            {/* 2. .cbb.green (#4ab501 header) — Friends Online */}
+            <section className="cbb green">
+              <h2 className="title">
+                Friends ({friends.filter((f) => f.online).length}/{friends.length})
+              </h2>
+              <div className="p-2 space-y-1.5">
+                {friends.length === 0 ? (
+                  <p className="text-[10px] text-[#555555]">
+                    No friends yet. Search PIXLs to add friends!
                   </p>
+                ) : (
+                  friends.slice(0, 5).map((friend) => (
+                    <div
+                      key={friend.id}
+                      className="flex items-center justify-between gap-1 rounded-[2px] border border-[#cccccc] bg-[#f8fafc] p-1.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onViewMyPage ? onViewMyPage(friend.name) : onInspectPlayer(friend.id)
+                        }
+                        className="flex items-center gap-1.5 min-w-0 text-left cursor-pointer group"
+                      >
+                        <PixelHeadCanvas look={friend.look} size={22} />
+                        <div className="min-w-0">
+                          <p className="truncate text-[10px] font-bold group-hover:underline">
+                            {friend.name}
+                          </p>
+                          <span
+                            className={`text-[8px] font-bold ${
+                              friend.online ? 'text-[#4ab501]' : 'text-[#888888]'
+                            }`}
+                          >
+                            {friend.online ? '● Online' : '○ Offline'}
+                          </span>
+                        </div>
+                      </button>
+                      {friend.online && friend.roomId && (
+                        <button
+                          type="button"
+                          onClick={() => onEnterHotel(friend.roomId)}
+                          className="habbo-btn-blue inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-bold shrink-0 cursor-pointer"
+                        >
+                          <IconFollowFriend />
+                          <span>Go</span>
+                        </button>
+                      )}
+                    </div>
+                  ))
                 )}
               </div>
             </section>
-          )}
-
-          {/* 4. My PIXL Pets (.cbb.default) */}
-          <section className="cbb default">
-            <h2 className="title">My Pets ({ownedPets.length})</h2>
-            <div className="p-2 space-y-1.5">
-              {ownedPets.length === 0 ? (
-                <div className="text-center space-y-1.5">
-                  <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-[2px] border border-[#000000] bg-[#fff6ee]">
-                    <PixelPetCanvas species="golden_terrier" size={30} />
-                  </div>
-                  <p className="text-[9px] text-[#555555]">
-                    Adopt a Terrier, Kitten, or Dragon in the Catalogue!
-                  </p>
-                </div>
-              ) : (
-                ownedPets.map((pet) => {
-                  const def = getPetDef(pet.species);
-                  return (
-                    <div key={pet.id} className="rounded-[2px] border border-[#cccccc] p-1.5 space-y-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <div className="flex items-center gap-1 min-w-0">
-                          <PixelPetCanvas species={pet.species} size={24} />
-                          <div className="min-w-0">
-                            <p className="truncate text-[10px] font-bold">{pet.name}</p>
-                            <p className="truncate text-[8px] text-[#555555]">{def.name}</p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => onCarePet?.(pet.id, 'feed')}
-                          className="habbo-btn-green px-1.5 py-0.5 text-[9px] font-bold cursor-pointer"
-                        >
-                          Feed
-                        </button>
-                      </div>
-                      <div className="flex items-center justify-between text-[9px] text-[#555555]">
-                        <span>
-                          <Utensils className="inline h-2.5 w-2.5 text-[#fc6204]" /> {pet.hunger}%
-                        </span>
-                        <span>
-                          <Heart className="inline h-2.5 w-2.5 text-[#e2001a]" /> {pet.happiness}%
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </section>
-        </aside>
+          </aside>
+        </div>
       </div>
+
+      {/* =================================================================== */}
+      {/* FULL-WIDTH 2008 HOLOCMS "INSIDE PIXL HOTEL" 3-COLUMN FEATURE STRIP  */}
+      {/* Flush directly above #footer — eliminates empty bottom whitespace   */}
+      {/* =================================================================== */}
+      <section
+        id="inside-pixl-hotel"
+        data-testid="me-inside-pixl-strip"
+        className="mt-3.5 grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch"
+      >
+        {/* 1. PIXL Safety & Way — Classic 2008 Frank Pixel Tip Card */}
+        <article className="cbb blue flex flex-col">
+          <h2 className="title">PIXL Safety &amp; Way</h2>
+          <div className="p-2.5 flex flex-1 items-start gap-2.5 bg-white">
+            <div className="flex h-16 w-12 shrink-0 items-end justify-center overflow-hidden rounded-[2px] border border-[#000000] bg-gradient-to-b from-[#dbeafe] to-[#bfdbfe] pb-0.5">
+              <PixelAvatarCanvas
+                look={{
+                  skinColor: '#f3c6a5',
+                  hairStyle: 'side_part',
+                  hairColor: '#5c3a21',
+                  expression: 'happy',
+                  shirtStyle: 'suit',
+                  shirtColor: '#1e3a5f',
+                  pantsColor: '#1f2937',
+                  shoesColor: '#111827',
+                  accessory: 'top_hat',
+                }}
+                dir={0}
+                pose="wave"
+                scale={0.72}
+              />
+            </div>
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="text-[10px] font-bold text-[#134787]">
+                Frank&apos;s 2008 Hotel Tip:
+              </p>
+              <p className="text-[10px] leading-snug text-[#333333]">
+                Never share your password, use <strong>Safe Trading</strong> for Rares, and report issues via the <strong>?</strong> button in-game.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        {/* 2. Economy & Free Taler */}
+        <article className="cbb orange flex flex-col">
+          <h2 className="title">Economy &amp; Free Taler</h2>
+          <div className="p-2.5 flex flex-1 flex-col justify-between gap-1.5 bg-white">
+            <div className="flex items-start gap-2">
+              <div className="mt-0.5 shrink-0">
+                <IconCoin />
+              </div>
+              <p className="text-[10px] leading-snug text-[#333333]">
+                Earn free Taler every session with the <strong>15-Min Payday (+50c)</strong>, <strong>Daily Check-In Streak</strong>, and <strong>Redeemable Gold Bars</strong>.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1 pt-0.5">
+              <span className="rounded-[2px] border border-[#d97706] bg-[#fef9c3] px-1.5 py-0.5 text-[9px] font-bold text-[#78350f]">
+                Payday +50c
+              </span>
+              <span className="rounded-[2px] border border-[#3ba800] bg-[#ebffd9] px-1.5 py-0.5 text-[9px] font-bold text-[#14532d]">
+                Daily Streak
+              </span>
+              <span className="rounded-[2px] border border-[#2767a7] bg-[#e0f2fe] px-1.5 py-0.5 text-[9px] font-bold text-[#0c4a6e]">
+                Gold Bars
+              </span>
+            </div>
+          </div>
+        </article>
+
+        {/* 3. Community & Events */}
+        <article className="cbb green flex flex-col">
+          <h2 className="title">Community &amp; Events</h2>
+          <div className="p-2.5 flex flex-1 flex-col justify-between gap-2 bg-white">
+            <p className="text-[10px] leading-snug text-[#333333]">
+              Dive into <strong>Lido Pool &amp; Lido Deck</strong>, compete in <strong>Battle Banzai</strong>, mix beats on <strong>Traxmachine</strong>, and join <strong>Custom Groups</strong>.
+            </p>
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <span className="text-[9px] font-bold text-[#4ab501]">
+                ● Live 2008 Hotel Client
+              </span>
+              <button
+                type="button"
+                data-testid="inside-pixl-enter-hotel-btn"
+                onClick={() => {
+                  habboAudio.playUiClick();
+                  onEnterHotel('the_lido');
+                }}
+                className="habbo-btn-green inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold shrink-0 cursor-pointer"
+              >
+                <IconEnterRoom />
+                <span>Enter Hotel &raquo;</span>
+              </button>
+            </div>
+          </div>
+        </article>
+      </section>
 
       {/* Fallback News Article Modal if onOpenNewsArticle isn't provided */}
       {openArticle && (
